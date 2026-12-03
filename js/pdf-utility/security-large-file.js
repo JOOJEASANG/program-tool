@@ -80,9 +80,9 @@
     try{
       showStatus('대용량 PDF를 Storage 기반 암호 처리로 업로드하는 중입니다…');
       if(typeof window._uploadStorageFile==='function'){
-        await window._uploadStorageFile(ref,file,{timeoutMs:30*60*1000});
+        await window._uploadStorageFile(ref,file,{timeoutMs:30*60*1000}).catch(async error => (await import('/js/storage-upload-recovery.mjs?v=20261203-1')).recoverStorageUpload(error, storagePath, file, user, 'application/pdf'));
       }else{
-        await ref.put(file,{contentType:'application/pdf'});
+        await ref.put(file,{contentType:'application/pdf'}).catch(async error => (await import('/js/storage-upload-recovery.mjs?v=20261203-1')).recoverStorageUpload(error, storagePath, file, user, 'application/pdf'));
       }
       uploaded=true;
       showStatus('업로드 완료 · 서버에서 PDF 암호 처리를 진행하고 있습니다…');
