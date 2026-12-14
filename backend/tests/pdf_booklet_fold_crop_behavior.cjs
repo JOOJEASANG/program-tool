@@ -69,3 +69,13 @@ for(let column=0;column<2;column++){
 }
 assert.equal(calls[0][5]+calls[0][7],calls[1][5]);
 assert.equal(calls[1][5],864);
+
+// New trim path: physical dimensions and four independent source edges.
+context.pdfDedicatedBooklet=()=>false; context.getBookletSourceTrim=()=>({left:1,right:3,top:2,bottom:4});
+calls.length=0;
+context.drawPageInCell(ctx,{width:1860,height:2610},0,0,200,280,1,'right','left',0,{pageType:'pdf',size:{widthMm:186,heightMm:261}});
+assert.deepEqual(calls[0].slice(1),[10,20,1820,2550,18,12.5,182,255]);
+context.getBookletSourceTrim=()=>({left:2,right:2,top:2,bottom:2});
+calls.length=0;
+context.drawPageInCell(ctx,{width:1860,height:2610},200,0,200,280,1,'left','right',0,{pageType:'pdf',size:{widthMm:186,heightMm:261}});
+assert.deepEqual(calls[0].slice(1),[20,20,1820,2570,200,11.5,182,257]);
