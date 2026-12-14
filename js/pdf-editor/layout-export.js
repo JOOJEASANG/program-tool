@@ -509,6 +509,7 @@
       settings.booklet=true;settings.nup_default=2;settings.booklet_spine_align=true;
       settings.booklet_source_size=true;settings.gap_mm=0;settings.repeat_cell_overlays=false;
     }
+    settings.booklet_source_trim_mm = settings.booklet_source_size && typeof getBookletSourceTrim==='function' ? getBookletSourceTrim() : null;
     if(settings.booklet_source_size){settings.placement_width_mm=null;settings.placement_height_mm=null;settings.booklet_inner_shift_mm=0;}
     settings.facing_pages = facingEnabled();
     settings.page_numbers = settings.page_numbers || {};

@@ -166,6 +166,13 @@ class PaperSize(BaseModel):
     height_mm: float = Field(default=297.0, ge=10.0, le=2000.0)
 
 
+class BookletSourceTrim(BaseModel):
+    left: float = Field(default=0, ge=0, le=80)
+    right: float = Field(default=0, ge=0, le=80)
+    top: float = Field(default=0, ge=0, le=80)
+    bottom: float = Field(default=0, ge=0, le=80)
+
+
 class PdfProcessRequest(BaseModel):
     pages: list[PageInfo] = Field(min_length=1, max_length=2000)
     nup_default: NupValue = NupValue.one
@@ -200,6 +207,7 @@ class PdfProcessRequest(BaseModel):
     booklet_bleed_inner_mm: float = Field(default=0.0, ge=0.0, le=20.0)
     # Derive every leaf's physical size from its own PDF page, after crop.
     booklet_source_size: bool = False
+    booklet_source_trim_mm: Optional[BookletSourceTrim] = None
     repeat_cell_overlays: bool = False
 
     @model_validator(mode="after")
@@ -221,6 +229,8 @@ class PdfProcessRequest(BaseModel):
             NupValue.eight,
         }:
             raise ValueError("소책자 모드는 2, 4, 6, 8-up만 지원합니다")
+        if self.booklet_source_trim_mm is not None and (not self.booklet_source_size or self.booklet_bleed_inner_mm):
+            raise ValueError("사방 잘라내기는 원본 크기 중철 전용이며 안쪽 잘라내기와 동시에 사용할 수 없습니다")
         if self.booklet_source_size:
             if not (self.booklet and self.booklet_spine_align and self.nup_default == NupValue.two):
                 raise ValueError("원본 크기 중철은 중앙 밀착 2-up 소책자가 필요합니다")

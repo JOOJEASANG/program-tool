@@ -588,6 +588,7 @@ def _render_source_page(
     booklet_bleed_inner_mm: float = 0.0,
     booklet_fold_side: str | None = None,
     booklet_source_size: bool = False,
+    booklet_source_trim_mm=None,
 ) -> None:
     src_doc = src_docs[page_info.file_index]
     src_page = src_doc[page_info.page_index]
@@ -614,6 +615,14 @@ def _render_source_page(
             crop = booklet_bleed_inner_mm * pdf_ops.MM_TO_PT
             if booklet_fold_side not in ("left", "right"):
                 raise ValueError("중철 배치 방향을 확인하세요.")
+            if booklet_source_trim_mm is not None:
+                trim = booklet_source_trim_mm
+                displayed = (trim.left, trim.top, trim.right, trim.bottom)
+                order = {0:(0,1,2,3),90:(1,2,3,0),180:(2,3,0,1),270:(3,0,1,2)}[clockwise]
+                l,t,r,b = (displayed[i] * pdf_ops.MM_TO_PT for i in order)
+                clip_rect = fitz.Rect(clip_rect.x0+l,clip_rect.y0+t,clip_rect.x1-r,clip_rect.y1-b)
+                if clip_rect.is_empty:
+                    raise ValueError("사방 잘라낼 여백 합계가 원본 페이지 크기 이상입니다.")
             if crop:
                 # The right edge of a clockwise-rotated page comes from
                 # source right, top, left, bottom respectively.
@@ -969,6 +978,7 @@ def build_pdf_document(
                         booklet_bleed_inner_mm=float(getattr(request, "booklet_bleed_inner_mm", 0.0) or 0.0) if spine else 0.0,
                         booklet_fold_side=("left" if align == "right" else "right") if spine else None,
                         booklet_source_size=spine and bool(getattr(request,"booklet_source_size",False)),
+                        booklet_source_trim_mm=getattr(request,"booklet_source_trim_mm",None) if spine else None,
                     )
 
             if bool(getattr(request, "repeat_cell_overlays", False)) and not booklet_enabled:

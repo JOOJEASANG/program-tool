@@ -612,7 +612,15 @@
                 <span style="font-size:10px;font-weight:800;">안쪽 잘라내기 (해제하면 원본 폭 유지)</span>
               </label>
               <div class="field" style="margin:6px 0;"><label for="bookletBleedMm">안쪽 잘라낼 크기 (각 페이지, mm)</label><input type="number" id="bookletBleedMm" min="0" max="20" step="0.1" value="3" inputmode="decimal" required aria-describedby="bookletBleedStatus"></div>
-              <label class="checkline"><input type="checkbox" id="bookletSourceSize"><span>각 원본의 실제 크기(100%) 유지</span></label>
+              <div style="border-top:1px solid #bfdbfe;margin-top:10px;padding-top:10px;">
+<label class="checkline"><input type="checkbox" id="bookletTrimEnabled"><span>원본 사방 잘라내기 · 재단 크기 자동 배치</span></label>
+<div id="bookletTrimControls" hidden>
+<div class="field"><label for="bookletTrimMode">잘라내기 방식</label><select id="bookletTrimMode"><option value="equal">사방 동일</option><option value="individual">상·하·좌·우 개별</option></select></div>
+<div class="field" id="bookletTrimEqualRow"><label for="bookletTrimEqual">사방 각각 (mm)</label><input id="bookletTrimEqual" type="number" min="0" max="80" step="0.1" value="2"></div>
+<div id="bookletTrimIndividualRow" hidden><div class="field"><label for="bookletTrimTop">상 (mm)</label><input id="bookletTrimTop" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimBottom">하 (mm)</label><input id="bookletTrimBottom" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimLeft">좌 (mm)</label><input id="bookletTrimLeft" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimRight">우 (mm)</label><input id="bookletTrimRight" type="number" min="0" max="80" step="0.1" value="0"></div></div>
+<small style="font-size:12px;line-height:1.5;">186×261mm에서 사방 2mm 제거 → 182×257mm. 배율 100%, 접지선 0mm. 출력용지는 유지합니다.</small>
+</div></div>
+<label class="checkline"><input type="checkbox" id="bookletSourceSize"><span>각 원본의 실제 크기(100%) 유지</span></label>
               <p id="bookletBleedStatus" role="status" aria-live="polite" style="font-size:9px;line-height:1.6;color:#475569;margin:4px 0 0;">입력한 mm만큼 왼쪽 배치의 오른쪽 끝, 오른쪽 배치의 왼쪽 끝만 제외합니다. 용지가 작으면 확대된 용지를 선택하세요.</p>
             </div>
           </div>
@@ -1115,6 +1123,7 @@ function collectEditorState() {
     bookletBleedEnabled: !!$('bookletBleedEnabled')?.checked,
     bookletBleedMm: readBookletCropMm() ?? 3,
     bookletSourceSize: !!$('bookletSourceSize')?.checked,
+    bookletTrim: collectBookletTrimState(),
     actualWidthMm: parseFloat($('actualWidthMm')?.value) || null,
     actualHeightMm: parseFloat($('actualHeightMm')?.value) || null,
     fileNupMap,
@@ -1451,7 +1460,8 @@ async function loadEditorSession(d, docId) {
       const value=Number(state.bookletBleedMm ?? 3);
       $('bookletBleedMm').value=Number.isFinite(value)&&value>=0&&value<=20?String(value):'3';
     }
-    if ($('bookletSourceSize')) $('bookletSourceSize').checked = pdfDedicatedBooklet() || !!(state.bookletSourceSize || state.bookletBleedEnabled);
+    restoreBookletTrimState(state.bookletTrim);
+    if ($('bookletSourceSize')) $('bookletSourceSize').checked = pdfDedicatedBooklet() || !!(state.bookletSourceSize || state.bookletBleedEnabled || state.bookletTrim?.enabled);
     if ($('bookletSpineOptions')) $('bookletSpineOptions').style.display = state.booklet ? '' : 'none';
     wmEnabled = state.wmEnabled ?? false; wmText = state.wmText ?? '사본';
     wmOpacity = state.wmOpacity ?? 0.15; wmAngle = state.wmAngle ?? -45; wmColor = state.wmColor ?? '#ff0000';
@@ -1809,7 +1819,41 @@ function readBookletCropMm() {
   return raw!=='' && Number.isFinite(value) && value>=0 && value<=20
     && Math.abs(value*10-Math.round(value*10))<1e-6 ? value : null;
 }
+function collectBookletTrimState() {
+  const s={enabled:!!$('bookletTrimEnabled')?.checked,mode:$('bookletTrimMode')?.value||'equal'};
+  for(const key of ['Equal','Top','Bottom','Left','Right'])s[key.toLowerCase()]=$('bookletTrim'+key)?.value??(key==='Equal'?'2':'0');
+  return s;
+}
+function syncBookletTrimControls() {
+  if(!$('bookletTrimControls'))return;
+  const s=collectBookletTrimState();
+  $('bookletTrimControls').hidden=!s.enabled;
+  $('bookletTrimEqualRow').hidden=s.mode==='individual';
+  $('bookletTrimIndividualRow').hidden=s.mode!=='individual';
+}
+function restoreBookletTrimState(state) {
+  if(!$('bookletTrimEnabled'))return;
+  $('bookletTrimEnabled').checked=!!state?.enabled;
+  $('bookletTrimMode').value=state?.mode==='individual'?'individual':'equal';
+  for(const key of ['Equal','Top','Bottom','Left','Right']){
+    const v=Number(state?.[key.toLowerCase()]??(key==='Equal'?2:0));
+    $('bookletTrim'+key).value=Number.isFinite(v)&&v>=0&&v<=80?String(v):'0';
+  }
+  if(state?.enabled)$('bookletBleedEnabled').checked=false;
+  syncBookletTrimControls();
+}
+function getBookletSourceTrim() {
+  if(!isBookletLayoutActive(nup)||!$('bookletTrimEnabled')?.checked)return null;
+  const s=collectBookletTrimState(),trim={};
+  for(const key of ['left','top','right','bottom']){
+    const raw=String(s.mode==='equal'?s.equal:s[key]).trim(),v=Number(raw);
+    if(!raw||!Number.isFinite(v)||v<0||v>80||Math.abs(v*10-Math.round(v*10))>1e-6)return null;
+    trim[key]=v;
+  }
+  return trim;
+}
 function bookletCropInputValid() {
+  if(isBookletLayoutActive(nup)&&$('bookletTrimEnabled')?.checked)return getBookletSourceTrim()!==null;
   return !isBookletLayoutActive(nup) || !$('bookletBleedEnabled')?.checked || readBookletCropMm()!==null;
 }
 function getBookletBleedMm() {
@@ -1818,7 +1862,7 @@ function getBookletBleedMm() {
 
 function bookletSourceSizeEnabled() {
   if(typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet())return true;
-  return isBookletLayoutActive(nup) && !!($('bookletSourceSize')?.checked || $('bookletBleedEnabled')?.checked);
+  return isBookletLayoutActive(nup) && !!($('bookletSourceSize')?.checked || $('bookletBleedEnabled')?.checked || $('bookletTrimEnabled')?.checked);
 }
 
 // PDF.js viewport dimensions are physical points, not thumbnail pixels.
@@ -1839,7 +1883,7 @@ function bookletPageSizeMm(page) {
 function bookletBleedPreviewWarning() {
   const label=$('bookletBleedStatus'); if(!label)return;
   const crop=getBookletBleedMm(), sourceMode=bookletSourceSizeEnabled();
-  if(!bookletCropInputValid()){label.textContent='안쪽 잘라낼 크기는 0~20mm, 0.1mm 단위로 입력하세요.';label.style.color='#b91c1c';return;}
+  if(!bookletCropInputValid()){label.textContent='잘라낼 크기는 안쪽 0~20mm, 사방 0~80mm 범위에서 0.1mm 단위로 입력하세요.';label.style.color='#b91c1c';return;}
   const source=parsedPages.find(p=>p?.pageType==='pdf'&&!p.excluded);
   const size=source?bookletPageSizeMm(source):null;
   const {pw,ph}=getSettings();
@@ -1847,6 +1891,12 @@ function bookletBleedPreviewWarning() {
   if(!sourceMode){
     label.textContent='자동 맞춤 또는 지정 크기 · 접지선 중앙 밀착 0mm.';
     label.style.color='#475569';return;
+  }
+  const trim=getBookletSourceTrim();
+  if(trim){
+    const w=size?size.widthMm-trim.left-trim.right:0,h=size?size.heightMm-trim.top-trim.bottom:0;
+    label.textContent='사방 잘라내기 · 원본 100% · 중앙 간격 0mm'+(size?' · 원본 '+fmt(size.widthMm)+'×'+fmt(size.heightMm)+' → 재단 '+fmt(w)+'×'+fmt(h)+'mm':'')+' · 출력 용지 '+fmt(pw)+'×'+fmt(ph)+'mm';
+    label.style.color=size&&(w<=0||h<=0)?'#b91c1c':'#047857';return;
   }
   label.textContent=(crop?'안쪽 '+fmt(crop)+'mm 제거':'잘라내지 않음')+' · 각 원본 100% · 중앙 간격 0mm'
     +(size?' · 첫 페이지 '+fmt(size.widthMm-crop)+'×'+fmt(size.heightMm)+'mm':'')
@@ -1858,6 +1908,8 @@ function applyA4BookletBleedPreset(cropInner = true) {
   if (!$('bookletCheck')?.checked) window.PdfLayoutBookletTabs?.choose?.(true);
   $('bookletSourceSize').checked=true;
   $('bookletBleedEnabled').checked=Boolean(cropInner);
+  if($('bookletTrimEnabled'))$('bookletTrimEnabled').checked=false;
+  syncBookletTrimControls();
   $('bookletInnerShiftMm').value='0';
   // Do not change the selected sheet size, margins, or original artwork.
   invalidatePdfLayoutPreview();
@@ -2673,6 +2725,20 @@ function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1, horizon
     if(typeof bookletCropInputValid==='function' && !bookletCropInputValid())throw new Error('안쪽 잘라낼 크기를 0~20mm로 입력하세요.');
     const size=bookletPageSizeMm(sourcePage);
     if(!size)throw new Error('원본 페이지의 실제 크기를 읽지 못했습니다. 원본을 다시 불러오세요.');
+    const trim=typeof getBookletSourceTrim==='function'?getBookletSourceTrim():null;
+    if(trim){
+      const w=size.widthMm-trim.left-trim.right,h=size.heightMm-trim.top-trim.bottom;
+      const dw=w*mm2px,dh=h*mm2px;
+      if(w<=0||h<=0||dw>cellW+0.05*mm2px||dh>cellH+0.05*mm2px)throw new Error('사방 재단 후 '+Number(w.toFixed(2))+'×'+Number(h.toFixed(2))+'mm가 배치 칸에 들어가지 않습니다. 잘라낼 크기 또는 용지를 확인하세요.');
+      const snap=typeof pdfDedicatedBooklet==='function'&&pdfDedicatedBooklet()&&ctx.canvas?.width>0;
+      const seam=snap?Math.round(ctx.canvas.width/2):null,paintW=snap?Math.max(1,Math.round(dw)):dw,paintH=snap?Math.max(1,Math.round(dh)):dh;
+      const dx=snap?(bookletSide==='left'?seam-paintW:seam):alignX(dw),dy=snap?Math.round(cellY+(cellH-dh)/2):cellY+(cellH-dh)/2;
+      recordActualTrimRect(ctx,dx,dy,dw,dh,mm2px,bookletSide,false);
+      ctx.save();if(!snap){ctx.beginPath();ctx.rect(cellX,cellY,cellW,cellH);ctx.clip();}
+      ctx.drawImage(src,src.width*trim.left/size.widthMm,src.height*trim.top/size.heightMm,src.width*w/size.widthMm,src.height*h/size.heightMm,dx,dy,paintW,paintH);
+      if(showBorder){ctx.strokeStyle='rgba(0,0,0,0.22)';ctx.lineWidth=Math.max(.4,cellW*.002);ctx.strokeRect(dx,dy,paintW,paintH);}
+      ctx.restore();return;
+    }
     const crop=getBookletBleedMm(), dw=(size.widthMm-crop)*mm2px, dh=size.heightMm*mm2px;
     if(dw<=0||dw>cellW+0.05*mm2px||dh>cellH+0.05*mm2px)
       throw new Error('원본 크기 중철: '+Number((size.widthMm-crop).toFixed(2))+'×'+Number(size.heightMm.toFixed(2))+'mm가 배치 칸에 들어가지 않습니다. 용지 크기 또는 여백을 조정하세요.');
@@ -3385,7 +3451,7 @@ $('downloadBtn').addEventListener('click', async () => {
       return;
     }
     if (!bookletCropInputValid()) {
-      showStatus('안쪽 잘라낼 크기는 0~20mm, 0.1mm 단위로 입력하세요.', 'error');
+      showStatus('잘라낼 크기는 안쪽 0~20mm, 사방 0~80mm 범위에서 0.1mm 단위로 입력하세요.', 'error');
       $('downloadBtn').disabled=false;
       return;
     }
@@ -3479,6 +3545,7 @@ $('downloadBtn').addEventListener('click', async () => {
       booklet_inner_shift_mm: getBookletInnerShiftMm(),
       booklet_bleed_inner_mm: getBookletBleedMm(),
       booklet_source_size: bookletSourceSizeEnabled(),
+      booklet_source_trim_mm: getBookletSourceTrim(),
     };
 
     // Expand repeat placements at the export boundary. An API wrapper alone is
@@ -3566,7 +3633,15 @@ $('bookletInnerShiftMm')?.addEventListener('input', () => schedulePreview(180));
 $('bookletInnerShiftMm')?.addEventListener('change', () => schedulePreview(100));
 $('bookletA4BleedPresetBtn')?.addEventListener('click', () => applyA4BookletBleedPreset(true));
 $('bookletA4OriginalPresetBtn')?.addEventListener('click', () => applyA4BookletBleedPreset(false));
+for(const id of ['bookletTrimEnabled','bookletTrimMode','bookletTrimEqual','bookletTrimTop','bookletTrimBottom','bookletTrimLeft','bookletTrimRight']){
+  $(id)?.addEventListener(id==='bookletTrimEnabled'||id==='bookletTrimMode'?'change':'input',()=>{
+    if($('bookletTrimEnabled').checked){$('bookletBleedEnabled').checked=false;$('bookletSourceSize').checked=true;$('bookletInnerShiftMm').value='0';}
+    syncBookletTrimControls();invalidatePdfLayoutPreview();updateActualSizeUi();
+    if(bookletCropInputValid()&&isBookletLayoutActive(nup))schedulePreview(180);
+  });
+}
 $('bookletBleedEnabled')?.addEventListener('change', () => {
+  if($('bookletBleedEnabled').checked&&$('bookletTrimEnabled')){$('bookletTrimEnabled').checked=false;syncBookletTrimControls();}
   if (isBookletLayoutActive(nup)) {
     $('bookletSourceSize').checked=true;
     $('bookletInnerShiftMm').value='0';
@@ -3583,7 +3658,7 @@ $('bookletBleedMm')?.addEventListener('change',()=>{
   if (bookletCropInputValid() && $('bookletBleedEnabled')?.checked && isBookletLayoutActive(nup)) schedulePreview(0);
 });
 $('bookletSourceSize')?.addEventListener('change',()=>{
-  if(!$('bookletSourceSize').checked) $('bookletBleedEnabled').checked=false;
+  if(!$('bookletSourceSize').checked){$('bookletBleedEnabled').checked=false;if($('bookletTrimEnabled'))$('bookletTrimEnabled').checked=false;syncBookletTrimControls();}
   $('bookletInnerShiftMm').value='0';
   invalidatePdfLayoutPreview();updateActualSizeUi();schedulePreview(0);
 });
@@ -3799,6 +3874,7 @@ $('resetBtn').addEventListener('click', () => {
   $('bookletInnerShiftMm').value = '0';
   $('bookletBleedEnabled').checked=false;
   $('bookletBleedMm').value='3';
+  restoreBookletTrimState(null);
   $('bookletSourceSize').checked=pdfDedicatedBooklet();
   $('bookletCheck').checked=pdfDedicatedBooklet();
   $('bookletSpineOptions').style.display = pdfDedicatedBooklet()?'':'none';
