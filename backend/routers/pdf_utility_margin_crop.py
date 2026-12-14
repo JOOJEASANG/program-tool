@@ -62,10 +62,33 @@ def _remove_margin_content(document: fitz.Document, margins_mm: dict[str, float]
             redactions.append(fitz.Rect(rect.x0, rect.y0 + top, rect.x0 + left, rect.y1 - bottom))
         if right > 0:
             redactions.append(fitz.Rect(rect.x1 - right, rect.y0 + top, rect.x1, rect.y1 - bottom))
-        for area in redactions:
-            page.add_redact_annot(area * page.derotation_matrix, fill=(1, 1, 1))
-        if redactions:
-            page.apply_redactions()
+        if not redactions:
+            continue
+        # Annotation and widget coordinates are unrotated page coordinates.
+        # Redaction does not automatically remove ordinary annotations, so
+        # remove objects intersecting only the requested margin areas first.
+        areas = [area * page.derotation_matrix for area in redactions]
+        def intersects_margin(bounds):
+            return any(bounds.intersects(area) for area in areas)
+
+        annotation_xrefs = [annot.xref for annot in (page.annots() or ())
+                            if intersects_margin(annot.rect)]
+        for xref in annotation_xrefs:
+            annot = page.load_annot(xref)
+            if annot is not None:
+                page.delete_annot(annot)
+        widget_xrefs = [widget.xref for widget in (page.widgets() or ())
+                        if intersects_margin(widget.rect)]
+        for xref in widget_xrefs:
+            widget = page.load_widget(xref)
+            if widget is not None:
+                page.delete_widget(widget)
+        for link in page.get_links():
+            if intersects_margin(link["from"] * page.derotation_matrix):
+                page.delete_link(link)
+        for area in areas:
+            page.add_redact_annot(area, fill=(1, 1, 1))
+        page.apply_redactions()
 
 
 def _validate_margin_size(rect, margins_mm):

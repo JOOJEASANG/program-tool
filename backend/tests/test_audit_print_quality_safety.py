@@ -43,3 +43,23 @@ def test_blank_detection_preserves_annotations_widgets_and_lines(check):
         page = doc.new_page(width=100, height=100)
         page.draw_line((1, 1), (2, 2))
         assert not check(page)
+
+
+@pytest.mark.parametrize("rotation", [0, 90])
+def test_margin_only_removes_intersecting_annotations_preserves_interior(rotation):
+    with fitz.open() as source, fitz.open() as output:
+        page = source.new_page(width=200, height=300)
+        page.set_rotation(rotation)
+        # Define annotation geometry in displayed coordinates, then map
+        # to the unrotated coordinates expected by PyMuPDF.
+        outside = fitz.Rect(30, 2, 70, 18) * page.derotation_matrix
+        inside = fitz.Rect(30, 80, 70, 100) * page.derotation_matrix
+        page.add_freetext_annot(outside, "REMOVE", fontsize=8)
+        page.add_freetext_annot(inside, "KEEP", fontsize=8)
+        _clean_large_background_crop(source, output, "none", {**MARGINS, "top": 10})
+        annotations = list(output[0].annots())
+        assert len(annotations) == 1
+        # Keep the page object alive while inspecting its annotation.
+        result_page = output[0]
+        assert [a.info["content"] for a in result_page.annots()] == ["KEEP"]
+        assert len(list(page.annots())) == 2
