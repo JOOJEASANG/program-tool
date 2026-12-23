@@ -32,29 +32,6 @@
     return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : fallback;
   };
 
-  function styles() {
-    if ($(STYLE_ID)) return;
-    const el = document.createElement('style');
-    el.id = STYLE_ID;
-    el.textContent = `
-      .pdf-div-local{border-top:1px solid #e5e7eb;margin-top:10px;padding-top:9px}
-      .pdf-div-local-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
-      .pdf-div-local-head strong{font-size:11px}.pdf-div-local-head span{font-size:8px;color:#64748b;font-weight:700}
-      .pdf-div-local-row{display:flex;align-items:center;gap:7px}.pdf-div-local-row input{min-width:0;flex:1;font-size:9px}.pdf-div-local-row button{width:auto!important;white-space:nowrap}
-      .pdf-div-local-note{font-size:8px;color:#64748b;line-height:1.45;margin-top:5px}.pdf-div-local-active{font-size:8px;font-weight:900;color:#166534;margin-top:5px}
-      .pdf-div-layer-list{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:130px;overflow:auto}
-      .pdf-div-layer-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px 8px;border:1px solid #dbe3ee;border-radius:8px;background:#f8fafc;cursor:pointer;text-align:left}
-      .pdf-div-layer-item:hover{border-color:#bfdbfe;background:#f5f9ff}.pdf-div-layer-item.active{border-color:#60a5fa;background:#eff6ff;box-shadow:inset 3px 0 0 #2563eb}
-      .pdf-div-layer-item strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#334155}.pdf-div-layer-item small{font-size:8px;color:#94a3b8;font-weight:700}
-      .pdf-div-layer-controls{display:none;margin-top:8px;padding:9px;border:1px solid #dbe3ee;border-radius:9px;background:#fbfdff}.pdf-div-layer-controls.active{display:block}
-      .pdf-div-layer-control{display:grid;grid-template-columns:38px minmax(0,1fr) 42px;align-items:center;gap:6px;margin-bottom:7px}.pdf-div-layer-control:last-of-type{margin-bottom:0}
-      .pdf-div-layer-control label{font-size:9px;font-weight:800;color:#475569;margin:0}.pdf-div-layer-control input[type=range]{width:100%;min-width:0}.pdf-div-layer-value{font-size:8px;font-weight:800;color:#334155;text-align:right}
-      .pdf-div-layer-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pdf-div-layer-actions button{width:auto!important;padding:5px 7px!important;font-size:8px!important}
-      .pdf-div-layer-danger{color:#b91c1c!important;border-color:#fecaca!important;background:#fff!important}
-    `;
-    document.head.appendChild(el);
-  }
-
   function validateFile(file) {
     if (!file) return { ok: false, message: '이미지를 선택해 주세요.' };
     if (!TYPES.has(file.type)) return { ok: false, message: 'JPG·PNG·WEBP 이미지만 사용할 수 있습니다.' };
@@ -569,7 +546,7 @@
     patchFunctions();
     if (installed) return true;
     if (!$('dividerModal') || typeof window.renderDividerCanvas !== 'function') return false;
-    styles();
+
     if (!makePanel()) return false;
     bind();
     syncPanel();

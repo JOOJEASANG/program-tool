@@ -26,18 +26,22 @@
   function installStyles(){
     if($('printSpecialistStyle'))return;
     const style=document.createElement('style');style.id='printSpecialistStyle';
+    // 작업 화면의 공통 단추 규칙보다 앞서도록 창의 id로 범위를 묶는다.
     style.textContent=[
-      '.ps-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30000;padding:15px;background:rgba(15,23,42,.72);font-family:Pretendard,"Noto Sans KR",sans-serif}',
-      '.ps-overlay.open{display:flex}.ps-dialog{width:min(960px,100%);max-height:94vh;overflow:auto;background:#fff;color:#172033;border-radius:18px;box-shadow:0 25px 100px #0005}',
-      '.ps-head{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #dce5ed;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}',
-      '.ps-head h2{font-size:20px;font-weight:850;margin:0}.ps-head p{font-size:12px;color:#64748b;margin:4px 0 0}.ps-close{padding:7px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#334155;cursor:pointer;font-size:14px}',
-      '.ps-body{padding:20px}.ps-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ps-fields label{font-size:13px;font-weight:700;color:#334155;display:grid;gap:6px}',
-      '.ps-fields input,.ps-fields select{width:100%;box-sizing:border-box;min-height:38px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white;color:#172033}',
-      '.ps-fields input[type=checkbox]{width:auto;min-height:auto}.ps-fields .wide{grid-column:1/-1}.ps-help{font-size:12px;line-height:1.7;color:#475569;margin:12px 0}.ps-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}',
-      '.ps-btn{border:0;border-radius:10px;padding:11px 17px;background:#155e75;color:#fff;font-size:13px;font-weight:800;cursor:pointer}.ps-btn.secondary{background:#e2e8f0;color:#334155}.ps-btn:disabled{opacity:.5;cursor:wait}',
-      '.ps-status{font-size:13px;color:#0f766e;min-height:21px;white-space:pre-wrap}.ps-status.error{color:#b91c1c}.ps-preview{width:100%;min-height:130px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:auto;display:grid;place-items:center;padding:10px;box-sizing:border-box}',
-      '.ps-preview canvas{max-width:100%;height:auto;border:1px solid #cbd5e1}.ps-note{font-size:12px;color:#64748b;line-height:1.7}.ps-launch{display:block;box-sizing:border-box;width:100%;margin-top:12px;text-align:left;padding:12px 14px;border:1px solid #90c7d4;border-radius:10px;background:#ecfeff;color:#155e75;font-weight:850;cursor:pointer;font-size:13px}',
-      '@media(max-width:650px){.ps-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-dialog{max-height:97vh}.ps-body{padding:12px}.ps-head{padding:12px}.ps-head h2{font-size:17px}}'
+      '#printSpecialistOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30000;padding:16px;background:rgba(12,27,44,.6);font-family:Pretendard,"Noto Sans KR",sans-serif;color:#0f172a}',
+      '#printSpecialistOverlay.open{display:flex}#printSpecialistOverlay .ps-dialog{width:min(960px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px}',
+      '#printSpecialistOverlay .ps-head{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #d8e1ea;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}',
+      '#printSpecialistOverlay .ps-head h2{font-size:20px;font-weight:700;letter-spacing:-.3px;margin:0}#printSpecialistOverlay .ps-head p{font-size:13px;color:#516173;margin:4px 0 0}',
+      '#printSpecialistOverlay button{min-height:42px;padding:9px 16px;border:1px solid #cbd6e0;border-radius:9px;background:#fff;color:#0f172a;font:600 14px/1.35 inherit;font-family:inherit;cursor:pointer;flex:none}#printSpecialistOverlay button:hover:not(:disabled){border-color:#8fa3b5}#printSpecialistOverlay button:disabled{opacity:.5;cursor:default}',
+      '#printSpecialistOverlay .ps-btn{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}#printSpecialistOverlay .ps-btn:hover:not(:disabled){background:#0b5c55;border-color:#0b5c55}',
+      '#printSpecialistOverlay .ps-btn.secondary{background:#fff;border-color:#cbd6e0;color:#0f172a}',
+      '#printSpecialistOverlay .ps-body{padding:22px 24px 24px;font-size:13px}#printSpecialistOverlay .ps-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}#printSpecialistOverlay .ps-fields label{font-size:13px;font-weight:600;color:#0f172a;display:grid;gap:6px;align-content:start}',
+      '#printSpecialistOverlay :is(input,select){width:100%;box-sizing:border-box;min-height:42px;padding:8px 11px;border:1px solid #cbd6e0;border-radius:9px;font:inherit;font-weight:500;background:#fff;color:#0f172a}',
+      '#printSpecialistOverlay input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:#0f766e}#printSpecialistOverlay input[type=color]{padding:4px}#printSpecialistOverlay .ps-fields .wide{grid-column:1/-1}',
+      '#printSpecialistOverlay :is(.ps-help,.ps-note){font-size:13px;line-height:1.7;color:#516173;margin:14px 0;word-break:keep-all}#printSpecialistOverlay .ps-note{font-size:12.5px}#printSpecialistOverlay .ps-actions{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}',
+      '#printSpecialistOverlay .ps-status{font-size:13px;color:#0f766e;min-height:21px;white-space:pre-wrap}#printSpecialistOverlay .ps-status.error{color:#b42318}#printSpecialistOverlay .ps-preview{width:100%;min-height:130px;background:#e9eff4;border:1px solid #d8e1ea;border-radius:12px;overflow:auto;display:grid;place-items:center;padding:14px;box-sizing:border-box}',
+      '#printSpecialistOverlay .ps-preview canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.16)}',
+      '@media(max-width:650px){#printSpecialistOverlay{padding:0}#printSpecialistOverlay .ps-dialog{max-height:100%;height:100%;border-radius:0}#printSpecialistOverlay .ps-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#printSpecialistOverlay .ps-body,#printSpecialistOverlay .ps-head{padding:16px}#printSpecialistOverlay .ps-head h2{font-size:18px}}'
     ].join('');
     document.head.appendChild(style);
   }
@@ -67,9 +71,7 @@
     setTimeout(()=>URL.revokeObjectURL(url),20000);
   }
   function register(id,tool){modules.set(id,tool);}
-  // Sidebar launch buttons are inserted during DOMContentLoaded, before the
-  // user opens a specialist dialog. Install their style immediately so they
-  // never briefly render as unstyled browser-default buttons.
+  // 창을 처음 열 때 꾸밈이 늦게 붙어 깜빡이지 않도록 미리 넣어 둔다.
   installStyles();
   window.PrintSpecialistUi=Object.freeze({register,open,close,library,download,setStatus,mm:mm=>mm*72/25.4});
 })();

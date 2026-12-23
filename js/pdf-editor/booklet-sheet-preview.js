@@ -16,7 +16,7 @@
   let eventsBound=false;
   let attempts=0;
   let previousNormalNup=null;
-  let normalNupLabel='기본 N-up (페이지당 슬라이드 수)';
+  let normalNupLabel='용지 한 면에 넣을 페이지 수';
 
   const $=id=>document.getElementById(id);
 
@@ -347,23 +347,6 @@
     return true;
   }
 
-  function installStyles(){
-    if($(STYLE_ID))return;
-    const style=document.createElement('style');
-    style.id=STYLE_ID;
-    style.textContent=`
-      html.pdf-classic-booklet-active #nupGrid{display:none!important}
-      html.pdf-classic-booklet-active #bookletRow{display:flex!important}
-      .classic-booklet-note{display:none;margin-top:6px;padding:7px 9px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e3a8a;font-size:9px;font-weight:700;line-height:1.5}
-      html.pdf-classic-booklet-active .classic-booklet-note{display:block}
-      .booklet-sheet-preview-btn{border:1px solid #b8c8dc;border-radius:7px;background:#fff;color:#12396d;padding:4px 8px;font:800 10px/1.2 inherit;cursor:pointer;white-space:nowrap}.booklet-sheet-preview-btn:hover{background:#eef5ff;border-color:#7ea1ca}.booklet-sheet-preview-btn[aria-expanded="true"]{background:#12396d;color:#fff;border-color:#12396d}
-      .booklet-sheet-preview-panel{background:#f8fafc;border:1px solid #cbd5e1;border-radius:11px;padding:10px;max-height:48vh;overflow:auto;flex-shrink:0}.booklet-sheet-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:7px}.booklet-sheet-title{font-size:13px;font-weight:950;color:#18324e}.booklet-sheet-summary{margin-top:2px;font-size:10px;font-weight:750;color:#64748b}.booklet-sheet-close{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;padding:4px 8px;font:800 10px inherit;cursor:pointer}
-      .booklet-sheet-notice{font-size:9px;line-height:1.5;color:#475569;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:6px 8px;margin-bottom:8px}.booklet-sheet-list{display:grid;gap:9px}.booklet-sheet-card{border:1px solid #d8e1eb;border-radius:10px;background:#fff;padding:8px}.booklet-sheet-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:10px;color:#64748b}.booklet-sheet-card-head strong{font-size:11px;color:#1f3a55}.booklet-sheet-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.booklet-sheet-side{min-width:0;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;padding:6px}.booklet-sheet-side-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:9px;color:#64748b}.booklet-sheet-side-head strong{font-size:10px;color:#0f3b64}.booklet-sheet-visual{position:relative;background:#d9dee6;border-radius:6px;min-height:90px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:5px}.booklet-sheet-canvas{display:block;max-width:100%;max-height:185px;width:auto;height:auto;box-shadow:0 1px 5px rgba(15,23,42,.18);background:#fff}.booklet-sheet-actual-badge{position:absolute;right:6px;bottom:6px;border-radius:999px;background:#0f766ecc;color:#fff;padding:2px 6px;font-size:8px;font-weight:900}.booklet-sheet-schematic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr;width:100%;aspect-ratio:1.414/1;gap:2px;background:#b8c2cf;padding:2px}.booklet-sheet-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;min-width:0}.booklet-sheet-cell.blank{background:#f1f5f9;color:#94a3b8}.booklet-sheet-cell-page{font-size:11px;font-weight:950}.booklet-sheet-cell-pos{font-size:7px;margin-top:2px;color:#64748b}.booklet-sheet-slots{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:5px}.booklet-sheet-slot{font-size:8px;font-weight:750;line-height:1.35;color:#334155;background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:3px 5px}.booklet-sheet-slot.blank{color:#9a3412;background:#fff7ed;border-color:#fed7aa}.booklet-sheet-empty{text-align:center;color:#64748b;font-size:11px;padding:15px}
-      @media(max-width:900px){.booklet-sheet-pair{grid-template-columns:1fr}.booklet-sheet-preview-panel{max-height:42vh}.booklet-sheet-preview-btn{display:none!important}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function installUi(){
     const row=$('bookletRow');
     const grid=$('nupGrid');
@@ -455,7 +438,7 @@
 
   function install(){
     attempts+=1;
-    installStyles();
+
     const uiReady=installUi();
     const coreReady=patchTriggerPreview();
     const contractReady=patchOutputContract();

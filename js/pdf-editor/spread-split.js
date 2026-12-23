@@ -110,42 +110,23 @@
     }catch(_){return false;}
   }
 
-  function installStyles(){
-    if($(STYLE_ID))return;
-    const style=document.createElement('style');
-    style.id=STYLE_ID;
-    style.textContent=`
-      .spread-split-panel{margin-top:9px;border:1px solid #dce6ef;border-radius:10px;background:#f8fbfd;padding:10px}
-      .spread-split-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}.spread-split-title{font-size:11px;font-weight:900;color:#24364b}.spread-split-badge{font-size:8px;font-weight:900;color:#1769e0;background:#eaf3ff;border-radius:999px;padding:3px 6px}
-      .spread-split-note{font-size:9px;line-height:1.45;color:#667085;margin-bottom:8px}.spread-split-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.spread-split-field label{font-size:9px;margin-bottom:3px}.spread-split-field select{font-size:10px;padding:6px 7px}
-      .spread-split-checks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}.spread-split-check{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:750;color:#475569;cursor:pointer}.spread-split-check input{width:auto}
-      .spread-split-actions{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}.spread-split-btn{border:0;border-radius:8px;padding:7px 8px;font-family:inherit;font-size:10px;font-weight:900;cursor:pointer}.spread-split-btn.primary{background:#12396d;color:#fff}.spread-split-btn.soft{border:1px solid #cbd5e1;background:#fff;color:#475569}.spread-split-btn:disabled{opacity:.45;cursor:not-allowed}
-      .spread-split-status{min-height:14px;margin-top:6px;font-size:9px;font-weight:750;line-height:1.45;color:#64748b}.spread-split-status[data-type="ok"]{color:#166534}.spread-split-status[data-type="warn"]{color:#9a3412}.spread-half-tag{position:absolute;right:5px;top:5px;z-index:3;border-radius:999px;padding:2px 5px;background:#12396ddd;color:#fff;font-size:8px;font-weight:900;pointer-events:none}
-      @media(max-width:900px){.spread-split-grid,.spread-split-checks{grid-template-columns:1fr}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function installPanel(){
     if($(PANEL_ID))return true;
     const body=$('sb-upload');
     if(!body)return false;
-    const panel=document.createElement('div');
+    const panel=document.createElement('details');
     panel.id=PANEL_ID;
     panel.className='spread-split-panel';
     panel.innerHTML=`
-      <div class="spread-split-head"><div class="spread-split-title">펼침면 좌우 분할</div><span class="spread-split-badge">인쇄 실무</span></div>
-      <div class="spread-split-note">한 PDF 페이지 안에 두 쪽이 붙어 있으면 좌·우를 독립 페이지로 나눕니다. 원본 PDF는 다시 만들지 않아 글자·벡터 품질을 유지합니다.</div>
-      <div class="spread-split-grid">
-        <div class="spread-split-field"><label for="spreadReadingOrder">읽기 순서</label><select id="spreadReadingOrder"><option value="ltr">왼쪽 → 오른쪽</option><option value="rtl">오른쪽 → 왼쪽</option></select></div>
-        <div class="spread-split-field"><label>분할 방식</label><select disabled><option>가로 펼침면 · 좌우 2쪽</option></select></div>
-      </div>
-      <div class="spread-split-checks">
-        <label class="spread-split-check"><input type="checkbox" id="spreadFirstPageSkip">첫 페이지는 분할하지 않음</label>
-        <label class="spread-split-check"><input type="checkbox" id="spreadLastPageSkip">마지막 페이지는 분할하지 않음</label>
-      </div>
-      <div class="spread-split-actions"><button type="button" id="spreadSplitApply" class="spread-split-btn primary">좌우 페이지로 분할</button><button type="button" id="spreadSplitUndo" class="spread-split-btn soft" disabled>분할 취소</button></div>
-      <div id="pdfSpreadSplitStatus" class="spread-split-status">PDF를 올린 뒤 펼침면 파일일 때 사용하세요.</div>`;
+      <summary>펼침면을 좌우로 나누기</summary>
+      <div class="spread-split-body">
+        <p class="hint">한 페이지에 두 쪽이 나란히 들어 있는 PDF를 한 쪽씩 나눕니다. 글자와 그림의 품질은 그대로입니다.</p>
+        <div class="field"><label for="spreadReadingOrder">읽는 순서</label><select id="spreadReadingOrder"><option value="ltr">왼쪽 → 오른쪽</option><option value="rtl">오른쪽 → 왼쪽</option></select></div>
+        <label class="checkline"><input type="checkbox" id="spreadFirstPageSkip"><span>첫 페이지는 나누지 않음</span></label>
+        <label class="checkline"><input type="checkbox" id="spreadLastPageSkip"><span>마지막 페이지는 나누지 않음</span></label>
+        <div class="spread-split-actions"><button type="button" id="spreadSplitApply" class="ps-go">좌우로 나누기</button><button type="button" id="spreadSplitUndo" disabled>되돌리기</button></div>
+        <div id="pdfSpreadSplitStatus" class="spread-split-status" role="status"></div>
+      </div>`;
     body.appendChild(panel);
     $('spreadSplitApply')?.addEventListener('click',applySplit);
     $('spreadSplitUndo')?.addEventListener('click',()=>restoreOriginal(false));
@@ -257,7 +238,7 @@
 
   function install(){
     attempts+=1;
-    installStyles();
+
     const panelReady=installPanel();
     const coreReady=patchCore();
     if(panelReady&&coreReady){

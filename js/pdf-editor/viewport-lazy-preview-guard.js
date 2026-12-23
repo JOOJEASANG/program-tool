@@ -169,23 +169,6 @@
     refreshFrame = requestAnimationFrame(refresh);
   }
 
-  function installStyles() {
-    if (byId('pdfViewportLazyPreviewGuardStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfViewportLazyPreviewGuardStyles';
-    style.textContent = `
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone,
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone-v{visibility:visible!important;pointer-events:auto!important}
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone{display:flex!important}
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone-v{display:flex!important}
-      #previewScroll[data-lazy-preview="true"] .prev-ins-btn,
-      #previewScroll[data-lazy-preview="true"] .prev-ins-btn-v{pointer-events:auto!important;cursor:pointer!important}
-      #previewScroll[data-lazy-preview="true"] .pdf-output-source-label{display:none!important}
-      #previewScroll[data-lazy-preview="true"] .pdf-lazy-global-label{position:absolute;top:5px;right:5px;z-index:4;border-radius:999px;padding:3px 7px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:850;pointer-events:none}
-    `;
-    document.head.appendChild(style);
-  }
-
   function installObserver() {
     const root = byId('previewScroll');
     if (!root || typeof MutationObserver !== 'function') return false;
@@ -196,7 +179,7 @@
   }
 
   function install() {
-    installStyles();
+
     installObserver();
     refresh();
   }

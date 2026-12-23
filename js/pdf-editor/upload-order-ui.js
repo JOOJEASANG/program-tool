@@ -49,43 +49,6 @@
     return '연속 추가 · 앞 파일에 이어 배치';
   }
 
-  function installStyles(){
-    if(document.getElementById(STYLE_ID))return;
-    const style=document.createElement('style');
-    style.id=STYLE_ID;
-    style.textContent=`
-      #pdfPrintUtilityRedirectCard{display:none!important}
-      #${QUICK_BAR_ID}[data-upload-order-upgraded="1"]{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important}
-      #${QUICK_BAR_ID}[data-upload-order-upgraded="1"] button{width:auto!important;min-width:0!important;padding:6px 5px!important;white-space:nowrap!important}
-      #${QUICK_BAR_ID} [data-quick-upload-mode="break"]{border-color:#c4b5fd!important;background:#f5f3ff!important;color:#6d28d9!important}
-      #${QUICK_BAR_ID} [data-quick-upload-mode="break"]:hover{border-color:#a78bfa!important;background:#ede9fe!important}
-      #${PANEL_ID}{margin-top:8px;padding:9px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;box-shadow:0 3px 10px rgba(15,23,42,.05)}
-      #${PANEL_ID} .pdf-upload-order-head{display:flex;align-items:center;gap:6px;margin-bottom:7px}
-      #${PANEL_ID} .pdf-upload-order-head strong{font-size:10px;color:#334155}
-      #${PANEL_ID} .pdf-upload-order-mode{margin-left:auto;border-radius:999px;padding:3px 6px;background:#e0f2fe;color:#075985;font-size:8px;font-weight:900;white-space:nowrap}
-      #${PANEL_ID}[data-mode="break"] .pdf-upload-order-mode{background:#ede9fe;color:#6d28d9}
-      #${PANEL_ID} .pdf-upload-order-note{margin:0 0 7px;color:#64748b;font-size:8.5px;line-height:1.45}
-      #${PANEL_ID} .pdf-upload-order-list{display:grid;gap:5px;max-height:230px;overflow:auto;padding-right:2px}
-      #${PANEL_ID} .pdf-upload-order-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px;border:1px solid #dbe4ee;border-radius:8px;background:#fff;cursor:grab}
-      #${PANEL_ID} .pdf-upload-order-row:active{cursor:grabbing}
-      #${PANEL_ID} .pdf-upload-order-row.drag-over{border-color:#60a5fa;background:#eff6ff}
-      #${PANEL_ID} .pdf-upload-order-index{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:#eef2f7;color:#475569;font-size:8px;font-weight:900}
-      #${PANEL_ID} .pdf-upload-order-copy{min-width:0}
-      #${PANEL_ID} .pdf-upload-order-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1f2937;font-size:9px;font-weight:900}
-      #${PANEL_ID} .pdf-upload-order-meta{margin-top:1px;color:#94a3b8;font-size:7.5px}
-      #${PANEL_ID} .pdf-upload-order-actions{display:flex;gap:3px}
-      #${PANEL_ID} .pdf-upload-order-actions button{width:24px;height:24px;border:1px solid #d5dee8;border-radius:6px;background:#fff;color:#475569;font-size:9px;font-weight:900;cursor:pointer;padding:0}
-      #${PANEL_ID} .pdf-upload-order-actions button:hover{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
-      #${PANEL_ID} .pdf-upload-order-actions button[data-remove]{color:#b42318}
-      #${PANEL_ID} .pdf-upload-order-footer{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;margin-top:8px}
-      #${PANEL_ID} .pdf-upload-order-footer button{min-height:32px;border-radius:8px;font-family:inherit;font-size:9px;font-weight:900;cursor:pointer}
-      #${PANEL_ID} .pdf-upload-order-cancel{border:1px solid #d1d5db;background:#fff;color:#475569}
-      #${PANEL_ID} .pdf-upload-order-confirm{border:1px solid #2563eb;background:#2563eb;color:#fff}
-      #${PANEL_ID}[data-busy="1"]{opacity:.62;pointer-events:none}
-    `;
-    document.head.appendChild(style);
-  }
-
   function quickButton(label,mode){
     const button=document.createElement('button');
     button.type='button';
@@ -116,7 +79,7 @@
   }
 
   function renderPending(){
-    installStyles();
+
     let panel=document.getElementById(PANEL_ID);
     if(!pending||!pending.files.length){panel?.remove();return null;}
     if(!panel){
@@ -133,7 +96,7 @@
     const head=document.createElement('div');
     head.className='pdf-upload-order-head';
     const title=document.createElement('strong');
-    title.textContent=`선택한 PDF ${pending.files.length}개 · 처리 순서`;
+    title.textContent=`파일 ${pending.files.length}개의 순서`;
     const badge=document.createElement('span');
     badge.className='pdf-upload-order-mode';
     badge.textContent=modeLabel(pending.mode);
@@ -141,7 +104,7 @@
 
     const note=document.createElement('div');
     note.className='pdf-upload-order-note';
-    note.textContent='마우스로 파일을 끌어 순서를 바꾸거나 ↑ ↓ 버튼을 사용할 수 있습니다. 확정한 순서대로 PDF를 처리합니다.';
+    note.textContent='파일을 끌거나 화살표를 눌러 순서를 바꾸세요. 이 순서대로 이어집니다.';
 
     const list=document.createElement('div');
     list.className='pdf-upload-order-list';
@@ -158,7 +121,7 @@
       const actions=document.createElement('div');actions.className='pdf-upload-order-actions';
       const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='위로';up.disabled=index===0;up.addEventListener('click',()=>movePending(index,index-1));
       const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='아래로';down.disabled=index===pending.files.length-1;down.addEventListener('click',()=>movePending(index,index+1));
-      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='목록에서 제거';remove.dataset.remove='1';remove.addEventListener('click',()=>removePending(index));
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='목록에서 제거';remove.setAttribute('aria-label','목록에서 제거');remove.dataset.remove='1';remove.addEventListener('click',()=>removePending(index));
       actions.append(up,down,remove);
       row.append(order,copy,actions);
       row.addEventListener('dragstart',event=>{dragIndex=index;try{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(index));}catch(_){};});
@@ -282,7 +245,7 @@
   }
 
   function sync(){
-    installStyles();
+
     bindUploadCapture();
     upgradeQuickAddBar();
   }

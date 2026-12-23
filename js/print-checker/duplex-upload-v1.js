@@ -54,45 +54,6 @@
     return isPdf(file) || isImage(file);
   }
 
-  function installStyles() {
-    if ($('duplexUploadStyle')) return;
-    const style = document.createElement('style');
-    style.id = 'duplexUploadStyle';
-    style.textContent = `
-      .pc-duplex-upload-panel{display:none;margin-top:9px}
-      html[data-pc-duplex-upload="active"] .pc-duplex-upload-panel{display:block}
-      html[data-pc-duplex-upload="active"] #uploadZone{display:none!important}
-      html[data-pc-duplex-upload="active"] #sideSelectRow{display:none!important}
-      html[data-pc-duplex-source="separate"] #invitationDuplexReportCard{display:none!important}
-      .pc-duplex-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
-      .pc-duplex-mode button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;padding:8px 7px;font-size:11px;font-weight:800;cursor:pointer}
-      .pc-duplex-mode button[aria-pressed="true"]{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;box-shadow:inset 0 0 0 1px #2563eb}
-      .pc-duplex-slots{display:grid;gap:7px}
-      .pc-duplex-slot{position:relative;display:block;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;padding:10px 10px 9px;cursor:pointer;transition:.15s ease}
-      .pc-duplex-slot:hover,.pc-duplex-slot.is-drag{border-color:#2563eb;background:#eff6ff}
-      .pc-duplex-slot.is-filled{border-style:solid;border-color:#93c5fd;background:#f8fbff}
-      .pc-duplex-slot.is-active{box-shadow:0 0 0 2px rgba(37,99,235,.18);border-color:#2563eb}
-      .pc-duplex-slot.is-auto{cursor:default;border-style:solid;border-color:#86efac;background:#f0fdf4}
-      .pc-duplex-slot[hidden]{display:none!important}
-      .pc-duplex-slot input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-      .pc-duplex-slot-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      .pc-duplex-slot-side{font-size:11px;font-weight:900;color:#0f172a}
-      .pc-duplex-slot-state{font-size:9px;font-weight:800;color:#64748b}
-      .pc-duplex-slot-name{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:750;color:#334155}
-      .pc-duplex-slot-help{display:block;margin-top:4px;font-size:9px;line-height:1.45;color:#64748b}
-      .pc-duplex-view-tabs{display:none;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-      .pc-duplex-view-tabs.is-visible{display:grid}
-      .pc-duplex-view-tabs button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:7px 6px;font-size:10px;font-weight:850;color:#475569;cursor:pointer}
-      .pc-duplex-view-tabs button.is-active{border-color:#2563eb;background:#2563eb;color:#fff}
-      .pc-duplex-message{margin-top:7px;border-radius:8px;padding:7px 8px;background:#f8fafc;color:#475569;font-size:9.5px;font-weight:700;line-height:1.5}
-      .pc-duplex-message.is-error{background:#fef2f2;color:#b91c1c}
-      .pc-duplex-message.is-ok{background:#f0fdf4;color:#166534}
-      .pc-managed-side-badge{display:inline-flex;align-items:center;margin-right:5px;padding:2px 6px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:9px;font-weight:900;vertical-align:1px}
-      @media(max-width:520px){.pc-duplex-mode,.pc-duplex-view-tabs{grid-template-columns:1fr 1fr}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensurePanel() {
     let panel = $('duplexUploadPanel');
     if (panel) return panel;
@@ -104,28 +65,28 @@
     panel.className = 'pc-duplex-upload-panel';
     panel.innerHTML = `
       <div class="pc-duplex-mode" role="group" aria-label="인쇄 면 선택">
-        <button type="button" data-mode="single" aria-pressed="false">단면 파일</button>
-        <button type="button" data-mode="duplex" aria-pressed="true">양면 파일</button>
+        <button type="button" data-mode="single" aria-pressed="false">단면</button>
+        <button type="button" data-mode="duplex" aria-pressed="true">양면</button>
       </div>
       <div class="pc-duplex-slots">
         <label class="pc-duplex-slot" id="duplexFrontSlot" data-upload-side="front">
           <input type="file" id="duplexFrontInput" accept="${ACCEPT}">
           <span class="pc-duplex-slot-head"><strong class="pc-duplex-slot-side">앞면</strong><span class="pc-duplex-slot-state">파일 선택</span></span>
           <span class="pc-duplex-slot-name">PDF · PNG · JPEG · WEBP</span>
-          <span class="pc-duplex-slot-help">2페이지 PDF를 올리면 1p 앞면 · 2p 뒷면으로 자동 인식합니다.</span>
+          <span class="pc-duplex-slot-help">2쪽짜리 PDF는 1쪽을 앞면, 2쪽을 뒷면으로 씁니다.</span>
         </label>
         <label class="pc-duplex-slot" id="duplexBackSlot" data-upload-side="back">
           <input type="file" id="duplexBackInput" accept="${ACCEPT}">
           <span class="pc-duplex-slot-head"><strong class="pc-duplex-slot-side">뒷면</strong><span class="pc-duplex-slot-state">파일 선택</span></span>
           <span class="pc-duplex-slot-name">PDF · PNG · JPEG · WEBP</span>
-          <span class="pc-duplex-slot-help">이미지 또는 1페이지 PDF라면 뒷면 파일을 따로 올려주세요.</span>
+          <span class="pc-duplex-slot-help">앞면이 이미지나 1쪽 PDF라면 뒷면을 따로 올리세요.</span>
         </label>
       </div>
       <div class="pc-duplex-view-tabs" id="duplexViewTabs" role="group" aria-label="미리보기 면 전환">
         <button type="button" data-view-side="front" class="is-active">앞면 보기</button>
         <button type="button" data-view-side="back">뒷면 보기</button>
       </div>
-      <div class="pc-duplex-message" id="duplexUploadMessage">양면은 2페이지 PDF 1개 또는 앞·뒷면 파일 2개를 사용할 수 있습니다.</div>`;
+      <div class="pc-duplex-message" id="duplexUploadMessage">2쪽 PDF 한 개, 또는 앞면과 뒷면 파일 두 개를 쓸 수 있습니다.</div>`;
     zone.insertAdjacentElement('beforebegin', panel);
 
     panel.querySelectorAll('[data-mode]').forEach((button) => {
@@ -252,10 +213,10 @@
       if (autoPdfDuplex) {
         activeSide = 'front';
         setMessage(pages === 2
-          ? '2페이지 PDF를 감지했습니다. 1p 앞면 · 2p 뒷면으로 자동 적용합니다.'
-          : `${pages}페이지 PDF를 감지했습니다. 양면 미리보기는 1p 앞면 · 2p 뒷면을 사용합니다.`, 'ok');
+          ? '2쪽짜리 PDF입니다. 1쪽을 앞면, 2쪽을 뒷면으로 씁니다.'
+          : `${pages}쪽짜리 PDF입니다. 1쪽을 앞면, 2쪽을 뒷면으로 씁니다.`, 'ok');
       } else if (!files.back) {
-        setMessage('1페이지 PDF입니다. 양면 검토를 위해 뒷면 파일을 추가해 주세요.');
+        setMessage('1쪽짜리 PDF입니다. 뒷면 파일도 올려 주세요.');
       }
       syncUi();
       return autoPdfDuplex;
@@ -273,7 +234,7 @@
       syncUi();
       try {
         await checker()?.setFileSide?.(side);
-        setMessage(`${side === 'front' ? '앞면(PDF 1p)' : '뒷면(PDF 2p)'} 미리보기를 표시하고 있습니다.`, 'ok');
+        setMessage(`${side === 'front' ? '앞면(PDF 1쪽)' : '뒷면(PDF 2쪽)'}을 보고 있습니다.`, 'ok');
         announceSideChange(side, 'pdf-2p');
         return true;
       } catch (error) {
@@ -326,21 +287,21 @@
 
     if (automaticBack) {
       if (state) state.textContent = '자동 적용';
-      if (name) name.textContent = '앞면 PDF의 2페이지';
-      if (help) help.textContent = '1p 앞면 · 2p 뒷면으로 자동 연결되었습니다.';
+      if (name) name.textContent = '앞면 PDF의 2쪽';
+      if (help) help.textContent = '1쪽은 앞면, 2쪽은 뒷면으로 이었습니다.';
       return;
     }
     if (file) {
       if (state) state.textContent = '선택됨';
       if (name) name.textContent = file.name || `${side === 'front' ? '앞면' : '뒷면'} 파일`;
-      if (help) help.textContent = `${isPdf(file) ? 'PDF' : '이미지'} · 클릭하면 다른 파일로 교체할 수 있습니다.`;
+      if (help) help.textContent = `${isPdf(file) ? 'PDF' : '이미지'} · 누르면 다른 파일로 바꿉니다.`;
       return;
     }
     if (state) state.textContent = '파일 선택';
     if (name) name.textContent = 'PDF · PNG · JPEG · WEBP';
     if (help) help.textContent = side === 'front'
-      ? '2페이지 PDF를 올리면 1p 앞면 · 2p 뒷면으로 자동 인식합니다.'
-      : '이미지 또는 1페이지 PDF라면 뒷면 파일을 따로 올려주세요.';
+      ? '2쪽짜리 PDF는 1쪽을 앞면, 2쪽을 뒷면으로 씁니다.'
+      : '앞면이 이미지나 1쪽 PDF라면 뒷면을 따로 올리세요.';
   }
 
   function syncUi() {
@@ -373,9 +334,9 @@
     });
 
     const leafletDesc = document.querySelector('.product-card[data-product="leaflet"] .pc-desc');
-    if (leafletDesc) leafletDesc.textContent = '앞면·뒷면 · 2단·3단·4단 접지';
+    if (leafletDesc) leafletDesc.textContent = '2단, 3단, 4단으로 접는 인쇄물';
     const invitationDesc = document.querySelector('.product-card[data-product="invitation"] .pc-desc');
-    if (invitationDesc) invitationDesc.textContent = '단면·양면 · 접지 위치 확인';
+    if (invitationDesc) invitationDesc.textContent = '단면·양면, 접는 위치 확인';
   }
 
   function fileRelated(item) {
@@ -386,35 +347,35 @@
   function fileItemsForSide(items, side) {
     return (items || []).filter((item) => {
       const label = String(item?.label || '');
-      if (label === 'PDF 페이지 수') return false;
+      if (label === 'PDF 쪽수') return false;
       if (!fileRelated(item)) return false;
-      if (side === 'front' && /\(2p\)/.test(label)) return false;
+      if (side === 'front' && /\(2쪽\)/.test(label)) return false;
       return true;
-    }).map((item) => ({ ...item, label: `${side === 'front' ? '앞면' : '뒷면'} · ${item.label.replace(/\s*\(1p\)$/, '')}` }));
+    }).map((item) => ({ ...item, label: `${side === 'front' ? '앞면' : '뒷면'} · ${item.label.replace(/\s*\(1쪽\)$/, '')}` }));
   }
 
   function singleItems(items) {
     const output = [];
     for (const item of items || []) {
       const label = String(item?.label || '');
-      if (label === 'PDF 페이지 수') continue;
-      if (/PDF 실제 규격 \(2p\)/.test(label)) continue;
-      output.push({ ...item, label: label.replace(/PDF 실제 규격 \(1p\)/, 'PDF 실제 규격') });
+      if (label === 'PDF 쪽수') continue;
+      if (/PDF 실제 크기 \(2쪽\)/.test(label)) continue;
+      output.push({ ...item, label: label.replace(/PDF 실제 크기 \(1쪽\)/, 'PDF 실제 크기') });
     }
     if (files.front) {
       output.push({
         label: '파일 구성', status: 'pass', detail: '단면',
-        guide: `${files.front.name || '앞면 파일'}의 첫 면을 기준으로 검토합니다.`,
+        guide: `${files.front.name || '앞면 파일'}의 첫 쪽을 기준으로 확인했습니다.`,
       });
     }
     return output;
   }
 
   function autoPdfItems(items) {
-    const output = (items || []).filter((item) => String(item?.label || '') !== 'PDF 페이지 수');
+    const output = (items || []).filter((item) => String(item?.label || '') !== 'PDF 쪽수');
     output.push({
-      label: '양면 파일 구성', status: 'pass', detail: '2페이지 PDF',
-      guide: 'PDF 1페이지를 앞면, 2페이지를 뒷면으로 자동 연결해 두 면을 모두 검토합니다.',
+      label: '양면 파일 구성', status: 'pass', detail: '2쪽 PDF',
+      guide: '1쪽을 앞면, 2쪽을 뒷면으로 보고 두 면을 모두 확인했습니다.',
     });
     return output;
   }
@@ -431,7 +392,7 @@
       counts[status] += 1;
       const card = document.createElement('div');
       card.className = `report-card status-${status}`;
-      const icon = { pass: '✅', warn: '⚠️', fail: '❌', info: 'ℹ️' }[status];
+      const icon = { pass: '✓', warn: '!', fail: '×', info: 'i' }[status];
       const match = /^(앞면|뒷면) · (.*)$/.exec(String(item.label || ''));
       const labelHtml = match
         ? `<span class="pc-managed-side-badge">${match[1]}</span>${escapeHtml(match[2])}`
@@ -441,7 +402,7 @@
     });
     const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
     summary.className = `report-summary status-${overall}`;
-    summary.innerHTML = `<strong>${{ pass: '이상 없음', warn: '주의 필요', fail: '조치 필요' }[overall]}</strong> — 통과 ${counts.pass}, 주의 ${counts.warn}, 오류 ${counts.fail}`;
+    summary.innerHTML = `<strong>${{ pass: '문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' }[overall]}</strong><span>정상 ${counts.pass} · 확인 ${counts.warn} · 문제 ${counts.fail}</span>`;
     section.hidden = false;
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (document.documentElement.dataset.pcDuplexSource === 'separate') $('invitationDuplexReportCard')?.remove();
@@ -538,7 +499,7 @@
     Object.assign(modes, DEFAULT_MODE);
     resetSideInput('front');
     resetSideInput('back');
-    setMessage('양면은 2페이지 PDF 1개 또는 앞·뒷면 파일 2개를 사용할 수 있습니다.');
+    setMessage('2쪽 PDF 한 개, 또는 앞면과 뒷면 파일 두 개를 쓸 수 있습니다.');
     syncUi();
   }
 
@@ -569,7 +530,7 @@
   }
 
   function boot() {
-    installStyles();
+
     ensurePanel();
     bindGlobalEvents();
     syncProduct();

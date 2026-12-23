@@ -32,27 +32,6 @@
     return EXTERNAL_PRODUCTS.has(String(product || ''));
   }
 
-  function installStyles() {
-    if (byId('printCheckerProductTransitionStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'printCheckerProductTransitionStyles';
-    style.textContent = `
-      #printCheckerTransitionStatus{display:none;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;padding:9px 12px;border:1px solid #dbe5ef;border-radius:10px;background:rgba(248,250,252,.96);color:#475569;font-size:11px;font-weight:800;line-height:1.35}
-      #printCheckerTransitionStatus::before{content:'';width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:#0f4c81;border-radius:50%;animation:pc-product-spin .55s linear infinite}
-      html[data-print-checker-product-transition="loading"] #printCheckerTransitionStatus{display:flex}
-      html[data-print-checker-product-transition="loading"] #specSection,
-      html[data-print-checker-product-transition="loading"] .canvas-wrap,
-      html[data-print-checker-product-transition="loading"] #leafletGuide,
-      html[data-print-checker-product-transition="loading"] #impositionGuide,
-      html[data-print-checker-product-transition="loading"] #contentPreflightSection,
-      html[data-print-checker-product-transition="loading"] #reportSection{opacity:0;pointer-events:none}
-      #specSection,.canvas-wrap,#leafletGuide,#impositionGuide,#contentPreflightSection,#reportSection{transition:opacity .12s ease}
-      @keyframes pc-product-spin{to{transform:rotate(360deg)}}
-      @media(prefers-reduced-motion:reduce){#printCheckerTransitionStatus::before{animation:none}#specSection,.canvas-wrap,#leafletGuide,#impositionGuide,#contentPreflightSection,#reportSection{transition:none}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensureStatus() {
     let status = byId('printCheckerTransitionStatus');
     if (status) return status;
@@ -138,14 +117,12 @@
     const booklet = byId('impositionGuide');
     if (product !== 'leaflet' && leaflet) leaflet.hidden = true;
     if (product !== 'booklet' && booklet) booklet.hidden = true;
-    if (product === 'booklet') byId('printCheckerLiveSummary')?.classList.add('pc-booklet-only-hidden');
   }
 
   function renderPass(product, token) {
     if (token !== serial || currentProduct() !== product) return false;
     syncBookletMode(product);
     try { window.PrintCheckerPageLayout?.render?.(); } catch (_) {}
-    try { window.PrintCheckerDefaultsLive?.updateSummary?.(); } catch (_) {}
     try { window.PrintCheckerFileLayer?.requestGuideRefresh?.(); } catch (_) {}
     enforceProductVisibility(product);
     document.documentElement.dataset.printCheckerActiveProduct = product;
@@ -211,7 +188,7 @@
   }
 
   function boot() {
-    installStyles();
+
     ensureStatus();
     bindProductClicks();
     const product = currentProduct();

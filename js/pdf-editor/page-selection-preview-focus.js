@@ -55,51 +55,6 @@
     return orderedSelectedPages().map(pageId).filter((id) => id !== null);
   }
 
-  function installStyles() {
-    if (byId('pdfPageSelectionStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfPageSelectionStyles';
-    style.textContent = `
-      .page-selection-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:7px;padding:7px;border:1px solid #dbe5ef;border-radius:9px;background:#f8fafc}
-      .page-selection-advanced{width:100%;border-top:1px solid #e2e8f0}
-      .page-selection-advanced>summary{list-style:none;cursor:pointer;padding:7px 4px 2px;font-size:10.5px;font-weight:850;color:#334155}
-      .page-selection-advanced>summary::-webkit-details-marker{display:none}
-      .page-selection-advanced>summary::after{content:'⌄';float:right;color:#64748b}
-      .page-selection-advanced[open]>summary::after{content:'⌃'}
-      .page-selection-advanced>summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px;border-radius:5px}
-      .page-selection-heading{display:flex;gap:5px;align-items:center;width:100%}
-      .page-selection-heading .page-selection-count{flex:1}
-      .page-selection-range{width:100%;display:grid;gap:5px;padding-top:5px;border-top:1px solid #e2e8f0}
-      .page-selection-range select,.page-selection-range input{box-sizing:border-box;width:100%;min-width:0;min-height:29px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;font:750 10px Pretendard,"Noto Sans KR",sans-serif}
-      .page-selection-range input{font-size:11px}
-      .page-selection-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-      .page-selection-quick{display:flex;flex-wrap:wrap;gap:5px}
-      .page-selection-quick .page-selection-btn{flex:1;white-space:nowrap}
-      .page-selection-status{min-height:12px;font-size:9px;line-height:1.5;color:#64748b;word-break:keep-all}
-      .page-selection-status[data-error="true"]{color:#b91c1c}
-      .page-selection-btn[aria-pressed="true"]{background:#dbeafe;border-color:#60a5fa;color:#1d4ed8}
-      #thumbArea[data-drag-select="true"] .thumb-item{cursor:crosshair!important}
-      #thumbArea[data-drag-select="true"] .thumb-wrap{cursor:crosshair!important;user-select:none;touch-action:pan-y}
-      .page-selection-count{font-size:9px;font-weight:900;color:#334155;margin-right:auto;white-space:nowrap}
-      .page-selection-btn{border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#475569;padding:4px 7px;font:800 9px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer}
-      .page-selection-btn:hover{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
-      .pdf-page-select-checkbox{position:absolute;left:7px;top:7px;z-index:8;width:18px;height:18px;accent-color:#2563eb;cursor:pointer;background:#fff;border-radius:3px;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
-      /* Keep the editor's original compact multi-column .thumb-area grid.
-         Selection controls must never force one full-width thumbnail per row. */
-      #thumbArea .thumb-wrap{width:100%!important;aspect-ratio:210/297!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#fff!important;overflow:hidden!important}
-      #thumbArea .thumb-wrap canvas{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important;background:#fff!important}
-      #thumbArea .thumb-wrap .divider-thumb{width:100%!important;height:100%!important;aspect-ratio:auto!important}
-      .thumb-item.page-selected .thumb-wrap{outline:3px solid #2563eb!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(37,99,235,.12)!important}
-      .thumb-item.page-selected .thumb-num{background:#2563eb!important;color:#fff!important}
-      .thumb-item.page-selection-anchor .thumb-wrap{outline-color:#0f766e!important}
-      .page-selection-mark{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:999px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;z-index:6;box-shadow:0 2px 7px rgba(15,23,42,.22)}
-      #thumbCtxMenu .ctx-heading{padding:7px 13px 5px;font-size:10px;font-weight:900;color:#0f172a;background:#f8fafc;border-bottom:1px solid #e2e8f0}
-      #thumbCtxMenu .ctx-item.disabled{opacity:.45;pointer-events:none}
-      #previewScroll .page-preview.preview-selection-target{outline:4px solid #2563eb;outline-offset:4px;box-shadow:0 10px 28px rgba(37,99,235,.25)}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensureListSelectionControls() {
     const heading = byId('thumbSection')?.querySelector(':scope > .sec-head');
     if (!heading) return;
@@ -1059,7 +1014,7 @@
   }
 
   function boot() {
-    installStyles();
+
     if (!editorReady()) {
       if (attempts < 14) {
         attempts += 1;
@@ -1127,7 +1082,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })();
-
 
 // Nonprinting PDF preview guide layer: solid paper edge + dashed sheet margins.
 (function(){
@@ -1224,55 +1178,17 @@
     queued=true;
     queueMicrotask(()=>{queued=false;decorate();});
   }
-  function installCss(){
-    if($('pdfPreviewMarginGuideCss'))return;
-    const style=document.createElement('style');
-    style.id='pdfPreviewMarginGuideCss';
-    style.textContent=`
-      #previewScroll .page-preview.pdf-paper-guides{
-        position:relative!important;outline:2px solid #0f766e!important;outline-offset:0!important;
-        box-shadow:0 4px 16px rgba(0,0,0,.12),inset 0 0 0 2px #0f766e!important;
-      }
-      /* A selected output face still needs its blue highlight. Keep the
-         sheet's solid green edge inside, and selection blue outside. */
-      #previewScroll .page-preview.pdf-paper-guides.preview-selection-target,
-      #previewScroll .page-preview.pdf-paper-guides[data-lazy-selected="true"]{
-        outline:4px solid #2563eb!important;outline-offset:3px!important;
-        box-shadow:inset 0 0 0 2px #0f766e,0 10px 28px rgba(37,99,235,.25)!important;
-      }
-      #previewScroll .page-preview.pdf-paper-guides::after{
-        content:'';position:absolute;box-sizing:border-box;
-        left:var(--pdf-guide-left,0%);right:var(--pdf-guide-right,0%);
-        top:var(--pdf-guide-top,0%);bottom:var(--pdf-guide-bottom,0%);
-        z-index:8;border:1.5px dashed #d97706;
-        box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;
-      }
-      #previewScroll .page-preview.pdf-paper-guides::before{
-        content:attr(data-paper-mm);position:absolute;top:3px;left:3px;z-index:9;
-        border-radius:3px;padding:1px 4px;background:rgba(6,95,70,.88);
-        color:#fff;font:800 9px/1.35 Pretendard,'Noto Sans KR',sans-serif;
-        pointer-events:none;white-space:nowrap;max-width:calc(100% - 6px);
-        overflow:hidden;text-overflow:ellipsis;
-      }
-      #previewGuidesToggle[aria-pressed="false"]{background:#fff!important;border-color:#cbd5e1!important;color:#64748b!important}
-      #previewGuidesToggle:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-      @media print{#previewScroll .page-preview.pdf-paper-guides{outline:none!important}
-        #previewScroll .page-preview.pdf-paper-guides::before,
-        #previewScroll .page-preview.pdf-paper-guides::after{display:none!important}}
-    `;
-    document.head.appendChild(style);
-  }
+
   function install(){
     const preview=$('previewScroll');
     const button=$('previewGuidesToggle');
     if(!preview||!button)return;
-    installCss();
+
     if(!button.dataset.guideBound){
       button.dataset.guideBound='true';
       button.addEventListener('click',()=>{
         visible=!visible;
         button.setAttribute('aria-pressed',String(visible));
-        button.textContent=visible?'여백선 ON':'여백선 OFF';
         queue();
       });
     }

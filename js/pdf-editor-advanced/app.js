@@ -56,6 +56,8 @@ function setBusy(busy, message = '처리 중...') {
   $('uploadBtn').disabled = busy;
   $('downloadBtn').disabled = busy || !advancedState.pages.length;
   $('clearAllBtn').disabled = busy || !advancedState.pages.length;
+  // 처리가 끝난 시점에 다른 모듈의 단추도 켜지도록 알린다.
+  window.dispatchEvent(new CustomEvent('pdf-advanced-busy-change', { detail: { busy: advancedState.busy } }));
 }
 
 // Keep a user-clickable link after generation in case the browser blocks
@@ -148,7 +150,10 @@ async function refreshPreview() {
   }
 }
 
+let lastLayout = null;
+
 function positionEditFrame(layout) {
+  lastLayout = layout;
   const canvas = $('previewCanvas');
   const frame = $('editFrame');
   frame.hidden = !expandedWorkspace;
@@ -180,7 +185,7 @@ function syncSelectedControls() {
   $('cropRight').value = (page.crop.right * 100).toFixed(1);
   $('cropBottom').value = (page.crop.bottom * 100).toFixed(1);
   $('eraseModeBtn').classList.toggle('active', advancedState.eraseMode);
-  $('eraseModeBtn').textContent = advancedState.eraseMode ? '부분 지우기 종료' : '부분 지우기';
+  $('eraseModeBtn').textContent = advancedState.eraseMode ? '지우기 끝내기' : '부분 지우기';
   $('pageStage').classList.toggle('erase-active', advancedState.eraseMode);
 }
 
@@ -475,10 +480,16 @@ function bindUi() {
   });
   $('logoutBtn').addEventListener('click',()=>auth.signOut().then(()=>location.href='/index.html'));
   $('undoBtn').addEventListener('click',()=>{if(undo()){rebuildPageList();syncGlobalControls();scheduleRender();}});
+  document.addEventListener('keydown',event=>{
+    if(!(event.ctrlKey||event.metaKey)||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    const key=event.key.toLowerCase();
+    const button=key==='z'&&!event.shiftKey?$('undoBtn'):key==='y'||key==='z'?$('redoBtn'):null;
+    if(button){event.preventDefault();button.click();}
+  });
   $('redoBtn').addEventListener('click',()=>{if(redo()){rebuildPageList();syncGlobalControls();scheduleRender();}});
   $('rotateLeftBtn').addEventListener('click',()=>{const p=selectedPage();if(!p)return;checkpoint('왼쪽 회전');p.rotation=(p.rotation+270)%360;emitStateChange('rotate');scheduleRender();});
   $('rotateRightBtn').addEventListener('click',()=>{const p=selectedPage();if(!p)return;checkpoint('오른쪽 회전');p.rotation=(p.rotation+90)%360;emitStateChange('rotate');scheduleRender();});
-  $('resetPageBtn').addEventListener('click',()=>{const p=selectedPage();if(!p)return;checkpoint('페이지 보정 초기화');Object.assign(p,{rotation:normalizeQuarter(p.intrinsicRotation||0),fineRotation:0,crop:{left:0,top:0,right:0,bottom:0},eraseRegions:[],scale:1,offsetX:0,offsetY:0});advancedState.eraseMode=false;emitStateChange('reset-page');scheduleRender();});
+  $('resetPageBtn').addEventListener('click',()=>{const p=selectedPage();if(!p)return;checkpoint('이 페이지 원래대로');Object.assign(p,{rotation:normalizeQuarter(p.intrinsicRotation||0),fineRotation:0,crop:{left:0,top:0,right:0,bottom:0},eraseRegions:[],scale:1,offsetX:0,offsetY:0});advancedState.eraseMode=false;emitStateChange('reset-page');scheduleRender();});
   $('eraseModeBtn').addEventListener('click',()=>{if(!selectedPage())return;advancedState.eraseMode=!advancedState.eraseMode;syncSelectedControls();});
 
   bindRange('scaleRange','크기 조절',(p,v)=>p.scale=clamp(v/100,.5,3));
@@ -539,6 +550,8 @@ function bindUi() {
     finally{setBusy(false);}
   });
 
+  // 화면 배치가 끝나 미리보기 크기가 정해지거나 바뀌면 손잡이 자리도 다시 맞춘다.
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(lastLayout&&selectedPage()?.id===lastLayout.pageId)positionEditFrame(lastLayout);}).observe($('previewCanvas'));
   window.addEventListener('pdf-advanced-history-change',syncHistoryButtons);
   window.addEventListener('pdf-advanced-state-change',event=>{syncHistoryButtons();updatePageCount();if(event.detail?.reason==='workspace-reset')syncAdditionalOverlayControls();});
 }

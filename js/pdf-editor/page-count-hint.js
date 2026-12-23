@@ -105,8 +105,8 @@
     if (!hint) return false;
     const { work, nup: nupValue, output } = estimateOutputPages();
     hint.textContent = work
-      ? `작업 ${work}쪽 · ${nupValue}장 배치 · 출력 예상 ${output}쪽`
-      : '작업 페이지와 출력 PDF 쪽수를 이곳에서 확인합니다.';
+      ? `작업 ${work}쪽 · 한 면에 ${nupValue}쪽 · 저장하면 ${output}면`
+      : '';
     hint.removeAttribute('title');
     return true;
   }
@@ -114,38 +114,6 @@
   function scheduleCountHint() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(renderCountHint, 120);
-  }
-
-  function installStyles() {
-    if (byId('pdfPageProductivityStylesV4')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfPageProductivityStylesV4';
-    style.textContent = `
-      .page-productivity-panel{margin-bottom:8px;padding:8px;border:1px solid #dbe3ef;border-radius:10px;background:#f8fafc}
-      /* Main page toolbar already owns the one select-all/clear toggle.
-         Hide the legacy duplicate buttons and select-mode row only in this
-         unified PDF layout; other editor profiles keep their own controls. */
-      .page-productivity-panel.single-selection-ui .page-productivity-top{display:none!important}
-      .page-productivity-top{display:flex;align-items:center;gap:5px;min-width:0}
-      .page-productivity-top button,.page-productivity-actions button{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-family:inherit;font-size:9px;font-weight:800;cursor:pointer;padding:5px 6px;white-space:nowrap}
-      .page-productivity-top button:hover,.page-productivity-actions button:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
-      .page-productivity-top button.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-      .page-productivity-top button:disabled,.page-productivity-actions button:disabled{opacity:.42;cursor:not-allowed}
-      .page-selection-count{margin-left:auto;min-width:48px;color:#1d4ed8;font-size:9px;font-weight:900;text-align:right;white-space:nowrap}
-      .page-productivity-jump{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px;margin-top:6px}
-      .page-productivity-jump input{min-width:0;width:100%;padding:5px 7px!important;border-radius:6px!important;font-size:10px!important}
-      .page-productivity-jump button{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-family:inherit;font-size:9px;font-weight:800;padding:5px 7px;cursor:pointer}
-      .page-productivity-actions{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
-      .page-productivity-panel.selecting .page-productivity-actions{display:grid}
-      .page-productivity-actions button{min-width:0;padding:5px 2px;overflow:hidden;text-overflow:ellipsis}
-      #thumbArea .thumb-item{position:relative}
-      #thumbArea .page-select-check{display:none;position:absolute;top:3px;left:3px;z-index:12;width:17px;height:17px;margin:0;accent-color:#2563eb;cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.22))}
-      #thumbArea.selection-mode .page-select-check{display:block}
-      #thumbArea .thumb-item[data-batch-selected="true"] .thumb-wrap{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.24)!important}
-      #thumbArea .thumb-item[data-batch-selected="true"]::after{content:'선택';position:absolute;right:3px;top:3px;z-index:11;padding:1px 4px;border-radius:4px;background:#2563eb;color:#fff;font-size:7px;font-weight:900;pointer-events:none}
-      @media(max-width:720px){.page-productivity-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.page-productivity-jump{grid-template-columns:minmax(0,1fr) auto auto}.page-productivity-jump .redo-button{grid-column:auto}}
-    `;
-    document.head.appendChild(style);
   }
 
   function ensurePanel() {
@@ -433,7 +401,7 @@
   function selectedPagesInOrder() {
     return editorReady() ? parsedPages.filter((page) => selectedIds.has(page.id)) : [];
   }
-  
+
   // The checkbox model is the single source of truth for right-click group work.
   // Freeze IDs when the menu opens: each action must use those original pages.
   function contextSelectionIdsForPage(page) {
@@ -627,7 +595,7 @@
       if (byId('previewBtn')) byId('previewBtn').disabled = true;
       if (byId('downloadBtn')) byId('downloadBtn').disabled = true;
       const scroll = byId('previewScroll');
-      if (scroll) scroll.innerHTML = '<div class="empty-state"><div class="icon">📄</div><p>편집할 PDF를 불러와 주세요.</p></div>';
+      if (scroll) scroll.innerHTML = '<div class="empty-state"><strong>PDF를 올리면 배치 결과가 여기에 나옵니다</strong><p>왼쪽 ‘파일’에서 PDF나 이미지를 올리세요.</p></div>';
     }
     updatePanelState();
     queueDecorateThumbnails();
@@ -726,7 +694,7 @@
   }
 
   function boot(attempt = 0) {
-    installStyles();
+
     ensurePanel();
     installKeyboardShortcuts();
     installEvents();

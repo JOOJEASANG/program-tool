@@ -22,14 +22,14 @@ html[data-program="cover-studio"] .cs-rail button.on{background:var(--teal);colo
 .cs-note{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.6;word-break:keep-all}
 .cs-field{display:block;margin:0 0 14px;min-width:0}
 .cs-field>span:first-child{display:block;font-weight:700;font-size:12.5px;margin-bottom:6px}
-.cs-field small{font-weight:500;color:var(--muted);font-size:11px}
+.cs-field small{font-weight:500;color:var(--muted);font-size:12px}
 .cs-field input:not([type=color]):not([type=range]),.cs-field select,.cs-field textarea{width:100%;box-sizing:border-box;min-height:38px;border:1px solid var(--field);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
 .cs-field textarea{resize:vertical;line-height:1.55}
 .cs-field input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 .cs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cs-row.three{grid-template-columns:repeat(3,1fr);gap:8px}.cs-row.four{grid-template-columns:repeat(4,1fr);gap:7px}
 .cs-row.four .cs-field input,.cs-row.three .cs-field input{padding:8px 6px}
-.cs-row.four .cs-field>span:first-child,.cs-row.three .cs-field>span:first-child{font-size:11.5px;white-space:nowrap}
+.cs-row.four .cs-field>span:first-child,.cs-row.three .cs-field>span:first-child{font-size:12px;white-space:nowrap}
 .cs-color{display:grid;grid-template-columns:46px 1fr;gap:8px}
 .cs-color input[type=color]{width:46px;height:38px;border:1px solid var(--field);border-radius:9px;padding:3px;background:#fff;cursor:pointer}
 .cs-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:10px;padding:3px;gap:2px;margin:0 0 14px}
@@ -53,7 +53,7 @@ html[data-program="cover-studio"] .cs-rail button.on{background:var(--teal);colo
 .cs-made{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .cs-made button{border:1px solid var(--field);border-radius:8px;padding:4px;background:#fff;cursor:pointer;display:grid;gap:3px;justify-items:center}
 .cs-made img{width:100%;height:84px;object-fit:contain;background:var(--soft);border-radius:5px}
-.cs-made span{font-size:11.5px;font-weight:700;color:var(--muted)}
+.cs-made span{font-size:12px;font-weight:700;color:var(--muted)}
 .cs-made button.on{border-color:var(--teal);box-shadow:0 0 0 1.5px var(--teal)}.cs-made button.on span{color:#0b5c55}
 .cs-align{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.cs-align button{padding:7px 2px;font-size:12px}
 .cs-acts{display:flex;gap:6px;margin-bottom:18px}.cs-acts button{flex:1;padding:7px 0;font-size:12px;white-space:nowrap}
@@ -61,11 +61,11 @@ html[data-program="cover-studio"] .cs-rail button.on{background:var(--teal);colo
 .cs-layers,.cs-work{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:12px}
 .cs-layer,.cs-work-row{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;padding:5px}
 .cs-layer.on,.cs-work-row.on{border-color:var(--teal);background:#f1faf8}.cs-layer.off .cs-layer-name{opacity:.45}
-.cs-layer>button:not(.cs-layer-name){padding:6px 7px;font-size:11.5px;flex:none}
+.cs-layer>button:not(.cs-layer-name){padding:6px 7px;font-size:12px;flex:none}
 .cs-layer-name,.cs-work-row>div{flex:1;min-width:0;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:3px 5px;cursor:pointer}
 .cs-work-row>div{cursor:default}
 .cs-layer strong,.cs-layer small,.cs-work-row strong,.cs-work-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs-layer small,.cs-work-row small{color:var(--muted);font-size:11.5px}
+.cs-layer small,.cs-work-row small{color:var(--muted);font-size:12px}
 .cs-account{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0;padding-top:14px;border-top:1px solid #e6ecf2;color:var(--muted)}
 .cs-account span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs-account button{border:0;background:none;color:var(--ink);font-family:inherit;font-weight:700;font-size:12.5px;line-height:1.3;cursor:pointer;flex:none;padding:8px}

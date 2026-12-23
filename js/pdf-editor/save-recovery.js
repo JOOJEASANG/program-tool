@@ -386,21 +386,8 @@
     }
   }
 
-  function installStyles() {
-    if ($('pdfSaveRecoveryStylesV1')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfSaveRecoveryStylesV1';
-    style.textContent = `
-      body.${LOCK_CLASS} #thumbArea{pointer-events:none;opacity:.76}
-      body.${LOCK_CLASS} #previewScroll button{pointer-events:none}
-      body.${LOCK_CLASS} aside .upload-zone{pointer-events:none}
-      body.${LOCK_CLASS} aside::after{content:'PDF 저장 중 · 편집 잠금';position:sticky;bottom:0;display:block;margin:10px 0 0;padding:7px 9px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:9px;font-weight:850;text-align:center}
-    `;
-    document.head.appendChild(style);
-  }
-
   function boot() {
-    installStyles();
+
     const ready = editorReady();
     const installed = ready && installManagerBridge();
     if ((!ready || !installed) && attempts < 16) {

@@ -51,13 +51,15 @@
       ai_direction:$('aiDirection').value.trim()
     };
   }
-  function isValid() {
-    const s=settings();
-    return state.file && Number.isFinite(s.trim_width_mm) &&
-      Number.isFinite(s.trim_height_mm) &&
+  function hasSize(s) {
+    return Number.isFinite(s.trim_width_mm) && Number.isFinite(s.trim_height_mm) &&
       s.trim_width_mm>=10 && s.trim_width_mm<=1500 &&
       s.trim_height_mm>=10 && s.trim_height_mm<=1500 &&
-      s.bleed_mm>=1 && s.bleed_mm<=10 &&
+      s.bleed_mm>=1 && s.bleed_mm<=10;
+  }
+  function isValid() {
+    const s=settings();
+    return state.file && hasSize(s) &&
       (s.edge_mode!=='ai' || (state.pages<=2 && s.ai_direction.length<=200 && $('aiConsent').checked));
   }
   function ready() {
@@ -68,42 +70,52 @@
   function syncAiOptions() {
     const active=$('edgeMode').value==='ai';
     $('aiBleedOptions').hidden=!active;
-    $('processBtn').textContent=active?'AI로 자연스러운 도련 생성':'도련 생성하고 결과 비교하기';
+    $('processBtn').textContent=active?'AI로 도련 만들기':'도련 만들기';
     if(active&&state.file&&state.pages>2){
-      status('AI 도련은 최대 2페이지까지 지원합니다. 기본 확장 방식을 선택하거나 PDF를 분할해 주세요.','error');
+      status('AI는 2쪽까지만 쓸 수 있습니다. 다른 방법을 고르거나 PDF를 나눠 올려 주세요.','error');
     } else if(active && !($('aiConsent')?.checked)) {
-      status('AI 전송·비용 안내에 동의하면 AI 도련 생성 버튼이 활성화됩니다.');
+      status('위의 동의 칸을 선택하면 만들 수 있습니다.');
     }
   }
   function sizeSummary() {
-    if (!isValid()) {
-      $('outputSize').textContent='출력용 PDF 크기: 파일과 완성 크기를 확인해 주세요.';
+    const s=settings();
+    if (!state.file || !hasSize(s)) {
+      $('outputSize').textContent=state.file?'완성 크기를 확인해 주세요.':'파일을 올려 주세요.';
       return;
     }
-    const s=settings();
     const w=s.trim_width_mm+s.bleed_mm*2, h=s.trim_height_mm+s.bleed_mm*2;
-    $('outputSize').textContent='완성 '+mm(s.trim_width_mm)+'×'+mm(s.trim_height_mm)+
-      'mm → 출력용 '+mm(w)+'×'+mm(h)+'mm (사방 도련 '+mm(s.bleed_mm)+'mm)';
+    $('outputSize').textContent='완성 '+mm(s.trim_width_mm)+' × '+mm(s.trim_height_mm)+
+      'mm, 도련을 넣으면 '+mm(w)+' × '+mm(h)+'mm';
     const original=state.originalSize;
     const actualRatio=original?.[0]/original?.[1], targetRatio=s.trim_width_mm/s.trim_height_mm;
     if (original && Math.abs(actualRatio/targetRatio-1)>0.012) {
       $('fitWarning').textContent=$('fitMode').value==='contain'
-        ? '주의: 원본과 완성 크기의 가로세로 비율이 달라 인쇄면 안쪽에 흰 여백이 생길 수 있습니다. 도련이 흰색으로 확장되는지 미리보기에서 확인하세요.'
-        : '주의: 원본과 완성 크기의 비율이 달라 일부 내용이 잘릴 수 있습니다. 재단선 가까이 있는 글자와 로고를 꼭 확인하세요.';
+        ? '원본과 완성 크기의 비율이 달라 흰 여백이 생길 수 있습니다. 결과를 확인하세요.'
+        : '원본과 완성 크기의 비율이 달라 일부가 잘릴 수 있습니다. 재단선 가까이 있는 글자와 로고를 확인하세요.';
     } else {
       $('fitWarning').textContent=s.edge_mode==='ai'
-        ? 'AI는 실제 원본 배경을 참고해 재단 바깥만 새로 그립니다. 원본 내부는 보호됩니다. 다만 AI 결과는 꼭 확대 검수해야 하며 API 사용량이 발생합니다.'
-        : '현재 방식은 원본 가장자리 반사·늘리기입니다. 자연스러운 배경 추론이 필요하면 AI 자연 확장을 선택해 주세요.';
+        ? 'AI가 그린 부분은 가장자리 확인에서 꼭 크게 확인하세요.'
+        : '글자나 얼굴이 가장자리에 걸려 있으면 어색할 수 있습니다. 그럴 때는 AI로 이어 그리기를 써 보세요.';
     }
+  }
+  function setReview(lines) {
+    $('reviewText').replaceChildren(...lines.map(line=>{
+      const item=document.createElement('li');item.textContent=line;return item;
+    }));
+  }
+  // 오른쪽의 ‘가장자리 확인’ 칸은 결과가 있을 때만 연다.
+  function openInspector(open) {
+    $('studio').classList.toggle('is-checking',open);
+    $('edgeJumpBtn').setAttribute('aria-pressed',String(open));
   }
   function invalidateResult() {
     state.actionId+=1;
     state.resultBlob=null;
     state.resultSettings=null;
     $('confirmCheck').checked=false;
-    $('reviewText').textContent='도련 생성이 끝나면 실제 치수와 주의사항을 안내합니다.';
+    setReview(['도련을 만들면 실제 치수와 주의할 점을 알려 드립니다.']);
     $('afterEmpty').hidden=false;
-    $('edgeJumpBtn').disabled=true;
+    $('edgeJumpBtn').disabled=true;openInspector(false);
     clearEdgeInspector();
     const prior=state.resultPdf;state.resultPdf=null;
     void destroy(prior);
@@ -141,10 +153,10 @@
     $('beforeCanvas').width=$('beforeCanvas').height=1;
     $('afterCanvas').width=$('afterCanvas').height=1;
     $('confirmCheck').checked=false;
-    $('reviewText').textContent='도련 생성이 끝나면 실제 치수와 주의사항을 안내합니다.';
+    setReview(['도련을 만들면 실제 치수와 주의할 점을 알려 드립니다.']);
     $('previewZoom').value='1';
     $('guideToggle').checked=true;
-    $('edgeJumpBtn').disabled=true;
+    $('edgeJumpBtn').disabled=true;openInspector(false);
     state.edgeSide='top';
     $('edgePosition').value='50';
     document.querySelectorAll('button[data-edge]').forEach(button=>{
@@ -160,7 +172,7 @@
     select.replaceChildren();
     for(let i=1;i<=n;i++){
       const opt=document.createElement('option');
-      opt.value=String(i);opt.textContent=i+' / '+n+'페이지';select.appendChild(opt);
+      opt.value=String(i);opt.textContent=i+' / '+n;select.appendChild(opt);
     }
     select.disabled=n<2;
   }
@@ -202,13 +214,13 @@
       $('fileInfo').hidden=false;
       $('fileName').textContent=file.name;
       $('fileMeta').textContent=(file.size/1048576).toFixed(1)+'MB · '+state.pages+
-        '페이지 · '+(isPdf(file)?'실제 PDF 페이지 크기 자동 인식':'이미지는 300DPI 기준으로 크기 추정');
+        '쪽 · '+mm(state.originalSize[0])+' × '+mm(state.originalSize[1])+'mm'+(isPdf(file)?'':' (300dpi로 어림)');
       $('beforeEmpty').hidden=true;
       populatePages(state.pages);
       await drawPreviews();
       if(!current())return;
       syncAiOptions();
-      status('원본을 불러왔습니다. 완성 크기와 도련을 확인하고 보완해 주세요.','success');
+      status('완성 크기와 도련을 확인한 뒤 만드세요.','success');
     } catch(error){
       if(current()){
         state.file=null;state.pages=0;state.originalSize=null;state.originalDpi=null;
@@ -222,17 +234,15 @@
       if(ticket===state.sourceEpoch){state.loading=false;sizeSummary();ready();}
     }
   }
-  // Let the user inspect the *actual* PDF at 150–300% without shrinking it
-  // back to the width of the canvas card. The viewport scrolls at larger zoom.
-  function previewRenderWidth() {
-    const grid=$('previewGrid');
-    const single=grid?.dataset.previewMode!=='compare';
-    const available=grid?.clientWidth||880;
-    return Math.max(260,Math.min(single?1500:760,single?available-58:(available-48)/2));
+  // ‘화면 맞춤’은 미리보기 칸 안에 한 쪽이 다 보이는 크기다. 더 키우면 칸 안에서 스크롤한다.
+  function previewRoom() {
+    const frame=[...document.querySelectorAll('.canvas-frame')].find(node=>node.clientWidth);
+    return [Math.max(120,(frame?.clientWidth||700)-44),Math.max(160,(frame?.clientHeight||700)-44)];
   }
   function previewScale(baseWidth,baseHeight) {
     const zoom=Number($('previewZoom')?.value)||1;
-    const fitted=Math.min(previewRenderWidth()/baseWidth,1000/baseHeight);
+    const [roomW,roomH]=previewRoom();
+    const fitted=Math.min(roomW/baseWidth,roomH/baseHeight);
     // Limit enormous PDFs and pathological zoom levels to a safe canvas size.
     const safe=Math.min(fitted*zoom,Math.sqrt(7000000/(baseWidth*baseHeight)),3000/Math.max(baseWidth,baseHeight));
     return Math.max(0.001,safe);
@@ -287,7 +297,7 @@
     const canvas=$('edgeInspectCanvas');
     if(canvas)canvas.width=canvas.height=1;
     if($('edgeInspectEmpty'))$('edgeInspectEmpty').hidden=false;
-    if($('edgeInspectStatus'))$('edgeInspectStatus').textContent='결과 PDF가 준비되면 확대 검사를 표시합니다.';
+    if($('edgeInspectStatus'))$('edgeInspectStatus').textContent='';
     if($('edgeBleedSize'))$('edgeBleedSize').textContent='사방 '+(readNumber('bleedMm')||3)+'mm';
   }
   // Calculate a real physical crop (3mm of newly extended bleed + 12mm
@@ -347,13 +357,11 @@
       output.getContext('2d',{alpha:false}).drawImage(scratch,0,0);
     }
     $('edgeInspectEmpty').hidden=true;
-    $('edgeBleedSize').textContent='추가된 바깥 영역 '+s.bleed_mm+'mm';
-    const names={top:'상단',bottom:'하단',left:'왼쪽',right:'오른쪽'};
+    $('edgeBleedSize').textContent='바깥에 더한 도련 '+s.bleed_mm+'mm';
+    const names={top:'위',bottom:'아래',left:'왼쪽',right:'오른쪽'};
     const location=$('edgePosition').selectedOptions[0]?.textContent||'가운데';
-    $('edgeInspectStatus').textContent=names[side]+' '+location+' 도련 확대: '+s.bleed_mm+
-      'mm 바깥 확장 + 안쪽 '+Math.round((crop.vertical?crop.w:crop.h)-s.bleed_mm)+'mm까지 실제 PDF 표시'+
-      (crop.vertical?' (보기 편하게 90° 회전)':'')+
-      '. 파란 점선이 재단 경계입니다.';
+    $('edgeInspectStatus').textContent=names[side]+' 가장자리의 '+location+'입니다. 파란 점선이 재단선이고 그 바깥이 도련입니다.'+
+      (crop.vertical?' 보기 편하게 옆으로 돌려 놓았습니다.':'');
   }
   function queueEdgeInspector() {
     const token=state.actionId,doc=state.resultPdf,side=state.edgeSide;
@@ -363,7 +371,7 @@
       drawEdgeInspector(doc,pageNumber,side,token)
     );
     return state.renderQueue.catch(error=>{
-      if(token===state.actionId) $('edgeInspectStatus').textContent='확대 검사를 그리지 못했습니다: '+error.message;
+      if(token===state.actionId) $('edgeInspectStatus').textContent='가장자리를 그리지 못했습니다: '+error.message;
     });
   }
   function setEdgeSide(side) {
@@ -451,7 +459,7 @@
   async function processFile() {
     if(!isValid()||state.preparing||state.loading)return;
     if($('edgeMode').value==='ai'){
-      const yes=window.confirm('AI 자연 확장을 실행하면 이미지 API 사용량과 비용이 발생합니다. 원본 안쪽은 그대로 유지하고 바깥 도련만 생성합니다. 진행할까요?');
+      const yes=window.confirm('AI로 이어 그리면 사용 비용이 생깁니다. 원본 안쪽은 그대로 두고 바깥 도련만 새로 그립니다. 진행할까요?');
       if(!yes)return;
     }
     invalidateResult();
@@ -459,8 +467,8 @@
     state.preparing=true;state.processingTicket=ticket;ready();
     try{
       status(params.edge_mode==='ai'
-        ? 'AI가 원본 배경을 참고하여 바깥 도련만 자연스럽게 생성 중입니다. 페이지마다 API 호출이 발생합니다.'
-        : '원본 디자인을 보존하면서 외곽 도련을 생성하고 있습니다.');
+        ? 'AI가 바깥 도련을 그리고 있습니다. 1~2분 걸릴 수 있습니다.'
+        : '도련을 만들고 있습니다.');
       const blob=await requestBleed(file,params);
       if(ticket!==state.actionId||state.file!==file)return;
       const lib=ensurePdfJs();
@@ -469,25 +477,21 @@
       const doc=await lib.getDocument({data:bytes,isEvalSupported:false}).promise;
       if(ticket!==state.actionId){await destroy(doc);return;}
       state.resultPdf=doc;state.resultBlob=blob;state.resultSettings=params;
-      $('edgeJumpBtn').disabled=false;
+      $('edgeJumpBtn').disabled=false;openInspector(true);
       await drawPreviews();
       if(ticket!==state.actionId||state.file!==file)return;
       const totalW=params.trim_width_mm+params.bleed_mm*2;
       const totalH=params.trim_height_mm+params.bleed_mm*2;
-      let note='완성 '+mm(params.trim_width_mm)+'×'+mm(params.trim_height_mm)+
-        'mm / 출력 '+mm(totalW)+'×'+mm(totalH)+'mm. 원본 PDF의 텍스트·벡터는 완성 영역에 유지되고 새 도련 부분만 이미지로 만들어집니다.';
-      if(!isPdf(file))note+=' 이미지 원본의 실제 인쇄 해상도는 파일 픽셀 수와 완성 크기에 따라 결정됩니다.';
-      if(params.fit_mode==='cover')note+=' 원본·완성 비율이 다른 경우 일부가 잘렸을 수 있습니다.';
-      if(params.edge_mode==='mirror')note+=' 거울 반사 특성상 경계 무늬가 반복될 수 있습니다.';
-      if(params.edge_mode==='ai')note+=' AI가 선택한 도련 부분을 생성했고, 나머지 방향은 기본 방식으로 확장했습니다. 글자·로고는 재단선 안에 원본대로 보존됩니다.';
-      if(['leaflet2','leaflet3'].includes($('productType').value))note+=' 리플렛 접지선은 미리보기만 제공하며 패널 규격·접지 순서는 조정하지 않습니다.';
-      note+=params.edge_mode==='ai'
-        ? ' AI 결과가 원본 배경과 자연스럽게 연결되는지 네 방향과 모서리를 확대해 확인하세요. 재생성에는 추가 사용량이 발생합니다.'
-        : ' 기본 반사·연장은 AI 재구성이 아니므로 경계 패턴을 확대해 확인하세요.';
-      $('reviewText').textContent=note;
-      status('도련 생성 완료. 모든 페이지를 비교한 뒤 확인란을 선택해 저장하세요.','success');
+      const notes=['완성 '+mm(params.trim_width_mm)+' × '+mm(params.trim_height_mm)+'mm, 도련까지 '+mm(totalW)+' × '+mm(totalH)+'mm입니다.'];
+      notes.push(isPdf(file)?'원본의 글자와 도형은 그대로 남고, 새 도련만 이미지로 들어갑니다.':'이미지는 픽셀 수가 모자라면 흐리게 인쇄될 수 있습니다.');
+      if(params.fit_mode==='cover')notes.push('원본과 비율이 다르면 가장자리가 잘렸을 수 있습니다.');
+      if(params.edge_mode==='mirror')notes.push('거울처럼 비춘 부분은 무늬가 되풀이되어 보일 수 있습니다.');
+      if(params.edge_mode==='ai')notes.push('AI가 그린 부분이 원본과 이어지는지 네 방향과 모서리를 확인하세요. 다시 만들면 비용이 또 듭니다.');
+      if(['leaflet2','leaflet3'].includes($('productType').value))notes.push('접는 선은 미리보기에만 보이며, 접히는 면의 너비는 바꾸지 않습니다.');
+      setReview(notes);
+      status('다 만들었습니다. 가장자리를 확인하고 저장하세요.','success');
     }catch(error){
-      if(ticket===state.actionId)status(error?.message||'도련 생성에 실패했습니다.','error');
+      if(ticket===state.actionId)status(error?.message||'도련을 만들지 못했습니다.','error');
     }finally {
       if(state.processingTicket===ticket){state.processingTicket=null;state.preparing=false;ready();}
     }
@@ -500,7 +504,7 @@
     const link=document.createElement('a');
     link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
-    status('출력용 PDF 다운로드를 시작했습니다. 최종 재단 전 실제 시험 출력을 권장합니다.','success');
+    status('PDF를 저장했습니다. 재단하기 전에 시험 출력을 해 보세요.','success');
   }
   function updatePreset() {
     const value=$('sizePreset').value;
@@ -513,8 +517,7 @@
     const expanded=$('studio').classList.toggle('preview-expanded');
     const button=$('expandPreviewBtn');
     button.setAttribute('aria-pressed',String(expanded));
-    button.textContent=expanded?'설정 패널 표시':'미리보기 넓게';
-    if(state.file)void drawPreviews();
+    button.textContent=expanded?'설정 보기':'넓게 보기';
   }
   function setPreviewMode(mode) {
     const grid=$('previewGrid');
@@ -531,8 +534,20 @@
     $('resetBtn').addEventListener('click',reset);
     $('expandPreviewBtn').addEventListener('click',toggleWidePreview);
     $('edgeJumpBtn').addEventListener('click',()=>{
-      $('bleedInspector').scrollIntoView({behavior:'smooth',block:'start'});
+      const open=!$('studio').classList.contains('is-checking');
+      openInspector(open);
+      if(open&&innerWidth<=860)$('bleedInspector').scrollIntoView({behavior:'smooth',block:'start'});
     });
+    // 옆 칸을 여닫거나 창 크기를 바꾸면 미리보기를 새 크기로 다시 그린다.
+    let sizeTimer=0,lastRoom='';
+    new ResizeObserver(()=>{
+      clearTimeout(sizeTimer);
+      sizeTimer=setTimeout(()=>{
+        const room=previewRoom().join();
+        if(!state.file||room===lastRoom)return;
+        lastRoom=room;void drawPreviews();
+      },120);
+    }).observe($('previewGrid'));
     $('logoutBtn').addEventListener('click',async()=>{
       if(!window.auth?.currentUser)return;
       $('logoutBtn').disabled=true;
@@ -581,11 +596,6 @@
       event.preventDefault();zone.classList.remove('drag');
       if(eventName==='drop')receiveFile([...event.dataTransfer.files].find(f=>ALLOWED.test(f.name||'')));
     }));
-    $('helpBtn').addEventListener('click',()=>{
-      if(window.ProgramManualHomeModal){window.ProgramManualHomeModal.open('design-bleed',$('helpBtn'));return;}
-      $('helpGuide').open=true;
-      $('helpGuide').scrollIntoView({behavior:'smooth',block:'center'});
-    });
     reset();
     window.DesignBleedEnhancer={state,settings,process:processFile,setPreviewMode,setEdgeSide,toggleWidePreview,version:'2026-12-10-bleed-operation-guard'};
   }

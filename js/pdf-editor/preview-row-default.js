@@ -40,20 +40,6 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function ensurePageListQuickAddStyles() {
-    if (document.getElementById('pdfPageListQuickAddStylesV1')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfPageListQuickAddStylesV1';
-    style.textContent = `
-      #pdfFileNavigation,#pdfFileNavigationToolbar{display:none!important}
-      #pdfPageListQuickAddV1{position:sticky;top:5px;z-index:24;display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:7px;border:1px solid #bfdbfe;border-radius:10px;background:rgba(248,251,255,.98);box-shadow:0 3px 10px rgba(15,23,42,.07);backdrop-filter:blur(6px)}
-      #pdfPageListQuickAddV1 button{width:100%;min-height:34px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-family:inherit;font-size:10px;font-weight:900;cursor:pointer}
-      #pdfPageListQuickAddV1 button:hover{background:#dbeafe;border-color:#60a5fa}
-      #pdfPageListQuickAddV1 button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-    `;
-    document.head.appendChild(style);
-  }
-
   function openQuickPdfPicker() {
     let hasPages = false;
     try { hasPages = Array.isArray(parsedPages) && parsedPages.length > 0; } catch (_) {}
@@ -75,7 +61,6 @@
   function ensurePageListQuickAdd() {
     const area = document.getElementById('thumbArea');
     if (!area?.parentElement) return false;
-    ensurePageListQuickAddStyles();
 
     let bar = document.getElementById('pdfPageListQuickAddV1');
     if (!bar) {
@@ -100,20 +85,6 @@
     const anchor = document.getElementById('pageProductivityPanelV3') || area;
     if (bar.parentElement !== parent || bar.nextElementSibling !== anchor) parent.insertBefore(bar, anchor);
     return true;
-  }
-
-  function ensureFastInsertStyles() {
-    if (document.getElementById('pdfFastInsertActionsStylesV1')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfFastInsertActionsStylesV1';
-    style.textContent = `
-      #previewScroll .pdf-fast-insert-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;padding:10px 12px;max-width:470px;border:1px solid #dbe4ee;border-radius:10px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.05)}
-      #previewScroll .pdf-fast-insert-actions .prev-ins-btn{position:static!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;min-height:32px;padding:6px 11px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-family:inherit;font-size:10px;font-weight:900;cursor:pointer}
-      #previewScroll .pdf-fast-insert-actions .prev-ins-btn.divider{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
-      #previewScroll .pdf-fast-insert-actions .prev-ins-btn:hover{filter:brightness(.98);box-shadow:0 2px 7px rgba(15,23,42,.08)}
-      #previewScroll .pdf-fast-insert-note{flex:1 0 100%;margin-top:1px;color:#64748b;font-size:9px;font-weight:700;line-height:1.45;text-align:center}
-    `;
-    document.head.appendChild(style);
   }
 
   function refreshFastPreviewPageCount() {
@@ -155,7 +126,6 @@
     if (!scroll.querySelector('.empty-state')) return false;
     if (scroll.querySelector('#pdfFastInsertActionsV1')) return true;
 
-    ensureFastInsertStyles();
     const actions = document.createElement('div');
     actions.id = 'pdfFastInsertActionsV1';
     actions.className = 'prev-ins-btns pdf-fast-insert-actions';

@@ -58,38 +58,6 @@
     return item?.sourceType === 'image' || item?.file?.__sourceType === 'image';
   }
 
-  function injectStyles() {
-    if ($('smartSizeNumberingStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'smartSizeNumberingStyles';
-    style.textContent = `
-      .image-size-editor{margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}
-      .image-size-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;font-weight:800;color:#334155}
-      .image-size-lock{font-size:10px;font-weight:800;color:#0f766e;background:#ccfbf1;border-radius:999px;padding:3px 7px}
-      .image-size-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:7px;align-items:end}
-      .image-size-grid label,.image-margin-row label{display:grid;gap:4px;font-size:10px;font-weight:700;color:#64748b}
-      .image-size-grid input,.image-margin-row input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:7px;padding:7px 8px;font:700 12px Pretendard,sans-serif;background:#fff;color:#0f172a}
-      .image-size-grid input:focus,.image-margin-row input:focus{outline:2px solid rgba(15,118,110,.18);border-color:#0f766e}
-      .image-size-times{padding-bottom:7px;color:#94a3b8;font-weight:900}
-      .image-margin-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;align-items:end}
-      .image-size-help{margin-top:7px;font-size:10px;line-height:1.45;color:#64748b}
-      .smart-numbering-panel .numbering-options,.smart-trim-panel .trim-options{display:grid;gap:10px;margin-top:10px}
-      .smart-numbering-panel .numbering-options.is-disabled,.smart-trim-panel .trim-options.is-disabled{opacity:.42}
-      .smart-numbering-panel .numbering-options .grid2,.smart-trim-panel .trim-options .grid2{align-items:end}
-      .numbering-estimate{margin:0;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;line-height:1.45}
-      .numbering-estimate.error{background:#fef2f2;color:#b91c1c}
-      .numbering-preview-overlay{position:absolute;z-index:6;pointer-events:none;overflow:hidden}
-      .numbering-preview-label{position:absolute;white-space:nowrap;color:#111827;background:rgba(255,255,255,.84);border-radius:2px;padding:1px 3px;font-family:Arial,sans-serif;font-weight:700;line-height:1.12;box-shadow:0 0 0 1px rgba(15,23,42,.08)}
-      .numbering-preview-label.is-transparent{background:transparent;box-shadow:none;padding:0}
-      .trim-guide-preview{position:absolute;box-sizing:border-box;border:2px dashed #e11d48;border-radius:2px}
-      .trim-guide-preview.is-over{border-color:#dc2626;background:rgba(254,226,226,.18)}
-      .trim-guide-label{position:absolute;left:2px;top:2px;padding:1px 4px;border-radius:3px;background:rgba(225,29,72,.9);color:#fff;font:800 8px/1.35 Pretendard,sans-serif;white-space:nowrap}
-      .image-margin-preview{position:absolute;background:rgba(255,255,255,.82)}
-      @media(max-width:700px){.image-size-grid{grid-template-columns:1fr auto 1fr}.image-size-editor{padding:9px}.image-margin-row{grid-template-columns:1fr}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function injectNumberingPanel() {
     if ($('numberingEnabled')) return;
     const crop = $('cropMarks');
@@ -97,9 +65,8 @@
     if (!anchor) return;
     const panel = document.createElement('section');
     panel.className = 'panel smart-numbering-panel';
+    panel.dataset.psTool = 'number';
     panel.innerHTML = `
-      <div class="step">STEP 5</div>
-      <h2>자동 넘버링</h2>
       <label class="check-row"><input id="numberingEnabled" type="checkbox"><span>배치된 인쇄물마다 번호 인쇄</span></label>
       <div id="numberingOptions" class="numbering-options is-disabled">
         <div class="grid2">
@@ -145,9 +112,8 @@
     if (!anchor) return;
     const panel = document.createElement('section');
     panel.className = 'panel smart-trim-panel';
+    panel.dataset.psTool = 'trim';
     panel.innerHTML = `
-      <div class="step">STEP 4</div>
-      <h2>재단 크기 비교</h2>
       <label class="check-row"><input id="trimGuideEnabled" type="checkbox"><span>미리보기에 실제 재단선을 점선으로 표시</span></label>
       <div id="trimGuideOptions" class="trim-options is-disabled">
         <div class="grid2">
@@ -768,7 +734,6 @@
   }
 
   function boot() {
-    injectStyles();
     injectNumberingPanel();
     injectTrimPanel();
     bind();

@@ -57,7 +57,7 @@
     input.style.width = '100%';
     const wrap = document.createElement('div');
     wrap.className = 'field helper-divider-pos';
-    wrap.innerHTML = `<label style="font-size:11px;font-weight:800;color:#374151;">${label}</label>`;
+    wrap.innerHTML = `<label style="font-size:12px;font-weight:800;color:#374151;">${label}</label>`;
     wrap.appendChild(input);
     const anchor = $(anchorId);
     anchor?.closest('.field')?.insertAdjacentElement('afterend', wrap);
@@ -71,10 +71,7 @@
     const modal = $('dividerModal');
     if (!modal || modal.dataset.dividerHelperPatched === 'true') return;
     modal.dataset.dividerHelperPatched = 'true';
-    const style = document.createElement('style');
-    style.id = 'pdfDividerMagnetStyles';
-    style.textContent = `.divider-magnet-help{font-size:10px;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin:8px 0}.divider-prev-wrap{position:relative}.divider-guide-x{position:absolute;top:0;bottom:0;width:2px;background:#ec4899;pointer-events:none;display:none;z-index:8}.divider-guide-label{position:absolute;top:7px;background:#ec4899;color:#fff;border-radius:999px;padding:3px 6px;font-size:9px;font-weight:900;pointer-events:none;display:none;z-index:9;white-space:nowrap}`;
-    document.head.appendChild(style);
+
     if ($('dividerNoBg') && !$('dividerNoBg').hasAttribute('checked')) $('dividerNoBg').checked = true;
     if ($('dividerBg') && !$('dividerBg').value) $('dividerBg').value = '#ffffff';
     if ($('dividerFg') && !$('dividerFg').value) $('dividerFg').value = '#111827';
@@ -288,7 +285,7 @@
   function loadDividerInteractions() {
     if (window.__pdfDividerInteractionStabilityV2 || document.querySelector('script[data-divider-interactions="stable-v2"]')) return;
     const script = document.createElement('script');
-    script.src = '/js/pdf-editor/divider-interaction-stability.js?v=20260914-2';
+    script.src = '/js/pdf-editor/divider-interaction-stability.js?v=20261223-1';
     script.async = false;
     script.dataset.dividerInteractions = 'stable-v2';
     script.addEventListener('error', () => console.error('[divider] stable interaction layer failed to load'), { once: true });
@@ -302,7 +299,7 @@
     }
     if (document.querySelector('script[data-divider-studio="v2"]')) return;
     const script = document.createElement('script');
-    script.src = '/js/pdf-editor/divider-studio.js?v=20260914-4';
+    script.src = '/js/pdf-editor/divider-studio.js?v=20261223-1';
     script.async = false;
     script.dataset.dividerStudio = 'v2';
     script.addEventListener('load', loadDividerInteractions, { once: true });

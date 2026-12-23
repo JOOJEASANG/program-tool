@@ -83,66 +83,6 @@
     return (pages || []).find((page) => Number(page?.file_index) === file && Number(page?.page_index) === pageIndex) || null;
   }
 
-  function installStyles() {
-    if (byId('pdfFileNavigationStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfFileNavigationStyles';
-    style.textContent = `
-      .pdf-file-nav{position:sticky;top:-1px;z-index:12;display:grid;gap:6px;margin:0 0 8px;padding:9px;border:1px solid #dbe5ee;border-radius:10px;background:rgba(248,250,252,.98);box-shadow:0 3px 8px rgba(15,23,42,.06)}
-      .pdf-file-nav-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 44px;gap:5px;align-items:center}
-      .pdf-file-nav label{margin:0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .pdf-file-nav input,.pdf-file-nav select{min-width:0;width:100%;height:29px;padding:4px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit;font-size:10px;font-weight:750}
-      .pdf-file-nav button{height:29px;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;color:#1d4ed8;font:inherit;font-size:10px;font-weight:850;cursor:pointer}
-      .pdf-file-nav-actions{display:flex;gap:5px}.pdf-file-nav-actions button{flex:1;border-color:#cbd5e1;background:#fff;color:#475569}
-      .pdf-file-nav-status{min-height:14px;font-size:9px;font-weight:750;color:#64748b;line-height:1.4}
-      /* Keep each file header in two predictable rows: file identity above,
-         equally tall file actions below. No wrapping at different heights. */
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]{
-        display:grid!important;grid-template-columns:30px 30px minmax(0,1fr) auto!important;
-        column-gap:6px!important;row-gap:7px!important;align-items:center!important;
-      }
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.pdf-file-order-handle{grid-column:1;grid-row:1}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.pdf-file-nav-toggle{grid-column:2;grid-row:1}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]:not([data-file-order-drag-ready="1"])>.pdf-file-nav-toggle{grid-column:1}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.pdf-file-heading{grid-column:3;grid-row:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:5px;row-gap:2px}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]:not([data-file-order-drag-ready="1"])>.pdf-file-heading{grid-column:2 / 4}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-heading>.thumb-file-sep-label{display:block!important;grid-column:1 / -1;min-width:0;max-width:100%!important;font-size:10px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-heading>.pdf-file-nav-meta{display:block;grid-column:1;grid-row:2;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-heading>.pdf-file-nup-control{grid-column:2;grid-row:2;display:inline-flex!important;gap:3px!important;align-items:center!important;max-width:118px;margin:0!important;min-width:0}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-nup-control>span{font-size:9px!important;white-space:nowrap}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-nup-control>select{box-sizing:border-box!important;height:32px!important;min-height:32px!important;max-height:32px!important;max-width:72px!important;min-width:0!important;padding:0 6px!important;font-size:10px!important}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.pdf-file-selection-count{grid-column:4;grid-row:1;align-self:center}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.pdf-file-action-row{grid-column:1 / -1;grid-row:2;display:flex;align-items:stretch;gap:6px;min-width:0}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-action-row>button{box-sizing:border-box!important;height:32px!important;min-height:32px!important;max-height:32px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;white-space:nowrap!important;border-radius:8px!important;padding:0 7px!important;font-size:10px!important;line-height:1.15!important}
-      /* One toggle button replaces the former two-wide select / clear pair. */
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-action-row>.pdf-file-select-btn{flex:1.5 1 0}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-action-row>.pdf-file-delete-btn{flex:1 1 0}
-      body[data-program-kind="pdf-editor"] #thumbArea .pdf-file-action-row>.pdf-file-boundary{flex:.8 1 0}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>:is(.pdf-file-order-handle,.pdf-file-nav-toggle){box-sizing:border-box!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;padding:0!important;display:grid!important;place-items:center!important}
-      body[data-program-kind="pdf-editor"] #thumbArea .thumb-file-sep[data-file-nav-header="true"]>.thumb-file-sep-line{display:none!important}
-      .thumb-file-sep[data-file-nav-header="true"]{gap:6px;flex-wrap:wrap;padding:7px 6px;margin-top:3px;border:1px solid #d8e1eb;border-radius:8px;background:#f8fafc}
-      .thumb-file-sep[data-file-nav-header="true"] .thumb-file-sep-line{display:none}
-      .thumb-file-sep[data-file-nav-header="true"] .thumb-file-sep-label{max-width:104px;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#334155}
-      .pdf-file-nav-toggle{flex:0 0 25px;width:25px;height:25px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#475569;font:inherit;font-size:11px;font-weight:900;cursor:pointer}
-      .thumb-file-sep[data-collapsed="true"] .pdf-file-nav-toggle{transform:rotate(-90deg)}
-      .pdf-file-nav-meta{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#64748b;font-size:8.5px;font-weight:750}
-      .pdf-file-select-btn{flex:0 0 auto;height:25px;padding:0 7px;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;color:#1d4ed8;font:800 9px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer}
-      .pdf-file-select-btn.is-clear{border-color:#cbd5e1;background:#fff;color:#475569}
-      .pdf-file-delete-btn{flex:0 0 auto;height:25px;padding:0 8px;border:1px solid #fecaca;border-radius:7px;background:#fff7f7;color:#b91c1c;font:800 9px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer}
-      .pdf-file-delete-btn:hover{background:#fee2e2;border-color:#fca5a5}
-      .pdf-file-selection-count{flex:0 0 auto;font-size:9px;font-weight:800;color:#1e40af;white-space:nowrap}
-      .pdf-file-boundary{flex:0 0 auto;height:25px;padding:0 7px;border:1px solid #b8c5d4;border-radius:999px;background:#fff;color:#526174;font:800 8.5px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
-      .pdf-file-boundary:hover{border-color:#7ca5d7;background:#f4f8fd;color:#174f8f}
-      .pdf-file-boundary.is-break{border-color:#7c3aed;background:#f5f3ff;color:#6d28d9;box-shadow:inset 0 0 0 1px rgba(124,58,237,.08)}
-      .thumb-file-sep[data-group-break="true"]{border-color:#c4b5fd;background:#faf8ff}
-      .thumb-item[data-file-nav-current="true"] .thumb-wrap{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
-      .pdf-upload-simple-hint{margin-top:7px;padding:7px 8px;border:1px solid #dbe7f3;border-radius:8px;background:#f8fbff;color:#536579;font-size:9px;font-weight:750;line-height:1.45}
-      .pdf-upload-simple-hint strong{color:#174f8f}
-      @media(max-width:430px){.pdf-file-nav-row{grid-template-columns:minmax(0,1fr) 54px 40px}.pdf-file-nav-meta{display:none}.pdf-file-boundary{font-size:8px;padding-inline:6px}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function setStatus(message, level = 'normal') {
     const status = byId('pdfFileNavigationStatus');
     if (!status) return;
@@ -156,24 +96,12 @@
   }
 
   function installSimpleUploadFlow() {
-    const modeRow = document.querySelector('.mode-row');
     const uploadZone = byId('uploadZone');
     const uploadText = byId('uploadZoneText');
     const uploadSub = byId('uploadZoneSub');
-    if (modeRow) {
-      modeRow.hidden = true;
-      modeRow.setAttribute('aria-hidden', 'true');
-      if (!byId('pdfUploadSimpleHint')) {
-        const hint = document.createElement('div');
-        hint.id = 'pdfUploadSimpleHint';
-        hint.className = 'pdf-upload-simple-hint';
-        hint.innerHTML = '<strong>PDF는 계속 추가됩니다.</strong> 여러 파일을 한 번에 선택한 뒤 파일 제목의 <b>연속 / 새 묶음</b> 버튼으로 묶음을 나누세요.';
-        modeRow.insertAdjacentElement('afterend', hint);
-      }
-    }
     if (uploadZone) uploadZone.classList.toggle('compact', parsedPages.length > 0);
-    if (uploadText) uploadText.textContent = parsedPages.length ? 'PDF 더 추가' : 'PDF 파일 클릭 또는 드래그';
-    if (uploadSub) uploadSub.textContent = parsedPages.length ? '여러 PDF를 한 번에 추가할 수 있습니다' : '여러 파일을 한 번에 선택해도 됩니다';
+    if (uploadText) uploadText.textContent = parsedPages.length ? '파일 더 추가' : 'PDF / 이미지 올리기';
+    if (uploadSub) uploadSub.hidden = parsedPages.length > 0;
 
     if (!uploadFlowInstalled) {
       uploadFlowInstalled = true;
@@ -371,7 +299,7 @@
       const count = header.querySelector('.pdf-file-selection-count');
       const index = Number(header.dataset.fileIndex);
       const selectedCount = selection.selectedCountForFile(index);
-      if (count) count.textContent = selectedCount + '개 선택';
+      if (count) count.textContent = selectedCount ? selectedCount + '쪽 골랐습니다' : '';
       const toggle = header.querySelector('.pdf-file-select-btn[data-file-select-toggle="true"]');
       if (toggle) {
         const total = parsedPages.filter(page => page.pageType === 'pdf' && Number(page.file_index) === index).length;
@@ -423,7 +351,7 @@
     enhancing = true;
     observer?.disconnect?.();
     try {
-      installStyles();
+
       installSimpleUploadFlow();
       const groups = buildFileGroups();
       ensureToolbar(groups);
@@ -573,7 +501,7 @@
   }
 
   function install() {
-    installStyles();
+
     installSimpleUploadFlow();
     wrapRenderThumbs();
     installObserver();

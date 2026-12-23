@@ -36,15 +36,6 @@ function requestMainRender() {
   schedulePairRender();
 }
 
-function installCss() {
-  if (document.getElementById('pdfAdvancedWorkspaceV2Css')) return;
-  const link = document.createElement('link');
-  link.id = 'pdfAdvancedWorkspaceV2Css';
-  link.rel = 'stylesheet';
-  link.href = '/css/pdf-editor-advanced-workspace-v2.css?v=20260909-1';
-  document.head.appendChild(link);
-}
-
 function ensurePairShell() {
   const scroll = $('previewScroll');
   const stage = $('pageStage');
@@ -76,17 +67,6 @@ function ensurePairShell() {
     row.appendChild(companion);
   }
 
-  const toolbar = document.querySelector('.workspace-toolbar');
-  if (toolbar && !$('pairNav')) {
-    const nav = document.createElement('div');
-    nav.id = 'pairNav';
-    nav.className = 'pair-nav';
-    nav.innerHTML = '<button id="pairPrevBtn" type="button" aria-label="이전 페이지" title="이전 페이지"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><span id="pairPageLabel" aria-live="polite">0 / 0</span><button id="pairNextBtn" type="button" aria-label="다음 페이지" title="다음 페이지"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>';
-    const actions = toolbar.querySelector('.toolbar-actions');
-    toolbar.insertBefore(nav, actions || null);
-    $('pairPrevBtn').addEventListener('click', () => navigatePage(-1));
-    $('pairNextBtn').addEventListener('click', () => navigatePage(1));
-  }
   return row;
 }
 
@@ -199,6 +179,11 @@ function ensurePageDefaults(page) {
   page.fineRotation = normalizeFine(page.fineRotation || 0);
 }
 
+function bindPageNavigation() {
+  $('pairPrevBtn')?.addEventListener('click', () => navigatePage(-1));
+  $('pairNextBtn')?.addEventListener('click', () => navigatePage(1));
+}
+
 function ensureExtraControls() {
   const section = $('pageEditSection');
   if (!section || $('fineRotationRange')) return;
@@ -210,7 +195,7 @@ function ensureExtraControls() {
 
   const fine = document.createElement('div');
   fine.className = 'fine-rotation-block';
-  fine.innerHTML = '<div class="fine-rotation-head"><strong>미세 회전</strong><input id="fineRotationNumber" type="number" min="-15" max="15" step="0.1" value="0" aria-label="미세 회전 각도"></div><div class="fine-rotation-line"><input id="fineRotationRange" type="range" min="-15" max="15" step="0.1" value="0"><button id="fineRotationResetBtn" type="button">0°</button></div><div class="fine-rotation-help">0.1° 단위 · 미리보기의 보라색 ↻ 핸들을 끌어서도 조정할 수 있습니다.</div>';
+  fine.innerHTML = '<div class="fine-rotation-head"><strong>미세 회전</strong><input id="fineRotationNumber" type="number" min="-15" max="15" step="0.1" value="0" aria-label="미세 회전 각도"></div><div class="fine-rotation-line"><input id="fineRotationRange" type="range" min="-15" max="15" step="0.1" value="0"><button id="fineRotationResetBtn" type="button">0°</button></div><div class="fine-rotation-help">0.1° 단위입니다. 미리보기 오른쪽 위 둥근 손잡이를 끌어도 됩니다.</div>';
   orientActions.insertAdjacentElement('afterend', fine);
 
   const frame = $('editFrame');
@@ -221,7 +206,7 @@ function ensureExtraControls() {
     handle.setAttribute('role', 'button');
     handle.setAttribute('aria-label', '선택 페이지 미세 회전');
     handle.title = '드래그하여 미세 회전';
-    handle.textContent = '↻';
+    handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19.500 3.5V8H15"/></svg>';
     frame.appendChild(handle);
     handle.addEventListener('pointerdown', beginFineRotationGesture);
   }
@@ -462,14 +447,15 @@ function handleStateChange(event) {
 }
 
 function install() {
-  installCss();
   ensurePairShell();
+  bindPageNavigation();
   ensureExtraControls();
   advancedState.pages.forEach(ensurePageDefaults);
   syncExtraControls();
   schedulePairRender(0);
 
   window.addEventListener('pdf-advanced-state-change', handleStateChange);
+  window.addEventListener('pdf-advanced-busy-change', () => syncExtraControls());
   window.addEventListener('resize', () => schedulePairRender());
   $('pageList')?.addEventListener('click', () => setTimeout(() => { syncExtraControls(); schedulePairRender(0); }, 0), true);
   document.querySelector('.toolbar-actions')?.addEventListener('click', () => schedulePairRender(80), true);

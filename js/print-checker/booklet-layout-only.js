@@ -19,22 +19,6 @@
   function currentProduct(){return checker()?.getState?.()?.product||'';}
   function isBooklet(){return currentProduct()==='booklet';}
 
-  function installStyles(){
-    if($('printCheckerBookletLayoutOnlyStyles'))return;
-    const style=document.createElement('style');
-    style.id='printCheckerBookletLayoutOnlyStyles';
-    style.textContent=`
-      .${HIDDEN_CLASS}{display:none!important}
-      html[data-print-checker-booklet-layout-only="1"] #specForm{grid-template-columns:1fr}
-      html[data-print-checker-booklet-layout-only="1"] #specForm .spec-field{grid-column:1/-1}
-      html[data-print-checker-booklet-layout-only="1"] #bookletPages{font-size:18px;font-weight:900;text-align:center}
-      .pc-booklet-cover-option{display:flex;align-items:center;gap:9px;margin-top:12px;padding:11px 12px;border:1px solid #dbe5ef;border-radius:10px;background:#f8fafc;color:#334155;font-size:13px;font-weight:800;cursor:pointer}
-      .pc-booklet-cover-option input{width:17px;height:17px;margin:0;accent-color:#0f4c81}
-      .pc-booklet-cover-hint{display:block;margin-top:6px;color:#64748b;font-size:11px;font-weight:600;line-height:1.45}
-    `;
-    document.head.appendChild(style);
-  }
-
   function suppress(node,hidden){node?.classList.toggle(HIDDEN_CLASS,Boolean(hidden));}
 
   function keepImpositionGuideAvailable(){
@@ -51,6 +35,8 @@
   function setMode(enabled){
     document.documentElement.dataset.printCheckerBookletLayoutOnly=enabled?'1':'0';
     suppress($('uploadZone')?.closest('.sb-section'),enabled);
+    // 소책자는 파일을 올리지 않으므로 ‘파일’ 도구를 보고 있었다면 크기 칸으로 옮긴다.
+    if(enabled&&window.StudioRail?.active==='file')window.StudioRail.show('spec');
     suppress($('adjPanel'),enabled);
     suppress(document.querySelector('.action-row'),enabled);
     suppress($('reportSection'),enabled);
@@ -58,12 +44,6 @@
     // with the HTML booklet board whenever the total page input changes.
     keepImpositionGuideAvailable();
     suppress($('canvasFileInfo'),enabled);
-    suppress(document.querySelector('.canvas-tips'),enabled);
-    suppress($('printCheckerLiveSummary'),enabled);
-
-    const section=$('specSection');
-    const title=section?.querySelector('.sb-title');
-    if(title)title.textContent=enabled?'총 페이지 입력':'사양 입력';
   }
 
   function ensureBackCoverOption(field){
@@ -75,9 +55,9 @@
       wrap.innerHTML=`
         <label class="pc-booklet-cover-option" for="bookletUseLastPageAsBackCover">
           <input id="bookletUseLastPageAsBackCover" type="checkbox">
-          <span>끝 페이지를 뒤표지로 사용</span>
+          <span>마지막 쪽을 뒤표지로 쓰기</span>
         </label>
-        <small class="pc-booklet-cover-hint">체크하면 홀수·비4배수 페이지에서도 마지막 페이지가 바깥 뒤표지 위치에 오도록 빈 페이지를 앞쪽에 자동 배치합니다.</small>
+        <small class="pc-booklet-cover-hint">쪽수가 4의 배수가 아니어도 마지막 쪽이 책의 맨 뒤에 오도록 빈 쪽을 그 앞에 넣습니다.</small>
       `;
       field.appendChild(wrap);
     }
@@ -107,12 +87,12 @@
 
     const label=keep?.querySelector('.spec-label');
     if(label){
-      label.innerHTML='총 페이지 수<small class="spec-hint">홀수 페이지도 자동으로 빈 페이지를 계산해 배치합니다.</small>';
+      label.innerHTML='전체 쪽수<small class="spec-hint">4의 배수가 아니면 빈 쪽을 알아서 넣습니다.</small>';
     }
     ensureBackCoverOption(keep);
 
     const card=document.querySelector('[data-product="booklet"] .pc-desc');
-    if(card)card.textContent='총 페이지 배치 미리보기';
+    if(card)card.textContent='접어서 엮는 책의 쪽 배치';
     setMode(true);
     return true;
   }
@@ -274,7 +254,7 @@
   }
 
   function boot(){
-    installStyles();
+
     bind();
     setTimeout(()=>retryApply(40),0);
   }

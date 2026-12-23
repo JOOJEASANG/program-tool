@@ -519,8 +519,6 @@
       await window.authPersistenceReady;
       const access = await window.ProgramAccess?.guardTool({ programId: 'pdf-editor', loginUrl: '/login.html', waitingUrl: '/approval-waiting.html', timeoutMs: 8000 });
       if (!access) return;
-      const user = window.auth?.currentUser;
-      $('userName').textContent = user?.displayName || user?.email || '사용자';
       document.documentElement.style.visibility = 'visible';
       updateSummary(); updateControls(); drawPreview();
     } catch (error) {

@@ -40,23 +40,6 @@
     return window.PrintChecker||null;
   }
 
-  function installStyles(){
-    if($('printCheckerDefaultsLiveStyles'))return;
-    const style=document.createElement('style');
-    style.id='printCheckerDefaultsLiveStyles';
-    style.textContent=`
-      .pc-size-preset{grid-column:1/-1;border:1px solid #bfdbfe;background:linear-gradient(180deg,#f8fbff,#eff6ff);border-radius:12px;padding:11px 12px;margin-bottom:2px}
-      .pc-size-preset .spec-label{margin-bottom:7px}.pc-size-note{display:block;margin-top:6px;font-size:10px;line-height:1.45;color:#64748b;font-weight:700}
-      .pc-live-summary{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:0 auto 10px;padding:7px 11px;width:fit-content;max-width:100%;border:1px solid #cbd5e1;border-radius:999px;background:rgba(255,255,255,.92);font-size:10px;font-weight:900;color:#475569;box-shadow:0 5px 15px rgba(15,23,42,.07)}
-      .pc-live-summary strong{color:#0f4c81}.pc-default-chip{display:inline-flex;border-radius:999px;background:#dbeafe;color:#1d4ed8;padding:2px 6px;font-size:9px}
-      #wingWGroup[data-wing-enabled="1"]{display:block}
-      #wingWGroup .pc-wing-label{display:block;margin:0 0 6px;font-size:11px;font-weight:900;color:#334155}
-      #wingW:disabled{opacity:.55;cursor:not-allowed}
-      @media(max-width:620px){.pc-live-summary{border-radius:12px}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function currentProduct(){return checker()?.getState?.()?.product||null;}
   function renderedSpecReady(){return Boolean($('trimW')&&$('trimH')&&$('bleed')&&$('safeZone'));}
 
@@ -72,7 +55,7 @@
     const wrap=document.createElement('div');
     wrap.className='spec-field pc-size-preset';
     wrap.dataset.printSizePreset='1';
-    wrap.innerHTML=`<label class="spec-label" for="printSizePreset">완성 사이즈<small class="spec-hint">표준 규격 선택 또는 직접 입력</small></label><select class="spec-input spec-select" id="printSizePreset">${optionHtml(defaultKey)}</select><small class="pc-size-note">규격을 선택하면 폭·높이가 자동 입력되고 오른쪽 미리보기가 즉시 바뀝니다. 폭·높이를 직접 수정하면 자동으로 ‘직접 입력’으로 전환됩니다.</small>`;
+    wrap.innerHTML=`<label class="spec-label" for="printSizePreset">완성 크기</label><select class="spec-input spec-select" id="printSizePreset">${optionHtml(defaultKey)}</select>`;
     form.prepend(wrap);
     select=$('printSizePreset');
     select?.addEventListener('change',()=>{
@@ -81,7 +64,6 @@
       $('trimW').value=String(preset.w);
       $('trimH').value=String(preset.h);
       notifyCore();
-      updateSummary();
     });
     return select;
   }
@@ -180,36 +162,8 @@
       node.addEventListener('input',()=>{
         const preset=$('printSizePreset');
         if(preset)preset.value=matchingPreset();
-        updateSummary();
       });
     });
-  }
-
-  function ensureSummary(){
-    let summary=$('printCheckerLiveSummary');
-    if(summary)return summary;
-    const canvas=$('previewCanvas');
-    const parent=canvas?.parentElement;
-    if(!parent)return null;
-    summary=document.createElement('div');
-    summary.id='printCheckerLiveSummary';
-    summary.className='pc-live-summary';
-    parent.insertBefore(summary,canvas);
-    return summary;
-  }
-
-  function updateSummary(){
-    if(!renderedSpecReady())return;
-    const summary=ensureSummary();
-    if(!summary)return;
-    const product=currentProduct();
-    const width=Number($('trimW')?.value||0);
-    const height=Number($('trimH')?.value||0);
-    const bleed=Number($('bleed')?.value||0);
-    const safe=Number($('safeZone')?.value||0);
-    const presetKey=$('printSizePreset')?.value||matchingPreset();
-    const presetLabel=SIZE_PRESETS[presetKey]?.label?.split(' · ')[0]||'직접 입력';
-    summary.innerHTML=`<span class="pc-default-chip">실시간</span><strong>${presetLabel}</strong><span>${width} × ${height} mm</span><span>도련 ${bleed} mm</span><span>안전 ${safe} mm</span>${product?`<span>${product}</span>`:''}`;
   }
 
   function seedProduct(product,{force=true}={}){
@@ -231,7 +185,6 @@
     bindWingControls();
     notifyCore();
     preset.value=matchingPreset();
-    updateSummary();
     refreshPreviewDimensions();
     document.documentElement.dataset.printCheckerDefaultsLive='ready';
     document.documentElement.dataset.printCheckerDefaultProduct=product;
@@ -297,14 +250,12 @@
       if(event.target.closest?.('.product-card'))setTimeout(()=>seedCurrent(true),0);
       if(event.target.closest?.('#resetBtn'))setTimeout(()=>seedProductAsync('flyer',{force:true}),0);
     });
-    $('specForm')?.addEventListener('input',updateSummary);
-    $('specForm')?.addEventListener('change',updateSummary);
   }
 
   async function boot(){
     if(booted)return;
     booted=true;
-    installStyles();
+
     bindRunGuard();
     bindProductAndReset();
     if(!(await waitForCore())){
@@ -316,7 +267,11 @@
     if(!(await seedProductAsync(product,{force:true}))){
       booted=false;
       console.warn('[print-checker] default spec fields did not render');
+      return;
     }
+    // 주소로 바로 연 인쇄물도 카드를 눌러 고른 것과 같은 상태로 맞춘다.
+    // 이 단계가 빠지면 리플렛의 ‘쪽 배치 보기’ 단추가 나오지 않는다.
+    window.PrintCheckerProductTransition?.stabilize?.(currentProduct(),{seed:false});
   }
 
   window.PrintCheckerDefaultsLive=Object.freeze({
@@ -329,7 +284,6 @@
     seedProduct,
     seedProductAsync,
     matchingPreset,
-    updateSummary,
     syncWingControls,
     guardedRun,
     stage:'print-checker-defaults-live-v3-approved-only'

@@ -88,21 +88,13 @@
     else show(message);
   }
 
-  function installSidebarCollapseVisibilityFix() {
-    if ($('pdfNupCollapseVisibilityFix')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfNupCollapseVisibilityFix';
-    style.textContent = '.thumb-item[hidden],.thumb-item[data-file-collapsed="true"]{display:none!important;}';
-    document.head.appendChild(style);
-  }
-
   function addUiNote() {
     const zone = $('uploadZone');
     if (!zone || $('pdfEditorTransferPolicyNote')) return false;
     const note = document.createElement('div');
     note.id = 'pdfEditorTransferPolicyNote';
-    note.style.cssText = 'margin-top:7px;padding:7px 9px;border:1px solid #dbe5ee;border-radius:8px;background:#f8fafc;color:#64748b;font-size:9px;line-height:1.45;font-weight:700';
-    note.textContent = '편집 작업공간: 파일당 500MB · 합계 800MB. 최종 PDF 생성 및 편집 세션 저장도 파일당 500MB · 합계 800MB까지 지원합니다.';
+    note.className = 'hint';
+    note.textContent = '파일 하나는 500MB, 모두 합쳐 800MB까지 올릴 수 있습니다.';
     zone.insertAdjacentElement('afterend', note);
     return true;
   }
@@ -110,7 +102,6 @@
   document.addEventListener('change', onChange, true);
   document.addEventListener('drop', onDrop, true);
   document.addEventListener('click', validateSessionSave, true);
-  installSidebarCollapseVisibilityFix();
 
   window.PdfEditorTransferPolicy = {
     maxFileBytes: MAX_FILE_BYTES,

@@ -158,7 +158,7 @@ function install(){
   });
   let tries=0;
   function launch(){let existing=document.getElementById('pvLaunch');if(existing)return true;
-    const panel=document.querySelector('.sidebar .first-panel');if(!panel)return false;
+    const panel=document.getElementById('variableDataPanel');if(!panel)return false;
     const button=document.createElement('button');button.type='button';button.id='pvLaunch';button.className='ps-launch';button.textContent='엑셀 명단 자동 출력 · 명찰/번호표';
     button.addEventListener('click',()=>ui.open('variable'));panel.appendChild(button);return true;}
   if(!launch()){const timer=setInterval(()=>{if(launch()||++tries>70)clearInterval(timer);},80);}

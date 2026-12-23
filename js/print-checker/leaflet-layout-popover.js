@@ -1,4 +1,4 @@
-/* leaflet-layout-popover.js — show leaflet page placement from a centered toolbar hover/focus popover */
+/* leaflet-layout-popover.js — 리플렛 쪽 배치를 위 막대의 단추로 여닫는다 */
 (function () {
   'use strict';
   if (window.__printCheckerLeafletLayoutPopoverV1) return;
@@ -57,11 +57,6 @@
     if (wrap.dataset.leafletPopoverBound === '1') return;
     wrap.dataset.leafletPopoverBound = '1';
 
-    wrap.addEventListener('mouseenter', openPopover);
-    wrap.addEventListener('mouseleave', () => {
-      if (!wrap.contains(document.activeElement)) closePopover();
-    });
-    wrap.addEventListener('focusin', openPopover);
     wrap.addEventListener('focusout', (event) => {
       if (!wrap.contains(event.relatedTarget)) closePopover();
     });
@@ -95,8 +90,8 @@
       wrap.className = 'pc-leaflet-layout-popover-wrap';
       wrap.hidden = true;
       wrap.innerHTML = `
-        <button class="preview-zoom-btn pc-leaflet-layout-button" id="leafletLayoutPopoverButton" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="leafletLayoutPopoverLayer">페이지 배치 보기</button>
-        <div class="pc-leaflet-layout-popover-layer" id="leafletLayoutPopoverLayer" role="dialog" aria-label="리플렛 페이지 배치" hidden></div>`;
+        <button class="preview-zoom-btn pc-leaflet-layout-button" id="leafletLayoutPopoverButton" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="leafletLayoutPopoverLayer">쪽 배치 보기</button>
+        <div class="pc-leaflet-layout-popover-layer" id="leafletLayoutPopoverLayer" role="dialog" aria-label="리플렛 쪽 배치" hidden></div>`;
     }
 
     const liveDimensions = byId('coverLiveDimensions');

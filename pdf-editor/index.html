@@ -3,653 +3,176 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PDF 문서 편집기 · Program Studio</title>
+  <title>PDF 배치 · Program Studio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="/css/pdf-layout-booklet-mode.css?v=20261202-1" />
-  <style>
-    :root {
-      --primary: #12396d; --accent: #1d9bb2; --bg: #f4f6f8;
-      --panel: #fff; --line: #e5e7eb; --muted: #6b7280; --nav-h: 52px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
-    body { font-family: Pretendard, "Noto Sans KR", Arial, sans-serif; background: var(--bg); color: #111827; padding-top: var(--nav-h); }
-
-    /* Nav */
-    .top-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 500; height: var(--nav-h); background: var(--primary); display: flex; align-items: center; padding: 0 16px; gap: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.2); }
-    .nav-back { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 700; text-decoration: none; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); transition: background 0.15s; }
-    .nav-back:hover { background: rgba(255,255,255,0.15); }
-    .nav-title { flex: 1; text-align: center; font-size: 15px; font-weight: 800; color: #fff; }
-    .nav-user { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .nav-user-name { font-size: 12px; color: rgba(255,255,255,0.75); font-weight: 600; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nav-logout { display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,0.75); font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.12); border: none; border-radius: 7px; padding: 6px 10px; cursor: pointer; font-family: inherit; }
-    .nav-logout:hover { background: rgba(255,255,255,0.22); color: #fff; }
-
-    /* Layout */
-    body { overflow: hidden; }
-    .app { display: grid; grid-template-columns: 360px minmax(0,1fr); height: calc(100vh - var(--nav-h)); }
-    aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px; overflow-y: auto; height: 100%; position: sticky; top: 0; }
-    main { padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; height: 100%; }
-
-    h1 { font-size: 16px; font-weight: 900; margin-bottom: 3px; letter-spacing: -0.4px; }
-    .sub { color: var(--muted); font-size: 11px; line-height: 1.5; margin-bottom: 12px; }
-
-    /* Collapsible sections */
-    .sec { border-top: 1px solid #edf0f3; }
-    .sec-head { display: flex; align-items: center; gap: 6px; padding: 10px 0 8px; cursor: pointer; user-select: none; }
-    .sec-head .sec-title { font-size: 11px; font-weight: 800; color: #374151; text-transform: uppercase; letter-spacing: 0.4px; flex: 1; }
-    .sec-head .sec-arrow { font-size: 9px; color: #9ca3af; transition: transform 0.2s; }
-    .sec-head.collapsed .sec-arrow { transform: rotate(-90deg); }
-    .sec-head .sec-badge { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #eff6ff; color: #2563eb; }
-    .sec-body { padding-bottom: 12px; }
-    .sec-body.hidden { display: none; }
-
-    /* Form elements */
-    label { display: block; font-size: 11px; font-weight: 800; color: #374151; margin-bottom: 4px; }
-    select, input[type="number"], input[type="text"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; outline: none; background: #fff; }
-    input[type="color"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 3px; height: 36px; cursor: pointer; }
-    select:focus, input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
-    .field { margin-bottom: 9px; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
-    .checkline { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #374151; font-weight: 700; cursor: pointer; margin-bottom: 6px; }
-    .checkline input[type="checkbox"] { width: auto; }
-    .range-row { display: flex; align-items: center; gap: 6px; }
-    .range-row input[type="range"] { flex: 1; }
-    .range-val { font-size: 11px; font-weight: 800; color: var(--primary); min-width: 32px; text-align: right; }
-
-    /* Upload */
-    .upload-zone { border: 2px dashed #93c5fd; border-radius: 12px; padding: 18px 12px; text-align: center; cursor: pointer; transition: all 0.2s; background: #f0f7ff; }
-    .upload-zone:hover, .upload-zone.drag-over { border-color: var(--primary); background: #dbeafe; }
-    .upload-zone:focus-visible { outline: 3px solid rgba(37,99,235,.28); outline-offset: 3px; border-color: var(--primary); }
-    .upload-zone .upload-icon { font-size: 24px; margin-bottom: 4px; }
-    .upload-zone .upload-text { font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 2px; }
-    .upload-zone .upload-sub { font-size: 10px; color: var(--muted); }
-    .upload-zone.compact { padding: 10px 12px; }
-    .upload-zone.compact .upload-icon { font-size: 16px; margin-bottom: 2px; }
-    .upload-zone.compact .upload-text { font-size: 11px; }
-    #fileInput { display: none; }
-
-    /* Upload mode buttons */
-    .mode-row { display: flex; gap: 5px; margin-top: 7px; }
-    .mode-btn { flex: 1; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 3px; font-size: 10px; font-weight: 800; color: #6b7280; background: #fff; cursor: pointer; font-family: inherit; transition: all 0.15s; text-align: center; line-height: 1.3; }
-    .mode-btn.active { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
-    .mode-btn.break-active { border-color: #7c3aed; color: #7c3aed; background: #f5f3ff; }
-    .mode-btn:hover:not(.active):not(.break-active) { border-color: #94a3b8; color: #374151; }
-
-    /* N-up grid */
-    .nup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .nup-btn { border: 2px solid var(--line); border-radius: 9px; padding: 6px 3px; cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 800; color: #374151; background: #fff; transition: all 0.15s; text-align: center; }
-    .nup-btn .nup-label { display: block; margin-bottom: 1px; font-size: 11px; }
-    .nup-btn .nup-badge { font-size: 9px; color: var(--muted); display: block; }
-    .nup-btn .nup-rot { font-size: 8px; color: #92400e; background: #fef3c7; border-radius: 3px; padding: 0 3px; display: inline-block; margin-top: 1px; }
-    .nup-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
-    .nup-btn.active .nup-badge { color: #3b82f6; }
-    .nup-btn:hover:not(.active) { border-color: #93c5fd; background: #f0f7ff; }
-
-    /* Orient buttons */
-    .orient-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .orient-btn { border: 2px solid var(--line); border-radius: 9px; padding: 8px 6px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 800; color: #374151; background: #fff; transition: all 0.15s; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
-    .orient-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
-
-    /* Buttons */
-    .btn { border: 0; border-radius: 9px; padding: 9px 12px; font-weight: 800; cursor: pointer; font-size: 13px; font-family: inherit; transition: opacity 0.15s; width: 100%; }
-    .btn:hover { opacity: 0.85; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-green { background: #0f766e; color: #fff; }
-    .btn-secondary { background: #e5e7eb; color: #111827; }
-    .btn-sm { border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; font-size: 11px; font-weight: 800; color: #374151; background: #fff; cursor: pointer; font-family: inherit; transition: all 0.12s; text-align: center; width: 100%; }
-    .btn-sm:hover { background: #f1f5f9; border-color: #94a3b8; }
-    .btn-sm.purple { border-color: #7c3aed; color: #7c3aed; }
-    .btn-sm.purple:hover { background: #f5f3ff; }
-
-    /* Subsection header */
-    .subsec { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px; margin: 10px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #f1f5f9; }
-
-    /* HF */
-    .hf-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
-    .hf-input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font-size: 11px; font-family: inherit; outline: none; background: #fff; }
-    .hf-input:focus { border-color: #2563eb; }
-    .hf-col-label { font-size: 9px; color: #9ca3af; font-weight: 700; text-align: center; margin-bottom: 2px; }
-    .hf-row-label { font-size: 10px; color: #374151; font-weight: 800; margin: 5px 0 3px; }
-    .hf-var-hint { font-size: 10px; color: #9ca3af; margin-bottom: 5px; line-height: 1.4; }
-
-    /* Header/footer sections (per-range overrides) */
-    .hf-section-card {
-      border: 1px solid #e2e8f0; border-radius: 9px;
-      background: #f8fafc; padding: 9px 10px; margin-bottom: 6px;
-    }
-    .hf-section-head {
-      display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
-    }
-    .hf-section-head .hf-range-input {
-      flex: 1; border: 1px solid #d1d5db; border-radius: 6px;
-      padding: 5px 8px; font-size: 11px; font-family: inherit; outline: none; background: #fff;
-    }
-    .hf-section-head .hf-range-input:focus { border-color: #2563eb; }
-    .hf-section-head .hf-section-label {
-      font-size: 10px; font-weight: 800; color: #64748b; white-space: nowrap;
-    }
-    .hf-section-del {
-      background: none; border: none; color: #94a3b8; font-size: 14px;
-      cursor: pointer; padding: 2px 6px; line-height: 1; font-family: inherit;
-    }
-    .hf-section-del:hover { color: #ef4444; }
-    .hf-add-section-btn {
-      width: 100%; background: #eff6ff; border: 1.5px dashed #93c5fd;
-      color: #1d4ed8; border-radius: 8px; padding: 7px;
-      font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit;
-      margin-top: 4px; margin-bottom: 8px;
-    }
-    .hf-add-section-btn:hover { background: #dbeafe; }
-    .hf-default-label {
-      font-size: 10px; font-weight: 800; color: #15803d; background: #dcfce7;
-      padding: 2px 7px; border-radius: 4px;
-    }
-
-    /* Page number position */
-    .pn-pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
-    .pn-pos-btn { border: 1.5px solid var(--line); border-radius: 6px; padding: 5px 2px; font-size: 9px; font-weight: 800; color: #374151; background: #fff; cursor: pointer; font-family: inherit; text-align: center; transition: all 0.12s; }
-    .pn-pos-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
-
-    /* Watermark presets */
-    .wm-presets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
-    .wm-preset { border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; font-size: 10px; font-weight: 800; color: #374151; background: #fff; cursor: pointer; font-family: inherit; transition: all 0.12s; }
-    .wm-preset:hover { background: #f1f5f9; }
-    .wm-preset.active { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
-
-    /* Thumbnails */
-    .slides-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-    .slide-count { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: auto; }
-    .thumb-area { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; padding: 4px 0; }
-    .file-divider { font-size: 10px; font-weight: 800; color: var(--primary); background: #eff6ff; border-radius: 5px; padding: 3px 8px; }
-    .file-divider.break { border-left: 3px solid #7c3aed; background: #f5f3ff; color: #5b21b6; }
-    .thumb-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .thumb-item { display: flex; flex-direction: column; align-items: center; width: 100%; cursor: grab; }
-    .thumb-item.dragging { opacity: 0.35; }
-    .thumb-item.drag-target { outline: 2px dashed var(--primary); outline-offset: 2px; border-radius: 6px; }
-    .thumb-item.drag-before { box-shadow: -4px 0 0 0 #2563eb; }
-    .thumb-item.drag-after { box-shadow: 4px 0 0 0 #2563eb; }
-    .thumb-wrap { position: relative; background: #fff; border: 2px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
-    .thumb-wrap:hover { border-color: #93c5fd; }
-    .thumb-wrap.excluded { opacity: 0.35; border-color: #fca5a5; }
-    .thumb-wrap canvas { width: 100%; display: block; }
-    .thumb-wrap .divider-thumb { width: 100%; aspect-ratio: 0.707; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; }
-    .thumb-wrap .divider-thumb .dth-title { font-size: 8px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-    .thumb-wrap .divider-thumb .dth-sub { font-size: 7px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
-    .thumb-num { position: absolute; bottom: 2px; right: 3px; font-size: 8px; font-weight: 800; color: #fff; background: rgba(0,0,0,0.5); border-radius: 3px; padding: 1px 3px; }
-    .thumb-ex { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(220,38,38,0.12); font-size: 18px; }
-    .thumb-badge-tl { position: absolute; top: 2px; left: 2px; background: rgba(0,0,0,0.55); color: #fff; font-size: 7px; font-weight: 800; border-radius: 3px; padding: 1px 3px; }
-    .thumb-hint { font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; line-height: 1.4; }
-
-    /* Per-page N-up popup */
-    .nup-popup { position: fixed; z-index: 1000; background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; min-width: 160px; }
-    .nup-popup button { border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font-size: 11px; font-weight: 800; cursor: pointer; background: #fff; font-family: inherit; color: #374151; transition: all 0.1s; }
-    .nup-popup button:hover { background: #eff6ff; }
-    .nup-popup button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    /* Style picker */
-    .style-row { display: flex; gap: 5px; }
-    .style-btn { flex: 1; border: 1.5px solid var(--line); border-radius: 7px; padding: 6px 3px; font-size: 10px; font-weight: 800; color: #374151; background: #fff; cursor: pointer; font-family: inherit; text-align: center; transition: all 0.12s; }
-    .style-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
-
-    /* Divider modal */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal-box { background: #fff; border-radius: 16px; padding: 22px; max-width: 380px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 15px; font-weight: 900; color: #111827; }
-    .modal-close { border: none; background: #f1f5f9; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 14px; font-family: inherit; color: #6b7280; }
-    .modal-close:hover { background: #fee2e2; color: #dc2626; }
-    .modal-footer { display: flex; gap: 8px; margin-top: 14px; }
-    .modal-footer .btn { flex: 1; }
-    .divider-prev-wrap { width: 100%; aspect-ratio: 0.707; border-radius: 8px; overflow: hidden; margin-bottom: 12px; border: 1px solid #e5e7eb; }
-    .divider-prev-wrap canvas { width: 100%; display: block; }
-
-    /* Preview */
-    .preview-shell { background: #e0e5ec; border-radius: 14px; padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-    .preview-info { background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; font-size: 11px; color: #374151; display: flex; align-items: center; flex-shrink: 0; gap: 8px; min-width: 0; }
-    #previewInfo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #previewPages { flex-shrink: 0; }
-    .preview-zoom { display: flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; }
-    .zoom-btn { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 13px; font-weight: 800; color: #374151; background: #fff; cursor: pointer; font-family: inherit; line-height: 1; transition: all 0.1s; }
-    .zoom-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
-    .zoom-label { font-size: 11px; font-weight: 800; color: #6b7280; min-width: 36px; text-align: center; }
-    .preview-scroll { flex: 1; overflow: auto; background: rgba(255,255,255,.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 0; }
-    .preview-row { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 8px; margin: 10px 0; }
-    .page-preview { background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.15); border-radius: 3px; flex-shrink: 0; }
-    .page-preview canvas { display: block; width: 100%; }
-    #previewScroll .page-preview { position:relative; }
-    .pdf-actual-trim-guide { position:absolute; box-sizing:border-box; border:1px dashed #db2777; z-index:6; pointer-events:none; }
-    .pdf-actual-trim-guide span { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); padding:1px 4px; background:#fff; color:#9d174d; border:1px solid #f9a8d4; border-radius:3px; font-size:9px; font-weight:800; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
-    html.pdf-actual-trim-hidden .pdf-actual-trim-guide { display:none!important; }
-    @media print { .pdf-actual-trim-guide { display:none!important; } }
-    .page-label { text-align: center; font-size: 10px; color: var(--muted); margin-top: 4px; font-weight: 700; }
-    /* Preview insert zones */
-    .prev-ins-zone { width: 100%; height: 32px; display: flex; align-items: center; justify-content: center; position: relative; cursor: default; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
-    .prev-ins-zone:hover { opacity: 1; }
-    .preview-scroll:hover .prev-ins-zone { opacity: 0.35; }
-    .preview-scroll:hover .prev-ins-zone:hover { opacity: 1; }
-    .prev-ins-line { position: absolute; left: 0; right: 0; height: 2px; background: #60a5fa; border-radius: 1px; }
-    .prev-ins-btns { display: flex; gap: 4px; z-index: 1; background: #fff; padding: 2px 8px; border-radius: 12px; border: 1.5px solid #60a5fa; }
-    .prev-ins-btn { border: none; background: none; font-size: 11px; font-weight: 800; color: #2563eb; cursor: pointer; padding: 3px 8px; font-family: inherit; }
-    .prev-ins-btn.divider { color: #7c3aed; }
-    .prev-ins-btn:hover { text-decoration: underline; }
-    /* Vertical insert zones (between pages within a row) */
-    .prev-ins-zone-v { width: 28px; align-self: stretch; display: flex; align-items: center; justify-content: center; position: relative; cursor: default; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
-    .prev-ins-zone-v:hover { opacity: 1; }
-    .preview-row:hover .prev-ins-zone-v { opacity: 0.35; }
-    .preview-row:hover .prev-ins-zone-v:hover { opacity: 1; }
-    .prev-ins-line-v { position: absolute; top: 0; bottom: 0; width: 2px; background: #60a5fa; border-radius: 1px; }
-    .prev-ins-btns-v { display: flex; flex-direction: column; gap: 2px; z-index: 1; background: #fff; padding: 4px 3px; border-radius: 10px; border: 1.5px solid #60a5fa; }
-    .prev-ins-btn-v { border: none; background: none; font-size: 9px; font-weight: 800; color: #2563eb; cursor: pointer; padding: 2px 3px; font-family: inherit; white-space: nowrap; line-height: 1.2; }
-    .prev-ins-btn-v.divider { color: #7c3aed; }
-    .prev-ins-btn-v:hover { text-decoration: underline; }
-    /* Thumb file separator (break mode) */
-    .thumb-file-sep { grid-column: 1 / -1; width: 100%; display: flex; align-items: center; gap: 4px; padding: 4px 0 2px; }
-    .thumb-file-sep-line { flex: 1; height: 1.5px; background: #c4b5fd; border-radius: 1px; }
-    .thumb-file-sep-label { font-size: 9px; font-weight: 800; color: #7c3aed; white-space: nowrap; }
-
-    /* Status */
-    .status-bar { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 9px 14px; font-size: 12px; font-weight: 700; color: #1e40af; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .status-bar.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    .status-bar.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
-    .spinner { width: 14px; height: 14px; border: 2px solid rgba(30,64,175,0.3); border-top-color: #1e40af; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    #authLoading { position: fixed; inset: 0; background: #fff; display: flex; align-items: center; justify-content: center; z-index: 9999; }
-    .big-spinner { width: 36px; height: 36px; border: 3px solid #e2e8f0; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
-    .empty-state { text-align: center; padding: 50px 20px; color: var(--muted); }
-    .empty-state .icon { font-size: 44px; margin-bottom: 10px; }
-    .empty-state p { font-size: 13px; line-height: 1.6; }
-
-    /* File history modal */
-    .fh-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .fh-box { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: 82vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
-    .fh-head { padding: 18px 20px 14px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .fh-head h2 { font-size: 16px; font-weight: 900; color: #0f172a; }
-    .fh-head-sub { font-size: 11px; color: #6b7280; font-weight: 600; margin-top: 2px; }
-    .fh-body { overflow-y: auto; flex: 1; padding: 12px 16px; }
-    .fh-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 7px; background: #fafafa; transition: background 0.1s; }
-    .fh-item:hover { background: #f0f7ff; border-color: #93c5fd; }
-    .fh-icon { font-size: 22px; flex-shrink: 0; }
-    .fh-info { flex: 1; min-width: 0; }
-    .fh-name { font-size: 13px; font-weight: 800; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fh-meta { font-size: 10px; color: #6b7280; margin-top: 1px; }
-    .fh-actions { display: flex; gap: 5px; flex-shrink: 0; }
-    .fh-btn { border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit; background: #fff; transition: all 0.12s; }
-    .fh-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
-    .fh-btn.del { color: #991b1b; border-color: #fca5a5; }
-    .fh-btn.del:hover { background: #fef2f2; border-color: #f87171; }
-    .fh-empty { text-align: center; padding: 40px 20px; color: #6b7280; font-size: 13px; }
-    .fh-loading { text-align: center; padding: 30px; color: #6b7280; font-size: 13px; }
-    .nav-history-btn { display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,0.85); font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.12); border: none; border-radius: 7px; padding: 6px 10px; cursor: pointer; font-family: inherit; margin-right: 4px; }
-    .nav-history-btn:hover { background: rgba(255,255,255,0.22); color: #fff; }
-
-    @media (max-width: 900px) {
-      body { overflow: auto; }
-      .top-nav { padding: 0 9px; gap: 7px; }
-      .nav-back { padding: 6px 8px; font-size: 11px; }
-      .nav-title { text-align: left; font-size: 13px; }
-      .nav-user-name { display: none; }
-      .nav-history-btn, .nav-logout { padding: 6px 8px; font-size: 0; margin-right: 0; }
-      .nav-history-btn svg, .nav-logout svg { width: 15px; height: 15px; }
-      .app { display: block; height: auto; min-height: calc(100vh - var(--nav-h)); }
-      aside { position: relative; height: auto; max-height: none; overflow: visible; }
-      main { height: auto; min-height: calc(100vh - var(--nav-h)); overflow: visible; }
-      .preview-shell { min-height: 72vh; }
-      .preview-info { flex-wrap: wrap; }
-      .preview-zoom { width: 100%; margin-left: 0; overflow-x: auto; padding-bottom: 2px; }
-    }
-    @media (max-width: 520px) {
-      .nav-title { display: none; }
-      aside, main { padding: 10px; }
-      .mode-row, .grid3, .hf-grid { grid-template-columns: 1fr; }
-      .preview-scroll { padding: 7px; }
-    }
-
-
-
-    /* Compact four-direction override; remains tied to the existing output engine. */
-    #pageSelectedMarginPanel[hidden]{display:none!important}
-    #pageSidebar .page-selected-margin-panel{margin:0 0 10px;padding:0;border:1px solid #cbdcf1;border-radius:10px;background:#fff}
-    #pageSidebar .page-selected-margin-details>summary{list-style:none;cursor:pointer;min-height:38px;padding:0 10px}
-    #pageSidebar .page-selected-margin-details>summary::-webkit-details-marker{display:none}
-    #pageSidebar .page-selected-margin-details>summary::after{content:'⌄';font-size:16px;color:#64748b}
-    #pageSidebar .page-selected-margin-details[open]>summary::after{content:'⌃'}
-    #pageSidebar .page-selected-margin-content{padding:0 10px 10px}
-    #pageSidebar .page-selected-margin-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#1e3a5f}
-    #pageSidebar .page-selected-margin-heading small{font-size:10px;color:#64748b}
-    #pageSidebar #pageSelectedMarginCount{font-size:10px;color:#2563eb;font-weight:800;white-space:nowrap}
-    #pageSidebar .page-selected-margin-help{font-size:10px;color:#64748b;line-height:1.45;margin:5px 0 9px}
-    #pageSidebar .page-selected-margin-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-    #pageSidebar .page-selected-margin-fields label{margin:0;font-size:10px;text-align:center;color:#334155}
-    #pageSidebar .page-selected-margin-fields input{box-sizing:border-box;display:block;min-width:0;width:100%;margin-top:4px;
-      padding:6px 2px!important;font-size:12px!important;font-weight:800;text-align:center;border-radius:7px}
-    #pageSidebar .page-selected-margin-fields input:disabled{background:#f1f5f9;color:#94a3b8}
-    #pageSidebar .page-selected-margin-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:6px;margin-top:8px}
-    #pageSidebar .page-selected-margin-actions button{min-width:0;padding:8px 4px;border:1px solid #cbd5e1;background:#fff;
-      color:#475569;border-radius:7px;font-size:10px;font-weight:800;cursor:pointer}
-    #pageSidebar #pageSelectedMarginApply{background:#2563eb;border-color:#2563eb;color:#fff}
-    #pageSidebar .page-selected-margin-actions button:disabled{opacity:.45;cursor:not-allowed}
-    #pageSidebar #pageSelectedMarginStatus{min-height:15px;margin-top:6px;font-size:10px;font-weight:700;color:#64748b;line-height:1.45}
-    #pageSidebar #pageSelectedMarginStatus[data-error="true"]{color:#b91c1c}
-
-    /* Page thumbnails live in one independent, resizable right sidebar. */
-    #pdfEditorApp{--page-sidebar-width:360px;min-width:0}
-    body[data-program-kind="pdf-editor"] .app#pdfEditorApp.page-sidebar-open{
-      grid-template-columns:360px minmax(0,1fr) var(--page-sidebar-width)!important;
-    }
-    #pdfEditorApp>main{min-width:0}
-    #pageSidebar{display:none!important;grid-column:3;position:relative!important;min-width:0;height:100%;overflow-y:auto;overflow-x:hidden;
-      padding:12px!important;background:#f7f9fc;border-left:1px solid #dbe4ec;border-right:0;scrollbar-gutter:stable}
-    #pdfEditorApp.page-sidebar-open>#pageSidebar{display:block!important}
-    #pageSidebar #thumbSection{margin-bottom:12px!important}
-    #pageSidebar #thumbSection[style*="display: none"],#pageSidebar #thumbSection[style*="display:none"]{display:none!important}
-    #pageSidebar #thumbArea{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));}
-    /* Direct, in-list selection replaces the old stacked range/multi-select
-       and page-jump menus. Their APIs remain available for legacy profiles.
-       The compact bulk-action strip only appears after choosing pages. */
-    html.pdf-direct-thumb-selection #pageSidebar #pageSelectionToolbar,
-    html.pdf-direct-thumb-selection #pageSidebar #pdfPageJumpDetails,
-    html.pdf-direct-thumb-selection #pageSidebar #pageProductivityPanelV3.single-selection-ui:not(.selecting):not(.has-history){display:none!important}
-    html.pdf-direct-thumb-selection #pageSidebar #pageProductivityPanelV3.single-selection-ui:not(.has-history) .page-productivity-jump{display:none!important}
-    html.pdf-direct-thumb-selection #pageSidebar #pageProductivityPanelV3.single-selection-ui .page-productivity-top{display:none!important}
-    html.pdf-direct-thumb-selection #pageSidebar #thumbArea .pdf-page-select-checkbox{display:block!important}
-    #pageSidebar #thumbSection>.sec-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
-    #pageSidebar #thumbSection>.sec-head .sec-title{flex:0 1 auto;min-width:0;white-space:nowrap}
-    #pageSidebar #pageListSelectionCount:not([hidden]){display:inline-block;white-space:nowrap;color:#1d4ed8;font-size:9px;font-weight:850}
-    #pageSidebar #pageListSelectionCount[hidden]{display:none!important}
-    #pageSidebar #pageListSelectAll{flex:0 0 auto;min-width:63px;min-height:28px;margin:0;border:1px solid #cbd5e1;border-radius:7px;padding:4px 7px;background:#fff;color:#1d4ed8;font-family:inherit;font-size:9px;font-weight:850;cursor:pointer;white-space:nowrap}
-    #pageSidebar #pageListSelectAll[aria-pressed="true"]{background:#dbeafe;border-color:#93c5fd}
-    #pageSidebar #pageListSelectAll:disabled{opacity:.45;cursor:not-allowed}
-    #pageSidebar #pageListSelectAll:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-    #pageSidebar #thumbSection>.sec-head .slide-count{margin-left:auto;font-size:9px}
-    #pageSidebar #thumbArea .thumb-item:focus-visible{outline:2px solid #2563eb;outline-offset:3px;border-radius:5px}
-    #pageSidebar #pageProductivityPanelV3.single-selection-ui .page-productivity-jump{grid-template-columns:repeat(2,minmax(0,1fr))}
-    #pageSidebar #pageProductivityPanelV3.single-selection-ui .page-productivity-actions{margin-top:8px}
-    #pageSidebar #pageProductivityPanelV3.single-selection-ui .page-productivity-jump button{min-height:30px}
-    #pageSidebar .pdf-file-selection-count{display:none!important}
-    #pageSidebar :is(.pdf-file-nav-toggle,.pdf-file-order-handle,.pdf-file-select-btn,.pdf-file-delete-btn,.pdf-file-boundary,.page-selection-btn){
-      box-sizing:border-box;min-height:32px;border-radius:8px;font-family:inherit;font-weight:800
-    }
-    #pageSidebar .page-sidebar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0 10px;position:sticky;top:-12px;
-      z-index:5;background:#f7f9fc;border-bottom:1px solid #e2e8f0;margin-bottom:10px}
-    #pageSidebar .page-sidebar-heading{font-size:13px;font-weight:900;color:#26384d}
-    /* Right rail: keep selected-page tools small, preserve file-wide controls on demand. */
-    #pageSidebar .pdf-file-margins-disclosure,
-    #pageSidebar .pdf-page-jump-disclosure{border:1px solid #dbe4ee;border-radius:9px;background:#fff;margin:0 0 8px;overflow:hidden}
-    #pageSidebar .pdf-file-margins-disclosure>summary,
-    #pageSidebar .pdf-page-jump-disclosure>summary{padding:10px 12px;cursor:pointer;list-style:none;font-weight:800;font-size:11px;color:#334155}
-    #pageSidebar .pdf-file-margins-disclosure>summary::-webkit-details-marker,
-    #pageSidebar .pdf-page-jump-disclosure>summary::-webkit-details-marker{display:none}
-    #pageSidebar .pdf-file-margins-disclosure>summary::after,
-    #pageSidebar .pdf-page-jump-disclosure>summary::after{content:'⌄';float:right;color:#64748b}
-    #pageSidebar :is(.pdf-file-margins-disclosure,.pdf-page-jump-disclosure)[open]>summary::after{content:'⌃'}
-    #pageSidebar .pdf-file-margins-disclosure .pdf-cell-margin-panel{margin:0 8px 9px}
-    #pageSidebar .pdf-page-jump-disclosure .pdf-file-nav{position:static;margin:0 8px 8px}
-    #pageSidebar .page-productivity-jump>#pageJumpInputV3,
-    #pageSidebar .page-productivity-jump>#pageJumpInputV3+button{display:none!important}
-    #pageSidebar #pageProductivityPanelV3 .page-productivity-jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-    /* A selected page must be visibly selected. Only hide the legacy
-       duplicate "선택" pseudo-badge, never the actual selection checkmark. */
-    #pageSidebar #thumbArea .thumb-item[data-batch-selected="true"]::after{display:none!important}
-    html.pdf-direct-thumb-selection #pageSidebar #thumbArea .thumb-item.page-selected .page-selection-mark{
-      display:flex!important;background:#2563eb!important;color:#fff!important}
-    html.pdf-direct-thumb-selection #pageSidebar #thumbArea .thumb-item.page-selected .thumb-wrap{
-      outline:3px solid #2563eb!important;outline-offset:1px!important;
-      box-shadow:0 0 0 4px rgba(37,99,235,.15)!important}
-    html.pdf-direct-thumb-selection #pageSidebar #thumbArea .pdf-page-select-checkbox{
-      display:block!important;visibility:visible!important;opacity:1!important}
-    #pageSidebar #thumbSection>.sec-head{padding:9px 11px!important;background:#f8fafc}
-    #pageSidebar #thumbArea .thumb-file-sep-label{max-width:185px}
-    #pageSidebar :is(summary,button,select,input):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-    .page-sidebar-toggle{flex:0 0 auto;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1e40af;
-      font:800 11px Pretendard,"Noto Sans KR",sans-serif;padding:6px 9px;cursor:pointer;white-space:nowrap}
-    .page-sidebar-toggle:hover,.page-sidebar-close:hover{background:#eff6ff;border-color:#93c5fd}
-    .page-sidebar-toggle:focus-visible,.page-sidebar-close:focus-visible,#pageSidebarResize:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-    .page-sidebar-toggle[aria-expanded="true"]{background:#eff6ff;border-color:#93c5fd}
-    .page-sidebar-close{flex:0 0 29px;width:29px;height:29px;border:1px solid #dce3ec;border-radius:8px;background:#fff;
-      font-size:19px;line-height:1;color:#475569;cursor:pointer}
-    .page-sidebar-empty{font-size:11px;line-height:1.65;color:#64748b;padding:14px 8px;text-align:center}
-    .page-sidebar-resizer{position:absolute;z-index:7;left:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
-    .page-sidebar-resizer:hover,.page-sidebar-resizer:focus-visible{background:rgba(37,99,235,.12)}
-    .page-sidebar-backdrop{display:none}
-    @media(max-width:1180px){
-      body[data-program-kind="pdf-editor"] .app#pdfEditorApp.page-sidebar-open{grid-template-columns:360px minmax(0,1fr)!important}
-      #pageSidebar{position:fixed!important;right:0;top:var(--nav-h);bottom:0;width:min(400px,calc(100vw - 20px))!important;
-        height:auto!important;max-height:none!important;z-index:780;box-shadow:-10px 0 24px rgba(15,23,42,.2)}
-      #pageSidebarResize{display:none}
-      .page-sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:var(--nav-h) 0 0;z-index:770;background:rgba(15,23,42,.26)}
-    }
-    @media(max-width:980px){
-      body[data-program-kind="pdf-editor"] .app#pdfEditorApp.page-sidebar-open{grid-template-columns:1fr!important}
-    }
-    @media(max-width:520px){
-      .page-sidebar-toggle{font-size:10px;padding:6px 7px}
-      #pageSidebar{padding:10px!important;width:min(400px,calc(100vw - 12px))!important}
-    }
-
-    /* ── Thumbnail context menu ───────────────────────────── */
-    #thumbCtxMenu {
-      position: fixed; z-index: 9999;
-      background: #fff; border: 1px solid #e2e8f0;
-      border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-      padding: 4px 0; min-width: 170px; display: none;
-      font-size: 13px;
-    }
-    #thumbCtxMenu.open { display: block; }
-    #thumbCtxMenu .ctx-heading { padding: 8px 13px; border-bottom: 1px solid #e2e8f0; background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 900; }
-    .ctx-item {
-      display: flex; align-items: center; gap: 8px;
-      padding: 7px 14px; cursor: pointer; color: #1e293b;
-      white-space: nowrap; user-select: none;
-    }
-    .ctx-item:hover { background: #f1f5f9; }
-    .ctx-item.danger { color: #dc2626; }
-    .ctx-item.danger:hover { background: #fef2f2; }
-    .ctx-item.all-rotate { color: #7c3aed; }
-    .ctx-item.all-rotate:hover { background: #f5f3ff; }
-    .ctx-sep { height: 1px; background: #e2e8f0; margin: 3px 0; }
-    .ctx-icon { font-size: 15px; width: 18px; text-align: center; }
-  </style>
-  <link rel="stylesheet" href="/css/program-suite-ux-20261116.css?v=20261116-1">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/pdf-layout-booklet-mode.css?v=20261223-1">
 </head>
-<body>
+<body data-program-kind="pdf-editor">
 
 <div id="authLoading"><div class="big-spinner"></div></div>
 
-<nav class="top-nav">
-  <a class="nav-back" href="../index.html">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-    목록으로
-  </a>
-  <div class="nav-title">📝 PDF 문서 편집기</div>
-  <div class="nav-user">
-    <button class="nav-history-btn" id="navSessionBtn" style="display:none;">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-      편집 저장
-    </button>
-    <button class="nav-history-btn" id="navSessionLoadBtn" style="display:none;">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      편집 불러오기
-    </button>
-    <span class="nav-user-name" id="navUserName"></span>
-    <button class="nav-logout" id="navLogout">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      로그아웃
-    </button>
-  </div>
-</nav>
-
 <div class="app" id="pdfEditorApp">
-  <aside>
-    <h1>PDF 문서 편집기</h1>
-    <div class="sub">PDF 업로드 · 페이지 편집 · 간지 삽입 · 머리말/꼬리말 · 워터마크 · N-up 인쇄</div>
+  <nav class="ps-rail" aria-label="PDF 배치 도구">
+    <a id="layoutHomeBtn" href="/index.html">홈</a>
+    <button type="button" id="navSessionBtn" style="display:none">편집 저장</button>
+    <button type="button" id="navSessionLoadBtn" style="display:none">편집 불러오기</button>
+    <button type="button" id="navLogout">로그아웃</button>
+  </nav>
 
-    <!-- 업로드 -->
-    <div class="sec">
-      <div class="sec-head" data-sec="upload">
-        <span class="sec-title">1 · PDF 불러오기</span>
-        <span class="sec-arrow">▾</span>
-      </div>
+  <aside class="layout-panel ps-panel" aria-label="PDF 배치 설정">
+    <!-- 파일 -->
+    <section class="sec" data-ps-tool="file">
       <div class="sec-body" id="sb-upload">
-        <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-controls="fileInput" aria-label="PDF 파일 선택">
-          <div class="upload-icon">📂</div>
-          <div class="upload-text" id="uploadZoneText">PDF 파일 클릭 또는 드래그</div>
-          <div class="upload-sub" id="uploadZoneSub">여러 파일을 연속으로 추가할 수 있습니다</div>
+        <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-controls="fileInput" aria-label="PDF 또는 이미지 파일 선택">
+          <span class="upload-icon" aria-hidden="true"></span>
+          <strong id="uploadZoneText">PDF / 이미지 올리기</strong>
+          <small id="uploadZoneSub">누르거나 여기로 끌어다 놓으세요.<br>여러 파일을 한 번에 올려도 됩니다.</small>
         </div>
-        <div class="mode-row">
-          <button class="mode-btn active" data-mode="new">📄 새 파일</button>
-          <button class="mode-btn" data-mode="cont">➕ 연속 추가</button>
-          <button class="mode-btn" data-mode="break">📌 비연속 추가</button>
-        </div>
-        <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple aria-label="PDF 파일 선택">
+        <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple aria-label="PDF 또는 이미지 파일 선택">
+        <p class="hint" id="pdfUploadSimpleHint">파일마다 새 면에서 시작하게 하려면 오른쪽 페이지 목록의 파일 이름 아래에서 <b>새 묶음</b>으로 바꾸세요.</p>
       </div>
-    </div>
+    </section>
 
-    <!-- N-up 배치 -->
-    <div class="sec">
-      <div class="sec-head" data-sec="nup">
-        <span class="sec-title">2 · 페이지 배치</span>
-        <span class="sec-arrow">▾</span>
-      </div>
+    <!-- 배치 -->
+    <section class="sec" data-ps-tool="nup">
       <div class="sec-body" id="sb-nup">
         <div class="pdf-layout-mode-tabs" id="pdfLayoutModeTabs" role="group" aria-label="PDF 출력 배치 방식 선택">
           <button type="button" id="pdfNormalModeBtn" class="pdf-layout-mode-btn active" aria-pressed="true">
-            <strong>일반 배치</strong><span>1·2·4·6·8·9장 N-up</span>
+            <strong>일반 배치</strong><span>한 면에 1~9쪽</span>
           </button>
           <button type="button" id="pdfBookletModeBtn" class="pdf-layout-mode-btn" aria-pressed="false">
-            <strong>소책자 · 중철제본</strong><span>좌우 2쪽 · 접지선 밀착</span>
+            <strong>소책자</strong><span>접어서 만드는 중철 책</span>
           </button>
         </div>
-        <p class="pdf-layout-mode-description" id="pdfLayoutModeDescription" role="status" aria-live="polite">
-          일반 배치: 한 면에 원하는 N-up 수와 슬라이드 간격을 적용합니다.
-        </p>
+        <p class="pdf-layout-mode-description hint" id="pdfLayoutModeDescription" role="status" aria-live="polite">용지 한 면에 넣을 페이지 수를 고릅니다.</p>
         <div class="field">
-          <label>기본 N-up (페이지당 슬라이드 수)</label>
+          <label>용지 한 면에 넣을 페이지 수</label>
           <div class="nup-grid" id="nupGrid">
-            <button class="nup-btn" data-nup="1"><span class="nup-label">1장</span><span class="nup-badge" id="b1">1×1</span></button>
-            <button class="nup-btn active" data-nup="2"><span class="nup-label">2장</span><span class="nup-badge" id="b2">1×2</span></button>
-            <button class="nup-btn" data-nup="4"><span class="nup-label">4장</span><span class="nup-badge" id="b4">2×2</span></button>
-            <button class="nup-btn" data-nup="6"><span class="nup-label">6장</span><span class="nup-badge" id="b6">2×3</span></button>
-            <button class="nup-btn" data-nup="8"><span class="nup-label">8장</span><span class="nup-badge" id="b8">2×4</span></button>
-            <button class="nup-btn" data-nup="9"><span class="nup-label">9장</span><span class="nup-badge" id="b9">3×3</span></button>
+            <button type="button" class="nup-btn" data-nup="1"><span class="nup-label">1쪽</span><span class="nup-badge" id="b1">1×1</span></button>
+            <button type="button" class="nup-btn active" data-nup="2"><span class="nup-label">2쪽</span><span class="nup-badge" id="b2">1×2</span></button>
+            <button type="button" class="nup-btn" data-nup="4"><span class="nup-label">4쪽</span><span class="nup-badge" id="b4">2×2</span></button>
+            <button type="button" class="nup-btn" data-nup="6"><span class="nup-label">6쪽</span><span class="nup-badge" id="b6">2×3</span></button>
+            <button type="button" class="nup-btn" data-nup="8"><span class="nup-label">8쪽</span><span class="nup-badge" id="b8">2×4</span></button>
+            <button type="button" class="nup-btn" data-nup="9"><span class="nup-label">9쪽</span><span class="nup-badge" id="b9">3×3</span></button>
           </div>
           <details id="pdfActualSizeDisclosure" class="pdf-optional-settings">
-            <summary>한 면(1페이지) 실제 크기 · mm</summary>
-          <div id="actualSizePanel" style="margin-top:8px;padding:8px 9px;border:1px solid #dbeafe;border-radius:8px;background:#f8fbff;">
-            <label class="checkline" style="margin-bottom:6px;">
-              <input type="checkbox" id="actualSizeCheck">
-              <span>실제 출력크기 지정 · 한 면(1페이지)</span>
-            </label>
-            <p id="bookletPageSizeHint" hidden style="font-size:10px;line-height:1.55;color:#1e40af;background:#eaf2ff;border-radius:7px;padding:8px;margin:0 0 8px;"></p>
-            <div class="field" style="margin-bottom:6px;">
-              <label for="actualSizePreset">한 면 출력 크기</label>
-              <select id="actualSizePreset" style="width:100%;font:inherit;padding:5px;border:1px solid #dbeafe;border-radius:6px;">
-                <option value="auto">자동 맞춤 (기존 방식)</option>
-                <option value="source">원본 PDF 크기</option>
-                <option value="a5">A5 · 148 × 210mm</option>
-                <option value="b5">B5 · 182 × 257mm</option>
-                <option value="a4">A4 · 210 × 297mm</option>
-                <option value="a3">A3 · 297 × 420mm</option>
-                <option value="scale">원본 크기 기준 배율(%)</option>
-                <option value="custom">직접 입력(mm)</option>
-              </select>
+            <summary>한 쪽의 실제 크기 정하기</summary>
+            <div id="actualSizePanel" class="option-box">
+              <label class="checkline">
+                <input type="checkbox" id="actualSizeCheck">
+                <span>아래에서 정한 크기로 배치</span>
+              </label>
+              <p id="bookletPageSizeHint" class="note" hidden></p>
+              <div class="field">
+                <label for="actualSizePreset">한 쪽 크기</label>
+                <select id="actualSizePreset">
+                  <option value="auto">자동 맞춤 (기존 방식)</option>
+                  <option value="source">원본 PDF 크기</option>
+                  <option value="a5">A5 · 148 × 210mm</option>
+                  <option value="b5">B5 · 182 × 257mm</option>
+                  <option value="a4">A4 · 210 × 297mm</option>
+                  <option value="a3">A3 · 297 × 420mm</option>
+                  <option value="scale">원본 크기 기준 배율(%)</option>
+                  <option value="custom">직접 입력(mm)</option>
+                </select>
+              </div>
+              <div id="actualSizeScaleRow" style="display:none" class="field">
+                <label for="actualSizeScalePct">원본 크기 배율(%)</label>
+                <input id="actualSizeScalePct" type="number" value="100" min="10" max="300" step="1">
+              </div>
+              <div class="grid2" id="actualSizeFields">
+                <div class="field"><label for="actualWidthMm">가로 mm</label><input id="actualWidthMm" type="number" min="1" max="2000" step="0.1" placeholder="예: 148"></div>
+                <div class="field"><label for="actualHeightMm">세로 mm</label><input id="actualHeightMm" type="number" min="1" max="2000" step="0.1" placeholder="예: 210"></div>
+              </div>
+              <button type="button" id="actualUseSourceBtn">원본 PDF 크기 불러오기</button>
+              <div id="actualSizeWarning" class="hint">정하지 않으면 배치 칸에 맞춰 자동으로 채웁니다.</div>
             </div>
-            <div id="actualSizeScaleRow" style="display:none;margin-bottom:6px;" class="field">
-              <label for="actualSizeScalePct">원본 크기 배율(%)</label>
-              <input id="actualSizeScalePct" type="number" value="100" min="10" max="300" step="1">
-            </div>
-            <div class="grid2" id="actualSizeFields">
-              <div class="field" style="margin-bottom:4px;"><label>가로(mm)</label><input id="actualWidthMm" type="number" min="1" max="2000" step="0.1" placeholder="예: 148"></div>
-              <div class="field" style="margin-bottom:4px;"><label>세로(mm)</label><input id="actualHeightMm" type="number" min="1" max="2000" step="0.1" placeholder="예: 210"></div>
-            </div>
-            <button type="button" id="actualUseSourceBtn" style="width:100%;border:1px solid #bfdbfe;border-radius:7px;padding:5px 7px;background:#fff;color:#1d4ed8;font-size:9px;font-weight:800;cursor:pointer;font-family:inherit;">원본 PDF 크기 불러오기</button>
-            <div id="actualSizeWarning" style="margin-top:5px;font-size:9px;line-height:1.45;color:#64748b;font-weight:650;">미지정 시 기존처럼 배치 칸에 자동 맞춤됩니다.</div>
-          </div>
           </details>
-          <div id="bookletRow" class="opt-row" style="display:none; margin-top:4px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#374151;cursor:pointer;">
-              <input type="checkbox" id="bookletCheck" style="cursor:pointer;">
-              <span style="font-weight:700;">소책자 배치</span>
-              <span style="color:#9ca3af;font-size:10px;">양면인쇄→절단→접기=소책자</span>
+          <div id="bookletRow" class="opt-row" style="display:none">
+            <label class="checkline">
+              <input type="checkbox" id="bookletCheck">
+              <span>소책자 배치</span>
             </label>
-            <div id="bookletPadInfo" style="display:none;margin-top:3px;font-size:10px;color:#2563eb;font-weight:700;padding-left:18px;"></div>
+            <div id="bookletPadInfo" style="display:none"></div>
           </div>
-          <div id="bookletSpineOptions" style="display:none;margin:6px 0;padding:8px 9px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;">
+          <div id="bookletSpineOptions" style="display:none">
             <div class="pdf-booklet-center-lock" id="pdfBookletCenterLock" role="status">
-              <strong>중철제본 중앙 밀착 · 활성</strong>
-              <span>용지 중앙 접지선 기준, 왼쪽·오른쪽 페이지 간격 <b>0mm</b></span>
+              <strong>가운데 접는 선에 맞춤</strong>
+              <span>용지 가운데 접지선 기준 · 좌우 페이지 간격 <b>0mm</b></span>
             </div>
             <div class="pdf-booklet-fold-diagram" role="img" aria-label="왼쪽 페이지 오른쪽 끝과 오른쪽 페이지 왼쪽 끝이 용지 중심 접지선에 틈 없이 닿는 중철 배치">
               <div class="pdf-booklet-half left">왼쪽 페이지</div>
-              <div class="pdf-booklet-fold-seam" aria-hidden="true"><span>접지선</span><em>0mm</em></div>
+              <div class="pdf-booklet-fold-seam" aria-hidden="true"><span>접는 선</span></div>
               <div class="pdf-booklet-half right">오른쪽 페이지</div>
             </div>
-            <label class="pdf-booklet-preview-guide-option">
+            <label class="checkline">
               <input type="checkbox" id="pdfBookletFoldGuide" checked>
-              미리보기 중앙 접지선 표시 <small>(PDF 저장에는 포함 안 됨)</small>
+              <span>미리보기에 접는 선 표시<small>저장하는 PDF에는 들어가지 않습니다.</small></span>
             </label>
             <div class="pdf-booklet-quick-actions">
-              <button type="button" id="pdfBookletLandscapeBtn">출력용지 가로 방향</button>
-              <button type="button" id="pdfBookletSheetPreviewOpenBtn">소책자 앞·뒷면 보기</button>
+              <button type="button" id="pdfBookletLandscapeBtn">용지를 가로로</button>
+              <button type="button" id="pdfBookletSheetPreviewOpenBtn">앞·뒷면 보기</button>
             </div>
             <input id="bookletSpineGather" type="checkbox" checked hidden aria-hidden="true" tabindex="-1">
-            <strong style="display:block;font-size:11px;color:#1e40af;margin-bottom:4px;">접지선 중앙 밀착 · 자동 적용</strong>
-            <small style="display:block;color:#475569;font-size:10px;line-height:1.5;">페이지 경계는 용지 정중앙에서 정확히 맞닿습니다. 원본 PDF 자체에 안쪽 흰 여백이 들어 있다면 아래에서 내용만 접지선 쪽으로 이동할 수 있습니다.</small>
-            <div class="field" style="margin:8px 0 3px;">
-              <label for="bookletInnerShiftMm">원본 안쪽 흰 여백 보정 (mm)</label>
+            <div class="field">
+              <label for="bookletInnerShiftMm">원본 안쪽 흰 여백 보정 mm</label>
               <input id="bookletInnerShiftMm" type="number" min="0" max="20" step="0.5" value="0" inputmode="decimal" aria-describedby="bookletInnerShiftHelp">
             </div>
-            <small id="bookletInnerShiftHelp" style="display:block;color:#475569;font-size:9px;line-height:1.5;">도련 없는 원본의 안쪽 흰 띠를 보정할 때만 사용합니다. 도련 자동 처리에서는 0mm로 두세요.</small>
-            <div style="margin-top:10px;padding:9px;border:1px solid #93c5fd;border-radius:8px;background:white;">
-              <strong style="display:block;font-size:11px;color:#1d4ed8;margin-bottom:6px;">중철 · 원본 크기 및 안쪽 잘라내기</strong>
-              <button id="bookletA4BleedPresetBtn" type="button" style="width:100%;border:1px solid #2563eb;border-radius:7px;padding:9px 6px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:800;cursor:pointer;">안쪽 잘라내기 · 원본 100%</button>
-              <button id="bookletA4OriginalPresetBtn" type="button" style="width:100%;margin-top:5px;border:1px solid #2563eb;border-radius:7px;padding:9px 6px;background:#fff;color:#1d4ed8;font-size:11px;font-weight:800;cursor:pointer;">잘라내지 않기 · 원본 100%</button>
-              <small style="display:block;margin-top:5px;color:#475569;font-size:9px;">모든 PDF 규격에 적용됩니다. 현재 선택한 출력 용지와 원본 배율을 유지합니다.</small>
-              <label class="checkline" style="margin:8px 0 4px;">
-                <input type="checkbox" id="bookletBleedEnabled">
-                <span style="font-size:10px;font-weight:800;">안쪽 잘라내기 (해제하면 원본 폭 유지)</span>
-              </label>
-              <div class="field" style="margin:6px 0;"><label for="bookletBleedMm">안쪽 잘라낼 크기 (각 페이지, mm)</label><input type="number" id="bookletBleedMm" min="0" max="20" step="0.1" value="3" inputmode="decimal" required aria-describedby="bookletBleedStatus"></div>
-              <div style="border-top:1px solid #bfdbfe;margin-top:10px;padding-top:10px;">
-<label class="checkline"><input type="checkbox" id="bookletTrimEnabled"><span>원본 사방 잘라내기 · 재단 크기 자동 배치</span></label>
-<div id="bookletTrimControls" hidden>
-<div class="field"><label for="bookletTrimMode">잘라내기 방식</label><select id="bookletTrimMode"><option value="equal">사방 동일</option><option value="individual">상·하·좌·우 개별</option></select></div>
-<div class="field" id="bookletTrimEqualRow"><label for="bookletTrimEqual">사방 각각 (mm)</label><input id="bookletTrimEqual" type="number" min="0" max="80" step="0.1" value="2"></div>
-<div id="bookletTrimIndividualRow" hidden><div class="field"><label for="bookletTrimTop">상 (mm)</label><input id="bookletTrimTop" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimBottom">하 (mm)</label><input id="bookletTrimBottom" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimLeft">좌 (mm)</label><input id="bookletTrimLeft" type="number" min="0" max="80" step="0.1" value="0"></div><div class="field"><label for="bookletTrimRight">우 (mm)</label><input id="bookletTrimRight" type="number" min="0" max="80" step="0.1" value="0"></div></div>
-<small style="font-size:12px;line-height:1.5;">186×261mm에서 사방 2mm 제거 → 182×257mm. 배율 100%, 접지선 0mm. 출력용지는 유지합니다.</small>
-</div></div>
-<label class="checkline"><input type="checkbox" id="bookletSourceSize"><span>각 원본의 실제 크기(100%) 유지</span></label>
-              <p id="bookletBleedStatus" role="status" aria-live="polite" style="font-size:9px;line-height:1.6;color:#475569;margin:4px 0 0;">입력한 mm만큼 왼쪽 배치의 오른쪽 끝, 오른쪽 배치의 왼쪽 끝만 제외합니다. 용지가 작으면 확대된 용지를 선택하세요.</p>
+            <small id="bookletInnerShiftHelp" class="hint">원본 안쪽에 흰 띠가 있을 때만 씁니다. 안쪽 잘라내기를 쓰면 0mm로 두세요.</small>
+
+            <h3 class="group-title">안쪽 잘라내기</h3>
+            <p class="hint">두 쪽이 맞닿는 안쪽의 도련을 잘라냅니다. 고른 용지와 원본 배율 100%는 그대로입니다.</p>
+            <div class="pdf-booklet-quick-actions">
+              <button id="bookletA4BleedPresetBtn" type="button">안쪽 잘라내기</button>
+              <button id="bookletA4OriginalPresetBtn" type="button">잘라내지 않기</button>
             </div>
+            <label class="checkline">
+              <input type="checkbox" id="bookletBleedEnabled">
+              <span>안쪽 잘라내기 사용</span>
+            </label>
+            <div class="field"><label for="bookletBleedMm">안쪽에서 잘라낼 크기 (쪽마다 mm)</label><input type="number" id="bookletBleedMm" min="0" max="20" step="0.1" value="3" inputmode="decimal" required aria-describedby="bookletBleedStatus"></div>
+
+            <h3 class="group-title">사방 잘라내기</h3>
+            <label class="checkline"><input type="checkbox" id="bookletTrimEnabled"><span>원본 네 가장자리를 잘라 완성 크기로 배치</span></label>
+            <div id="bookletTrimControls" hidden>
+              <div class="field"><label for="bookletTrimMode">잘라내는 방법</label><select id="bookletTrimMode"><option value="equal">네 가장자리 같게</option><option value="individual">위·아래·왼쪽·오른쪽 따로</option></select></div>
+              <div class="field" id="bookletTrimEqualRow"><label for="bookletTrimEqual">가장자리마다 mm</label><input id="bookletTrimEqual" type="number" min="0" max="80" step="0.1" value="2"></div>
+              <div id="bookletTrimIndividualRow" class="grid2" hidden>
+                <div class="field"><label for="bookletTrimTop">위 mm</label><input id="bookletTrimTop" type="number" min="0" max="80" step="0.1" value="0"></div>
+                <div class="field"><label for="bookletTrimBottom">아래 mm</label><input id="bookletTrimBottom" type="number" min="0" max="80" step="0.1" value="0"></div>
+                <div class="field"><label for="bookletTrimLeft">왼쪽 mm</label><input id="bookletTrimLeft" type="number" min="0" max="80" step="0.1" value="0"></div>
+                <div class="field"><label for="bookletTrimRight">오른쪽 mm</label><input id="bookletTrimRight" type="number" min="0" max="80" step="0.1" value="0"></div>
+              </div>
+              <small class="hint">예: 186×261mm 원본에서 2mm씩 자르면 182×257mm가 됩니다. 출력 용지는 그대로입니다.</small>
+            </div>
+            <label class="checkline"><input type="checkbox" id="bookletSourceSize"><span>원본을 실제 크기(100%)로 유지</span></label>
+            <p id="bookletBleedStatus" class="hint" role="status" aria-live="polite">입력한 mm만큼 왼쪽 쪽의 오른쪽 끝, 오른쪽 쪽의 왼쪽 끝만 잘라냅니다. 용지가 작으면 더 큰 용지를 고르세요.</p>
           </div>
         </div>
         <div class="field" id="pdfNormalPageOrderField">
-          <label>페이지 배치 순서</label>
+          <label>페이지 채우는 순서</label>
           <div class="orient-row">
-            <button class="orient-btn active" id="orderLR">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              가로 우선
+            <button type="button" class="orient-btn active" id="orderLR">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              왼쪽 → 오른쪽
             </button>
-            <button class="orient-btn" id="orderTB">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-              세로 우선
+            <button type="button" class="orient-btn" id="orderTB">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+              위 → 아래
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- 용지 -->
-    <div class="sec">
-      <div class="sec-head" data-sec="paper">
-        <span class="sec-title">3 · 용지·여백</span>
-        <span class="sec-arrow">▾</span>
-      </div>
+    <section class="sec" data-ps-tool="paper">
       <div class="sec-body" id="sb-paper">
         <div class="field">
-          <label>용지 규격</label>
+          <label for="paperSize">용지 크기</label>
           <select id="paperSize">
             <option value="a4">A4 (210×297mm)</option>
             <option value="a3">A3 (297×420mm)</option>
@@ -659,314 +182,286 @@
             <option value="custom">직접 입력...</option>
           </select>
         </div>
-        <div id="customSizeRow" class="grid2" style="display:none;">
-          <div class="field"><label>너비(mm)</label><input id="customW" type="number" value="210" min="50" max="1200"></div>
-          <div class="field"><label>높이(mm)</label><input id="customH" type="number" value="297" min="50" max="1200"></div>
+        <div id="customSizeRow" class="grid2" style="display:none">
+          <div class="field"><label for="customW">가로 mm</label><input id="customW" type="number" value="210" min="50" max="1200"></div>
+          <div class="field"><label for="customH">세로 mm</label><input id="customH" type="number" value="297" min="50" max="1200"></div>
         </div>
         <div class="field">
           <label>용지 방향</label>
           <div class="orient-row">
-            <button class="orient-btn active" id="orientPort">
-              <svg width="9" height="12" viewBox="0 0 9 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="0.5" y="0.5" width="8" height="11"/></svg>
+            <button type="button" class="orient-btn active" id="orientPort">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z"/></svg>
               세로
             </button>
-            <button class="orient-btn" id="orientLand">
-              <svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="0.5" y="0.5" width="11" height="8"/></svg>
+            <button type="button" class="orient-btn" id="orientLand">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4z"/></svg>
               가로
             </button>
           </div>
         </div>
         <div class="grid2">
-          <div class="field"><label>좌우 여백(mm)</label><input id="marginH" type="number" value="10" min="0" max="50"></div>
-          <div class="field"><label>상하 여백(mm)</label><input id="marginV" type="number" value="10" min="0" max="50"></div>
-          <div class="field" id="pdfNormalGapField"><label>일반 배치 슬라이드 간격(mm)</label><input id="gap" type="number" value="5" min="0" max="30"></div>
+          <div class="field"><label for="marginH">좌우 여백 mm</label><input id="marginH" type="number" value="10" min="0" max="50"></div>
+          <div class="field"><label for="marginV">상하 여백 mm</label><input id="marginV" type="number" value="10" min="0" max="50"></div>
+          <div class="field" id="pdfNormalGapField"><label for="gap">페이지 사이 간격 mm</label><input id="gap" type="number" value="5" min="0" max="30"></div>
         </div>
-        <p class="pdf-booklet-gap-note" id="pdfBookletGapNote" hidden>중철 소책자는 일반 슬라이드 간격을 적용하지 않습니다. 중앙 접지선 기준 양쪽 페이지가 0mm로 붙습니다.</p>
+        <p class="pdf-booklet-gap-note note" id="pdfBookletGapNote" hidden>소책자는 두 쪽이 가운데 접는 선에서 맞닿으므로 페이지 사이 간격을 쓰지 않습니다.</p>
         <label class="checkline">
           <input type="checkbox" id="showBorder" checked>
-          슬라이드 테두리 표시
+          <span>페이지마다 테두리 그리기</span>
         </label>
         <label class="checkline">
           <input type="checkbox" id="autoDetectSize">
-          새 파일 가져올 때 용지 크기 자동 감지
+          <span>올린 파일의 크기에 용지를 맞춤</span>
         </label>
       </div>
-    </div>
+    </section>
 
-    <!-- 문서 편집 -->
-    <div class="sec">
-      <div class="sec-head collapsed" data-sec="edit">
-        <span class="sec-title">문서 편집</span>
-        <span class="sec-badge">워터마크·머리말·페이지번호</span>
-        <span class="sec-arrow">▾</span>
-      </div>
-      <div class="sec-body hidden" id="sb-edit">
+    <!-- 재단선 -->
+    <section class="sec" data-ps-tool="trim">
+      <div class="sec-body" id="sb-trim"></div>
+    </section>
 
-        <!-- 워터마크 -->
-        <div class="subsec">워터마크 / 도장</div>
-        <label class="checkline">
-          <input type="checkbox" id="wmEnabled">
-          워터마크 표시
-        </label>
-        <div id="wmSettings" style="display:none;">
-          <div class="field">
-            <label>텍스트 프리셋</label>
-            <div class="wm-presets">
-              <button class="wm-preset" data-text="사본">사본</button>
-              <button class="wm-preset" data-text="기밀">기밀</button>
-              <button class="wm-preset" data-text="결재">결재</button>
-              <button class="wm-preset" data-text="DRAFT">DRAFT</button>
-              <button class="wm-preset" data-text="참고용">참고용</button>
-            </div>
-            <input type="text" id="wmText" value="사본" placeholder="워터마크 텍스트">
-          </div>
-          <div class="grid2">
-            <div class="field"><label>색상</label><input type="color" id="wmColor" value="#ff0000"></div>
+    <!-- 문서 표시: 워터마크 · 머리말 · 쪽번호 -->
+    <section class="sec" data-ps-tool="mark">
+      <div class="sec-body" id="sb-edit">
+        <div data-ps-tool="mark">
+          <label class="checkline">
+            <input type="checkbox" id="wmEnabled">
+            <span>워터마크 넣기</span>
+          </label>
+          <div id="wmSettings" style="display:none">
             <div class="field">
-              <label>투명도 <span id="wmOpacityVal" style="color:var(--primary)">15%</span></label>
+              <label for="wmText">문구</label>
+              <div class="wm-presets">
+                <button type="button" class="wm-preset" data-text="사본">사본</button>
+                <button type="button" class="wm-preset" data-text="기밀">기밀</button>
+                <button type="button" class="wm-preset" data-text="결재">결재</button>
+                <button type="button" class="wm-preset" data-text="DRAFT">DRAFT</button>
+                <button type="button" class="wm-preset" data-text="참고용">참고용</button>
+              </div>
+              <input type="text" id="wmText" value="사본" placeholder="워터마크 문구">
+            </div>
+            <div class="field"><label for="wmColor">색</label><input type="color" id="wmColor" value="#ff0000"></div>
+            <div class="field">
+              <label for="wmOpacity">진하기 <output id="wmOpacityVal">15%</output></label>
               <input type="range" id="wmOpacity" min="0.05" max="0.5" step="0.05" value="0.15">
             </div>
-          </div>
-          <div class="field">
-            <label>기울기 <span id="wmAngleVal" style="color:var(--primary)">-45°</span></label>
-            <input type="range" id="wmAngle" min="-90" max="0" step="5" value="-45">
+            <div class="field">
+              <label for="wmAngle">기울기 <output id="wmAngleVal">-45°</output></label>
+              <input type="range" id="wmAngle" min="-90" max="0" step="5" value="-45">
+            </div>
           </div>
         </div>
 
-        <!-- 머리말/꼬리말 -->
-        <div class="subsec">머리말 / 꼬리말</div>
-        <label class="checkline">
-          <input type="checkbox" id="hfEnabled">
-          머리말/꼬리말 표시
-        </label>
-        <div id="hfSettings" style="display:none;">
-          <div class="hf-var-hint">출력 캔버스(완성 PDF의 페이지) 기준으로 적용합니다. 예: 3페이지부터 표시하면 1~2페이지에는 표시하지 않습니다.<br>변수: {n}=적용 첫 페이지부터 1 · {total}=적용 구간 페이지 수 · {date}=날짜. 아래 구간별 문구는 지정한 범위 안에서만 적용됩니다.</div>
-          <div class="grid2">
-            <div class="field"><label for="hfStartPage">적용 시작 캔버스</label><input type="number" id="hfStartPage" value="1" min="1" max="1000000" step="1"></div>
-            <div class="field"><label for="hfEndPage">적용 끝 캔버스 (선택)</label><input type="number" id="hfEndPage" placeholder="마지막까지" min="1" max="1000000" step="1"></div>
-          </div>
-
-          <!-- Default section (전체 페이지) -->
-          <div class="hf-section-card">
-            <div class="hf-section-head">
-              <span class="hf-default-label">전체 페이지 (기본)</span>
-              <span class="hf-section-label" style="margin-left:auto;">구간 미지정 시 적용</span>
-            </div>
-            <div class="grid3" style="margin-bottom:2px;">
-              <div class="hf-col-label">좌</div>
-              <div class="hf-col-label">가운데</div>
-              <div class="hf-col-label">우</div>
-            </div>
-            <div class="hf-row-label">머리말</div>
-            <div class="hf-grid" style="margin-bottom:5px;">
-              <input class="hf-input" id="hfHL" placeholder="좌">
-              <input class="hf-input" id="hfHC" placeholder="가운데">
-              <input class="hf-input" id="hfHR" placeholder="우">
-            </div>
-            <div class="hf-row-label">꼬리말</div>
-            <div class="hf-grid">
-              <input class="hf-input" id="hfFL" placeholder="좌">
-              <input class="hf-input" id="hfFC" placeholder="가운데">
-              <input class="hf-input" id="hfFR" placeholder="우">
-            </div>
-          </div>
-
-          <!-- Per-range sections list -->
-          <div id="hfSectionsList"></div>
-          <button type="button" class="hf-add-section-btn" id="hfAddSectionBtn">+ 구간별 다르게 설정</button>
-
-          <div class="grid2">
-            <div class="field"><label>글자크기(pt)</label><input type="number" id="hfFontSize" value="9" min="6" max="18"></div>
-            <div class="field"><label>색상</label><input type="color" id="hfColor" value="#555555"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label>여백(mm)</label><input type="number" id="hfMarginMm" value="5" min="2" max="30"></div>
-            <div class="field"><label>적용 페이지</label><select id="hfApplyTo" style="width:100%;padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:11px;font-weight:700;color:#374151;background:#fff;"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></div>
-          </div>
-        </div>
-
-        <!-- 페이지 번호 -->
-        <div class="subsec">페이지 번호</div>
-        <label class="checkline">
-          <input type="checkbox" id="pnEnabled">
-          페이지 번호 삽입
-        </label>
-        <div id="pnSettings" style="display:none;">
-          <div class="field">
-            <label>위치</label>
-            <div class="pn-pos-grid">
-              <button class="pn-pos-btn" data-pos="top-left">↖ 좌상</button>
-              <button class="pn-pos-btn" data-pos="top-center">↑ 중상</button>
-              <button class="pn-pos-btn" data-pos="top-right">↗ 우상</button>
-              <button class="pn-pos-btn" data-pos="bottom-left">↙ 좌하</button>
-              <button class="pn-pos-btn active" data-pos="bottom-center">↓ 중하</button>
-              <button class="pn-pos-btn" data-pos="bottom-right">↘ 우하</button>
-            </div>
-          </div>
-          <div class="field">
-            <label>형식</label>
-            <select id="pnFormat">
-              <option value="number">1, 2, 3 ...</option>
-              <option value="dash">- 1 -, - 2 - ...</option>
-              <option value="page-of">1 / 전체, 2 / 전체 ...</option>
-            </select>
-          </div>
-          <div class="grid2">
-            <div class="field"><label>첫 표시 번호</label><input type="number" id="pnStart" value="1" min="0" max="999"></div>
-            <div class="field"><label>글자크기(pt)</label><input type="number" id="pnFontSize" value="10" min="6" max="18"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label>색상</label><input type="color" id="pnColor" value="#333333"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="pnStartPage">적용 시작 캔버스</label><input type="number" id="pnStartPage" value="1" min="1" max="1000000" step="1"></div>
-            <div class="field"><label for="pnEndPage">적용 끝 캔버스 (선택)</label><input type="number" id="pnEndPage" placeholder="마지막까지" min="1" max="1000000" step="1"></div>
-          </div>
-          <div class="hf-var-hint">출력 캔버스 기준 · 예: 시작 3 / 첫 표시 번호 1 → 1~2페이지 번호 없음, 3페이지에 1쪽. 끝을 비우면 마지막까지 적용합니다.</div>
+        <div data-ps-tool="head">
           <label class="checkline">
-            <input type="checkbox" id="pnExcludeFirst">
-            첫 페이지 번호 제외 (표지)
+            <input type="checkbox" id="hfEnabled">
+            <span>머리말·꼬리말 넣기</span>
           </label>
-          <div class="grid2">
-            <div class="field"><label>여백(mm)</label><input type="number" id="pnMarginMm" value="5" min="2" max="30"></div>
-            <div class="field"><label>적용 페이지</label><select id="pnApplyTo" style="width:100%;padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:11px;font-weight:700;color:#374151;background:#fff;"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></div>
+          <div id="hfSettings" style="display:none">
+            <p class="hint">저장할 PDF의 쪽 순서로 적용합니다. 문구에 <b>{n}</b>은 쪽 번호, <b>{total}</b>은 전체 쪽수, <b>{date}</b>는 날짜로 바뀝니다.</p>
+            <div class="grid2">
+              <div class="field"><label for="hfStartPage">시작 쪽</label><input type="number" id="hfStartPage" value="1" min="1" max="1000000" step="1"></div>
+              <div class="field"><label for="hfEndPage">끝 쪽 (선택)</label><input type="number" id="hfEndPage" placeholder="마지막까지" min="1" max="1000000" step="1"></div>
+            </div>
+            <div class="hf-section-card">
+              <div class="hf-section-head"><span class="hf-default-label">모든 쪽</span></div>
+              <div class="hf-row-label">머리말</div>
+              <div class="hf-grid">
+                <input class="hf-input" id="hfHL" placeholder="왼쪽" aria-label="머리말 왼쪽">
+                <input class="hf-input" id="hfHC" placeholder="가운데" aria-label="머리말 가운데">
+                <input class="hf-input" id="hfHR" placeholder="오른쪽" aria-label="머리말 오른쪽">
+              </div>
+              <div class="hf-row-label">꼬리말</div>
+              <div class="hf-grid">
+                <input class="hf-input" id="hfFL" placeholder="왼쪽" aria-label="꼬리말 왼쪽">
+                <input class="hf-input" id="hfFC" placeholder="가운데" aria-label="꼬리말 가운데">
+                <input class="hf-input" id="hfFR" placeholder="오른쪽" aria-label="꼬리말 오른쪽">
+              </div>
+            </div>
+            <div id="hfSectionsList"></div>
+            <button type="button" class="hf-add-section-btn" id="hfAddSectionBtn">일부 쪽만 다르게 적기</button>
+            <div class="grid2">
+              <div class="field"><label for="hfFontSize">글자 크기 pt</label><input type="number" id="hfFontSize" value="9" min="6" max="18"></div>
+              <div class="field"><label for="hfColor">색</label><input type="color" id="hfColor" value="#555555"></div>
+              <div class="field"><label for="hfMarginMm">가장자리 여백 mm</label><input type="number" id="hfMarginMm" value="5" min="2" max="30"></div>
+              <div class="field"><label for="hfApplyTo">적용할 쪽</label><select id="hfApplyTo"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></div>
+            </div>
           </div>
-          <label class="checkline">
-            <input type="checkbox" id="facingPages">
-            양면 마주보기 (짝수 페이지 좌우 반전)
-          </label>
         </div>
 
+        <div data-ps-tool="number">
+          <label class="checkline">
+            <input type="checkbox" id="pnEnabled">
+            <span>쪽번호 넣기</span>
+          </label>
+          <div id="pnSettings" style="display:none">
+            <div class="field">
+              <label>자리</label>
+              <div class="pn-pos-grid">
+                <button type="button" class="pn-pos-btn" data-pos="top-left">위 왼쪽</button>
+                <button type="button" class="pn-pos-btn" data-pos="top-center">위 가운데</button>
+                <button type="button" class="pn-pos-btn" data-pos="top-right">위 오른쪽</button>
+                <button type="button" class="pn-pos-btn" data-pos="bottom-left">아래 왼쪽</button>
+                <button type="button" class="pn-pos-btn active" data-pos="bottom-center">아래 가운데</button>
+                <button type="button" class="pn-pos-btn" data-pos="bottom-right">아래 오른쪽</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pnFormat">모양</label>
+              <select id="pnFormat">
+                <option value="number">1, 2, 3 ...</option>
+                <option value="dash">- 1 -, - 2 - ...</option>
+                <option value="page-of">1 / 전체, 2 / 전체 ...</option>
+              </select>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="pnStart">첫 번호</label><input type="number" id="pnStart" value="1" min="0" max="999"></div>
+              <div class="field"><label for="pnFontSize">글자 크기 pt</label><input type="number" id="pnFontSize" value="10" min="6" max="18"></div>
+              <div class="field"><label for="pnStartPage">시작 쪽</label><input type="number" id="pnStartPage" value="1" min="1" max="1000000" step="1"></div>
+              <div class="field"><label for="pnEndPage">끝 쪽 (선택)</label><input type="number" id="pnEndPage" placeholder="마지막까지" min="1" max="1000000" step="1"></div>
+              <div class="field"><label for="pnMarginMm">가장자리 여백 mm</label><input type="number" id="pnMarginMm" value="5" min="2" max="30"></div>
+              <div class="field"><label for="pnApplyTo">적용할 쪽</label><select id="pnApplyTo"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></div>
+              <div class="field"><label for="pnColor">색</label><input type="color" id="pnColor" value="#333333"></div>
+            </div>
+            <p class="hint">예: 시작 쪽 3, 첫 번호 1이면 세 번째 쪽에 1이 찍히고 앞의 두 쪽에는 번호가 없습니다.</p>
+            <label class="checkline">
+              <input type="checkbox" id="pnExcludeFirst">
+              <span>첫 쪽(표지)에는 넣지 않음</span>
+            </label>
+            <label class="checkline">
+              <input type="checkbox" id="facingPages">
+              <span>양면 마주보기<small>짝수 쪽은 좌우 자리를 서로 바꿉니다.</small></span>
+            </label>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- 출력 -->
-    <div class="sec">
-      <div class="sec-head" style="cursor:default;pointer-events:none;">
-        <span class="sec-title">출력</span>
-      </div>
-      <div class="sec-body">
-        <button class="btn btn-primary" id="previewBtn" title="현재 출력 배치를 다시 계산하여 미리보기에 적용" disabled>미리보기</button>
-        <div style="height:6px;"></div>
-        <button class="btn btn-green" id="downloadBtn" title="현재 편집한 배치를 검사 없이 PDF로 바로 저장" disabled>PDF 저장</button>
-        <div style="height:6px;"></div>
-        <button class="btn btn-secondary" id="resetBtn" title="업로드한 파일과 배치 설정을 전체 초기화">전체 초기화</button>
-      </div>
+    <div class="ps-panel-foot">
+      <button type="button" id="previewBtn" title="지금 설정으로 미리보기를 다시 그립니다" disabled>미리보기 적용</button>
+      <button type="button" id="resetBtn" title="올린 파일과 배치 설정을 모두 지웁니다">전체 초기화</button>
     </div>
-
   </aside>
 
-  <main>
-    <div id="statusBar" class="status-bar" style="display:none;"></div>
-    <div class="preview-shell">
-      <div class="preview-info">
-        <button type="button" id="pageSidebarToggle" class="page-sidebar-toggle" aria-controls="pageSidebar" aria-expanded="false" title="오른쪽 페이지 목록 열기">☷ 페이지</button>
-        <span id="previewInfo">PDF 파일을 업로드하면 미리보기가 표시됩니다.</span>
-        <span id="previewPages" style="color:#2563eb;font-weight:800;"></span>
-        <div class="preview-zoom">
-          <button type="button" id="previewGuidesToggle" aria-pressed="true" title="미리보기 안내선: 실선은 출력 용지 외곽, 점선은 설정한 작업 여백입니다. PDF 저장에는 포함되지 않습니다." style="height:30px;min-height:30px;padding:3px 7px;border:1px solid #0f766e;border-radius:6px;background:#ecfdf5;color:#065f46;font-size:10px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer;">여백선 ON</button>
-          <button type="button" id="actualTrimGuidesToggle" class="page-sidebar-toggle" aria-pressed="true" title="지정한 실제 배치 크기별 재단 위치와 치수 · 미리보기 전용">실제 재단선 ON</button>
-          <select id="perRowSelect" style="border:1px solid var(--line);border-radius:6px;padding:2px 4px;font-size:11px;font-weight:800;font-family:inherit;color:#374151;background:#fff;cursor:pointer;">
-            <option value="1">줄당 1장</option>
-            <option value="2" selected>줄당 2장</option>
-            <option value="3">줄당 3장</option>
-            <option value="4">줄당 4장</option>
-          </select>
-          <span style="width:1px;background:#e5e7eb;align-self:stretch;margin:0 4px;"></span>
-          <button class="zoom-btn" id="zoomOutBtn" title="축소">−</button>
-          <span class="zoom-label" id="zoomLabel">100%</span>
-          <button class="zoom-btn" id="zoomInBtn" title="확대">＋</button>
-          <button class="zoom-btn" id="zoomResetBtn" title="원래 크기" style="font-size:10px;padding:3px 6px;">↺</button>
-        </div>
+  <header class="ps-topbar preview-info">
+    <h1 class="ps-title nav-title">PDF 배치</h1>
+    <div class="preview-zoom">
+      <div class="ps-group">
+        <button type="button" class="ps-icon zoom-btn" id="zoomOutBtn" title="축소" aria-label="축소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <span class="zoom-label" id="zoomLabel">100%</span>
+        <button type="button" class="ps-icon zoom-btn" id="zoomInBtn" title="확대" aria-label="확대"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+        <button type="button" class="zoom-btn" id="zoomResetBtn" title="미리보기를 현재 화면에 맞춤" aria-label="미리보기 화면 맞춤">화면 맞춤</button>
       </div>
+      <select id="perRowSelect" aria-label="미리보기 한 줄에 보일 면 수">
+        <option value="1">한 줄에 1면</option>
+        <option value="2" selected>한 줄에 2면</option>
+        <option value="3">한 줄에 3면</option>
+        <option value="4">한 줄에 4면</option>
+      </select>
+      <div class="ps-group" role="group" aria-label="미리보기 안내선">
+        <button type="button" id="previewGuidesToggle" class="view-toggle" aria-pressed="true" title="용지 테두리와 여백을 미리보기에만 표시합니다. 저장하는 PDF에는 들어가지 않습니다.">여백선</button>
+        <button type="button" id="actualTrimGuidesToggle" class="view-toggle" aria-pressed="true" title="정한 크기의 재단 자리를 미리보기에만 표시합니다. 저장하는 PDF에는 들어가지 않습니다.">크기선</button>
+      </div>
+    </div>
+    <span class="ps-space"></span>
+    <button type="button" id="pageSidebarToggle" class="page-sidebar-toggle" aria-controls="pageSidebar" aria-expanded="false" title="페이지 목록 펼치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14M17.5 9h.01M17.5 12h.01M17.5 15h.01"/></svg><span>페이지 목록</span></button>
+    <div class="output-actions">
+      <button type="button" class="ps-btn ps-navy" id="downloadBtn" title="검사 없이 지금 배치를 PDF로 저장합니다" disabled>PDF 저장</button>
+    </div>
+  </header>
+
+  <main class="ps-main">
+    <div id="statusBar" class="status-bar" style="display:none" role="status" aria-live="polite"></div>
+    <div class="preview-shell">
       <div class="preview-scroll" id="previewScroll">
-        <div class="empty-state">
-          <div class="icon">📝</div>
-          <p>PDF 파일을 업로드하면<br>설정에 따라 <b>자동으로 미리보기</b>가 생성됩니다.</p>
-        </div>
+        <div class="empty-state"><strong>PDF를 올리면 배치 결과가 여기에 나옵니다</strong><p>왼쪽 ‘파일’에서 PDF나 이미지를 올리세요.</p></div>
       </div>
     </div>
   </main>
-  <aside id="pageSidebar" class="page-sidebar" aria-label="오른쪽 페이지 목록" aria-hidden="true" inert>
-    <div id="pageSidebarResize" class="page-sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="페이지 목록 너비 조절" aria-valuemin="280" aria-valuemax="480" aria-valuenow="360" title="드래그 또는 방향키로 너비 조절"></div>
+
+  <aside id="pageSidebar" class="page-sidebar ps-dock" aria-label="페이지 목록" aria-hidden="true" inert>
+    <div id="pageSidebarResize" class="page-sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="페이지 목록 너비 조절" aria-valuemin="280" aria-valuemax="480" aria-valuenow="340" title="드래그 또는 방향키로 너비 조절"></div>
     <div class="page-sidebar-toolbar">
-      <div class="page-sidebar-heading">페이지 목록</div>
-      <button id="pageSidebarClose" class="page-sidebar-close" type="button" aria-label="페이지 목록 닫기" title="페이지 목록 닫기">×</button>
+      <h2 class="page-sidebar-heading">페이지 목록</h2>
+      <button id="pageSidebarClose" class="page-sidebar-close ps-icon" type="button" aria-label="페이지 목록 닫기" title="페이지 목록 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <p id="pageSidebarEmpty" class="page-sidebar-empty">왼쪽에서 PDF를 업로드하면 여기에 페이지 목록이 표시됩니다.</p>
+    <p id="pageSidebarEmpty" class="page-sidebar-empty">PDF를 올리면 페이지가 여기에 모입니다.</p>
     <section id="pageSelectedMarginPanel" class="page-selected-margin-panel" hidden aria-label="선택 페이지 개별 내용 여백">
       <details id="pageSelectedMarginDetails" class="page-selected-margin-details">
         <summary class="page-selected-margin-heading">
-          <strong>개별 여백 <small>(mm)</small></strong>
+          <strong>선택한 페이지 여백</strong>
           <span id="pageSelectedMarginCount" aria-live="polite">0페이지</span>
         </summary>
         <div class="page-selected-margin-content">
-      <p class="page-selected-margin-help">페이지를 선택하면 그 페이지만 여백을 조절합니다. 전체 여백에 더하지 않습니다.</p>
-      <div class="page-selected-margin-fields">
-        <label>왼쪽<input id="pageSelectedMarginLeft" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 왼쪽 내용 여백 mm"></label>
-        <label>오른쪽<input id="pageSelectedMarginRight" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 오른쪽 내용 여백 mm"></label>
-        <label>위쪽<input id="pageSelectedMarginTop" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 위쪽 내용 여백 mm"></label>
-        <label>아래쪽<input id="pageSelectedMarginBottom" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 아래쪽 내용 여백 mm"></label>
-      </div>
-      <div class="page-selected-margin-actions">
-        <button type="button" id="pageSelectedMarginApply" disabled>선택 페이지에 적용</button>
-        <button type="button" id="pageSelectedMarginReset" disabled>개별 여백 초기화</button>
-      </div>
-      <div id="pageSelectedMarginStatus" role="status" aria-live="polite">오른쪽 페이지 목록에서 페이지를 선택하세요.</div>
+          <p class="hint">고른 페이지만 여백을 따로 정합니다. 전체 여백에 더하지 않습니다.</p>
+          <div class="page-selected-margin-fields">
+            <label>왼쪽<input id="pageSelectedMarginLeft" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 왼쪽 내용 여백 mm"></label>
+            <label>오른쪽<input id="pageSelectedMarginRight" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 오른쪽 내용 여백 mm"></label>
+            <label>위쪽<input id="pageSelectedMarginTop" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 위쪽 내용 여백 mm"></label>
+            <label>아래쪽<input id="pageSelectedMarginBottom" type="number" min="0" max="80" step="0.5" aria-label="선택 페이지 아래쪽 내용 여백 mm"></label>
+          </div>
+          <div class="page-selected-margin-actions">
+            <button type="button" id="pageSelectedMarginApply" disabled>선택 페이지에 적용</button>
+            <button type="button" id="pageSelectedMarginReset" disabled>전체 여백으로 되돌리기</button>
+          </div>
+          <div id="pageSelectedMarginStatus" class="hint" role="status" aria-live="polite">아래 목록에서 페이지를 고르세요.</div>
         </div>
       </details>
     </section>
-    <!-- 페이지 목록 -->
     <div class="sec" id="thumbSection" style="display:none">
       <div class="sec-head" data-sec="pages">
         <span class="sec-title">파일별 페이지</span>
         <span class="slide-count" id="slideCount"></span>
-        <span class="sec-arrow">▾</span>
+        <span class="sec-arrow" aria-hidden="true"></span>
       </div>
       <div class="sec-body" id="sb-pages">
         <div class="thumb-area" id="thumbArea"></div>
-        <div class="thumb-hint">페이지 클릭 또는 체크 = 개별 선택·해제 · Shift+클릭 = 연속 선택 · 드래그 = 순서 변경</div>
+        <div class="thumb-hint">페이지 클릭 = 선택 · Shift+클릭 = 이어서 선택 · 드래그 = 순서 바꾸기</div>
       </div>
     </div>
-
   </aside>
+
+  <div class="ps-statusbar">
+    <span id="previewInfo">PDF를 올리면 배치 결과를 바로 보여 줍니다.</span>
+    <span id="previewPages"></span>
+  </div>
 </div>
 <div id="pageSidebarBackdrop" class="page-sidebar-backdrop" hidden></div>
 
 <!-- Divider Page Modal -->
 <!-- 편집 저장 / 불러오기 모달 -->
-<div id="sessionSaveModal" class="fh-modal" style="display:none;">
-  <div class="fh-box" style="max-width:400px;">
+<div id="sessionSaveModal" class="fh-modal" style="display:none">
+  <div class="fh-box" role="dialog" aria-modal="true" aria-labelledby="sessionSaveTitle">
     <div class="fh-head">
       <div>
-        <h2>편집 상태 저장</h2>
-        <div class="fh-head-sub">원본 파일과 모든 설정을 저장합니다</div>
+        <h2 id="sessionSaveTitle">편집 저장</h2>
+        <div class="fh-head-sub">원본 파일과 모든 설정을 함께 저장합니다.</div>
       </div>
-      <button class="modal-close" id="sessionSaveClose">✕</button>
+      <button type="button" class="modal-close" id="sessionSaveClose" aria-label="닫기">✕</button>
     </div>
-    <div class="fh-body" style="padding:18px 20px;">
-      <label style="font-size:12px;font-weight:700;color:#374151;display:block;margin-bottom:6px;">저장 이름</label>
-      <input id="sessionNameInput" type="text" placeholder="예: 카탈로그 편집 중" maxlength="40"
-        style="width:100%;border:1.5px solid #d1d5db;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;outline:none;box-sizing:border-box;">
-      <div id="sessionOverwriteDescription" hidden style="display:none;font-size:12px;color:#1d4ed8;background:#eff6ff;padding:9px;border-radius:7px;margin-top:9px;"></div>
-      <div id="sessionSaveStatus" role="status" aria-live="polite" style="font-size:12px;color:#6b7280;margin-top:8px;min-height:16px;"></div>
-      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
-        <button id="sessionOverwriteConfirm" type="button" class="btn btn-primary" hidden style="display:none;flex:1 1 150px;">기존 저장본 덮어쓰기</button>
-        <button id="sessionSaveConfirm" type="button" class="btn btn-primary" style="flex:1 1 130px;">새 편집 저장</button>
-        <button id="sessionSaveCancel" type="button" class="btn" style="flex:0 1 70px;">취소</button>
+    <div class="fh-body">
+      <label for="sessionNameInput">저장 이름</label>
+      <input id="sessionNameInput" type="text" placeholder="예: 카탈로그 편집 중" maxlength="40">
+      <div id="sessionOverwriteDescription" hidden></div>
+      <div id="sessionSaveStatus" role="status" aria-live="polite"></div>
+      <div class="fh-actions">
+        <button id="sessionSaveCancel" type="button" class="btn">취소</button>
+        <button id="sessionOverwriteConfirm" type="button" class="btn" hidden>기존 저장본 덮어쓰기</button>
+        <button id="sessionSaveConfirm" type="button" class="btn btn-primary">새로 저장</button>
       </div>
     </div>
   </div>
 </div>
 
-<div id="sessionListModal" class="fh-modal" style="display:none;">
-  <div class="fh-box">
+<div id="sessionListModal" class="fh-modal" style="display:none">
+  <div class="fh-box" role="dialog" aria-modal="true" aria-labelledby="sessionListTitle">
     <div class="fh-head">
       <div>
-        <h2>저장된 편집 불러오기</h2>
-        <div class="fh-head-sub">저장된 편집 상태 목록 · 최대 10개 보관, 자동 삭제하지 않음</div>
+        <h2 id="sessionListTitle">저장한 편집 불러오기</h2>
+        <div class="fh-head-sub">최대 10개까지 보관하며 자동으로 지우지 않습니다.</div>
       </div>
-      <button class="modal-close" id="sessionListClose">✕</button>
+      <button type="button" class="modal-close" id="sessionListClose" aria-label="닫기">✕</button>
     </div>
     <div class="fh-body" id="sessionListBody">
       <div class="fh-loading">불러오는 중...</div>
@@ -978,7 +473,7 @@
   <div class="modal-box">
     <div class="modal-head">
       간지 페이지 편집
-      <button class="modal-close" id="dividerModalClose">✕</button>
+      <button class="modal-close" id="dividerModalClose" aria-label="닫기">✕</button>
     </div>
     <div class="divider-prev-wrap">
       <canvas id="dividerPrevCanvas"></canvas>
@@ -1038,16 +533,17 @@
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="../js/sw-register.js" defer></script>
-<script src="../js/pdf-editor/page-sidebar.js?v=20261116-1" defer></script>
+<script src="/js/studio-rail.js?v=20261223-1" defer></script>
+<script src="../js/pdf-editor/page-sidebar.js?v=20261223-1" defer></script>
 <script src="../js/pdf-editor/page-selected-margins.js?v=20261112-2" defer></script>
-<script src="../js/pdf-editor/page-list-icons.js?v=20261112-3" defer></script>
+<script src="../js/pdf-editor/page-list-icons.js?v=20261223-1" defer></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="../js/firebase-config.js"></script>
-<script defer src="../js/shared-paper-favorites.js?v=20261124-1"></script>
-<script defer src="../js/pdf-editor/booklet-mode-tabs.js?v=20261202-1"></script>
+<script defer src="../js/shared-paper-favorites.js?v=20261223-1"></script>
+<script defer src="../js/pdf-editor/booklet-mode-tabs.js?v=20261223-1"></script>
 <!-- Firebase Storage is initialized in firebase-config.js. -->
 <script src="../js/api.js?v=20261124-export-2"></script>
 <script>
@@ -1058,13 +554,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 function denyPdfAccess(msg) {
   document.getElementById('authLoading').style.display = 'none';
   document.body.replaceChildren();
-  const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:16px;text-align:center;padding:24px;font-family:sans-serif;';
-  wrap.innerHTML = '<div style="font-size:52px;">🔒</div>'
-    + '<div style="font-size:20px;font-weight:900;color:#0f172a;">접근 권한이 없습니다</div>'
-    + '<div class="msg" style="font-size:14px;color:#64748b;max-width:320px;line-height:1.6;"></div>'
-    + '<a href="../index.html" style="margin-top:8px;padding:10px 24px;background:#12396d;color:#fff;border-radius:10px;text-decoration:none;font-weight:800;font-size:14px;">← 홈으로</a>';
-  wrap.querySelector('.msg').textContent = msg;
+  const wrap = document.createElement('main');
+  wrap.className = 'access-denied';
+  wrap.innerHTML = '<h1>이 프로그램을 쓸 수 없습니다</h1><p></p><a href="/index.html">홈으로</a>';
+  wrap.querySelector('p').textContent = msg;
   document.body.appendChild(wrap);
 }
 
@@ -1074,11 +567,10 @@ async function initializePdfEditorAccess() {
     const user = auth.currentUser;
     if (!access || !user) return;
 
-    document.getElementById('navUserName').textContent =
       user.displayName || String(user.email || '').split('@')[0];
     document.getElementById('authLoading').style.display = 'none';
-    document.getElementById('navSessionBtn').style.display = 'flex';
-    document.getElementById('navSessionLoadBtn').style.display = 'flex';
+    document.getElementById('navSessionBtn').style.display = '';
+    document.getElementById('navSessionLoadBtn').style.display = '';
   } catch (error) {
     console.error('Shared permission check failed', error);
     denyPdfAccess('권한 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
@@ -1179,7 +671,7 @@ async function openSessionList() {
       return (stamp(y.updatedAt)||stamp(y.createdAt))-(stamp(x.updatedAt)||stamp(x.createdAt)) || a.id.localeCompare(b.id);
     });
     if (!documents.length) {
-      body.innerHTML = '<div class="fh-empty">📂 현재 프로그램에 저장된 편집이 없습니다. 다른 방식의 저장본은 해당 프로그램에서 확인하세요.</div>';
+      body.innerHTML = '<div class="fh-empty">이 화면에서 저장한 편집이 없습니다. 다른 방식으로 저장한 작업은 그 프로그램에서 확인하세요.</div>';
       return;
     }
     body.innerHTML = '';
@@ -1190,14 +682,13 @@ async function openSessionList() {
       const item = document.createElement('div');
       item.className = 'fh-item';
       item.innerHTML = `
-        <div class="fh-icon">🗂</div>
         <div class="fh-info">
           <div class="fh-name"></div>
-          <div class="fh-meta">${dateStr} · ${d.pageCount || 0}p · 파일 ${d.fileCount || 0}개</div>
+          <div class="fh-meta">${dateStr} · ${d.pageCount || 0}쪽 · 파일 ${d.fileCount || 0}개</div>
         </div>
         <div class="fh-actions">
-          <button class="fh-btn" data-action="load">📂 불러오기</button>
-          <button class="fh-btn del" data-action="del">🗑</button>
+          <button class="fh-btn" data-action="load">불러오기</button>
+          <button class="fh-btn del" data-action="del">삭제</button>
         </div>`;
       item.querySelector('.fh-name').textContent = d.name || '편집 세션';
       item.querySelector('[data-action="load"]').addEventListener('click', () =>
@@ -1208,7 +699,7 @@ async function openSessionList() {
           await db.collection('users').doc(user.uid).collection('pdf_sessions').doc(doc.id).delete();
           for (const sp of (d.storagePaths || [])) await storage.ref(sp).delete().catch(() => {});
           item.remove();
-          if (!body.querySelector('.fh-item')) body.innerHTML = '<div class="fh-empty">📂 저장된 편집이 없습니다.</div>';
+          if (!body.querySelector('.fh-item')) body.innerHTML = '<div class="fh-empty">저장한 편집이 없습니다.</div>';
         } catch(e) { alert('삭제 오류: ' + e.message); }
       });
       body.appendChild(item);
@@ -1298,15 +789,13 @@ async function loadEditorSession(d, docId) {
     restoreStatus = document.createElement('div');
     restoreStatus.id = 'sessionRestoreStatus';
     restoreStatus.setAttribute('role', 'status');
-    restoreStatus.style.cssText = 'padding:10px;margin-bottom:10px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:12px;white-space:pre-wrap;';
     sessionBody.prepend(restoreStatus);
   }
   const reportRestore = message => {
     restoreStatus.textContent = message;
     showStatus(message);
   };
-  restoreStatus.style.color = '#1d4ed8';
-  restoreStatus.style.background = '#eff6ff';
+  delete restoreStatus.dataset.error;
   reportRestore('세션 불러오는 중...');
   const restoreButtons = [...sessionBody.querySelectorAll('[data-action="load"]')];
   restoreButtons.forEach(button => { button.disabled = true; });
@@ -1531,8 +1020,6 @@ async function loadEditorSession(d, docId) {
     window.PdfLayoutBookletTabs?.restoreSession?.(state.normalNupBeforeBooklet ?? state.nup);
 
     // Switch upload mode to 연속 after session load
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active', 'break-active'));
-    document.querySelector('.mode-btn[data-mode="cont"]')?.classList.add('active');
     _uploadMode = 'cont';
 
     renderThumbs();
@@ -1560,8 +1047,7 @@ async function loadEditorSession(d, docId) {
     previewCanvases = prevPreviewCanvases;
     fileNupMap = prevFileNupMap;
     _nextId = prevNextId;
-    restoreStatus.style.background = '#fef2f2';
-    restoreStatus.style.color = '#b91c1c';
+    restoreStatus.dataset.error = 'true';
     restoreStatus.textContent = '편집 불러오기 실패: ' + e.message + '\\n기존 작업은 유지되었습니다.';
     if (parsedPages.length) { renderThumbs(); $('previewBtn').disabled = false; $('downloadBtn').disabled = false; }
     showStatus('불러오기 실패: ' + e.message, 'error');
@@ -2006,18 +1492,6 @@ document.querySelectorAll('.sec-head[data-sec]').forEach(head => {
   });
 });
 
-// ── Upload mode ───────────────────────────────────────────────────────
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach(b => {
-      b.classList.remove('active','break-active');
-    });
-    _uploadMode = btn.dataset.mode;
-    if (_uploadMode === 'break') btn.classList.add('break-active');
-    else btn.classList.add('active');
-  });
-});
-
 // ── Upload zone ───────────────────────────────────────────────────────
 $('uploadZone').addEventListener('click', () => $('fileInput').click());
 $('uploadZone').addEventListener('keydown', e => {
@@ -2072,7 +1546,7 @@ async function handleFile(file) {
     fileNupMap = {};
     $('previewBtn').disabled = true;
     $('downloadBtn').disabled = true;
-    $('previewScroll').innerHTML = '<div class="empty-state"><div class="icon">⏳</div><p>페이지 렌더링 중...</p></div>';
+    $('previewScroll').innerHTML = '<div class="empty-state"><strong>페이지를 읽는 중입니다</strong></div>';
   }
 
   const fileIdx = uploadedFiles.length;
@@ -2125,8 +1599,6 @@ async function handleFile(file) {
     setTimeout(hideStatus, 2500);
     // Switch mode to 연속 after first upload
     if (isNew) {
-      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active','break-active'));
-      document.querySelector('.mode-btn[data-mode="cont"]').classList.add('active');
       _uploadMode = 'cont';
     }
     // Build the preview directly in this call stack — no timer dependency
@@ -2488,13 +1960,11 @@ function makeFileSep(fileIdx, label) {
   // N-up selector for this file
   const selWrap = document.createElement('div');
   selWrap.className = 'pdf-file-nup-control';
-  selWrap.style.cssText = 'display:flex;align-items:center;gap:3px;flex-shrink:0;margin-left:4px;';
   const selLbl = document.createElement('span');
-  selLbl.style.cssText = 'font-size:8px;font-weight:800;color:#64748b;white-space:nowrap;';
-  selLbl.textContent = '배치:';
+  selLbl.textContent = '한 면에';
   const sel = document.createElement('select');
-  sel.style.cssText = 'border:1px solid #c4b5fd;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:800;font-family:inherit;color:#5b21b6;background:#f5f3ff;cursor:pointer;';
-  [['', '기본'], ['1','1장'], ['2','2장'], ['4','4장'], ['6','6장'], ['8','8장'], ['9','9장']].forEach(([val, txt]) => {
+  sel.setAttribute('aria-label', '이 파일을 용지 한 면에 넣을 페이지 수');
+  [['', '전체 설정'], ['1','1쪽'], ['2','2쪽'], ['4','4쪽'], ['6','6쪽'], ['8','8쪽'], ['9','9쪽']].forEach(([val, txt]) => {
     const opt = document.createElement('option');
     opt.value = val; opt.textContent = txt;
     const cur = fileNupMap[fileIdx];
@@ -2633,7 +2103,7 @@ function renderThumbs() {
 
   const total = parsedPages.length;
   const active = parsedPages.filter(p => !p.excluded).length;
-  $('slideCount').textContent = `${active}/${total}p`;
+  $('slideCount').textContent = active === total ? `${total}쪽` : `${total}쪽 중 ${active}쪽`;
   $('thumbSection').style.display = total ? 'block' : 'none';
 }
 
@@ -3240,12 +2710,7 @@ function showPreviewError(stage, err) {
   const scroll = $('previewScroll');
   if (scroll) {
     scroll.innerHTML =
-      '<div style="margin:auto;max-width:420px;padding:20px;text-align:center;color:#991b1b;">' +
-      '<div style="font-size:32px;">⚠️</div>' +
-      '<div style="font-weight:900;font-size:14px;margin:8px 0;">미리보기 생성 실패</div>' +
-      '<div style="font-size:12px;color:#374151;">단계: <b>' + stage + '</b></div>' +
-      '<div style="font-size:12px;color:#374151;margin-top:6px;word-break:break-word;">' + (msg || '(메시지 없음)') + '</div>' +
-      '</div>';
+      '<div class="empty-state is-error"><strong>미리보기를 만들지 못했습니다</strong><p>' + stage + '<br>' + (msg || '') + '</p></div>';
   }
   showStatus('미리보기 오류(' + stage + '): ' + (msg || ''), 'error');
 }
@@ -3281,7 +2746,7 @@ async function triggerPreview() {
     stage = 'filter';
     const active = parsedPages.filter(p => !p.excluded);
     if (!active.length) {
-      $('previewScroll').innerHTML = '<div class="empty-state"><div class="icon">🚫</div><p>활성 페이지가 없습니다.<br>제외된 페이지를 다시 포함해 주세요.</p></div>';
+      $('previewScroll').innerHTML = '<div class="empty-state"><strong>보여 줄 페이지가 없습니다</strong><p>페이지 목록에서 숨긴 페이지를 다시 표시하세요.</p></div>';
       showStatus('활성 페이지가 없습니다.', 'error');
       $('previewBtn').disabled = false;
       return;
@@ -3310,8 +2775,8 @@ async function triggerPreview() {
       ? groups.map(g => `${g.n}장×${g.pages.length}`).join(', ')
       : `${nup}장/페이지`;
     const { pw, ph } = getSettings();
-    $('previewInfo').textContent = `활성 ${active.length}페이지 · ${summary} · ${pw}×${ph}mm ${landscape ? '가로' : '세로'}`;
-    $('previewPages').textContent = `총 ${previewCanvases.length}페이지`;
+    $('previewInfo').textContent = `원본 ${active.length}쪽 · ${summary} · ${pw}×${ph}mm ${landscape ? '가로' : '세로'}`;
+    $('previewPages').textContent = `출력 ${previewCanvases.length}면`;
     showStatus(`미리보기 완료 (${previewCanvases.length}페이지)`, 'success');
     updateBookletPadInfo();
     $('downloadBtn').disabled = false;
@@ -3327,7 +2792,6 @@ updateActualSizeUi();
 $('actualTrimGuidesToggle').addEventListener('click',()=>{
   const hidden=document.documentElement.classList.toggle('pdf-actual-trim-hidden');
   $('actualTrimGuidesToggle').setAttribute('aria-pressed',String(!hidden));
-  $('actualTrimGuidesToggle').textContent=hidden?'실제 재단선 OFF':'실제 재단선 ON';
 });
 
 $('previewBtn').addEventListener('click', () => triggerPreview());
@@ -3783,26 +3247,20 @@ function renderHfSections() {
   list.innerHTML = hfSections.map(s => `
     <div class="hf-section-card" data-sid="${s._id}">
       <div class="hf-section-head">
-        <span class="hf-section-label">구간</span>
-        <input class="hf-range-input" placeholder="페이지 범위 (예: 1-5,7,9-12)" value="${escapeHfInput(s.ranges)}">
-        <button type="button" class="hf-section-del" title="구간 삭제">×</button>
-      </div>
-      <div class="grid3" style="margin-bottom:2px;">
-        <div class="hf-col-label">좌</div>
-        <div class="hf-col-label">가운데</div>
-        <div class="hf-col-label">우</div>
+        <input class="hf-range-input" aria-label="적용할 쪽 범위" placeholder="쪽 범위 (예: 1-5,7,9-12)" value="${escapeHfInput(s.ranges)}">
+        <button type="button" class="hf-section-del" title="이 범위 삭제" aria-label="이 범위 삭제">×</button>
       </div>
       <div class="hf-row-label">머리말</div>
-      <div class="hf-grid" style="margin-bottom:5px;">
-        <input class="hf-input" data-fld="header_left"   placeholder="좌"      value="${escapeHfInput(s.header_left)}">
+      <div class="hf-grid">
+        <input class="hf-input" data-fld="header_left"   placeholder="왼쪽"    value="${escapeHfInput(s.header_left)}">
         <input class="hf-input" data-fld="header_center" placeholder="가운데"  value="${escapeHfInput(s.header_center)}">
-        <input class="hf-input" data-fld="header_right"  placeholder="우"      value="${escapeHfInput(s.header_right)}">
+        <input class="hf-input" data-fld="header_right"  placeholder="오른쪽"  value="${escapeHfInput(s.header_right)}">
       </div>
       <div class="hf-row-label">꼬리말</div>
       <div class="hf-grid">
-        <input class="hf-input" data-fld="footer_left"   placeholder="좌"      value="${escapeHfInput(s.footer_left)}">
+        <input class="hf-input" data-fld="footer_left"   placeholder="왼쪽"    value="${escapeHfInput(s.footer_left)}">
         <input class="hf-input" data-fld="footer_center" placeholder="가운데"  value="${escapeHfInput(s.footer_center)}">
-        <input class="hf-input" data-fld="footer_right"  placeholder="우"      value="${escapeHfInput(s.footer_right)}">
+        <input class="hf-input" data-fld="footer_right"  placeholder="오른쪽"  value="${escapeHfInput(s.footer_right)}">
       </div>
     </div>
   `).join('');
@@ -3865,7 +3323,7 @@ $('resetBtn').addEventListener('click', () => {
   parsedPages = []; uploadedFiles = []; fileNupMap = {}; previewCanvases = []; _nextId = 1;
   $('fileInput').value = '';
   $('previewBtn').disabled = true; $('downloadBtn').disabled = true;
-  $('previewInfo').textContent = 'PDF 파일을 업로드하면 미리보기가 표시됩니다.';
+  $('previewInfo').textContent = 'PDF를 올리면 배치 결과를 바로 보여 줍니다.';
   $('previewPages').textContent = '';
   $('thumbArea').innerHTML = '';
   $('thumbSection').style.display = 'none';
@@ -3882,10 +3340,8 @@ $('resetBtn').addEventListener('click', () => {
   $('bookletCheck').checked=pdfDedicatedBooklet();
   $('bookletSpineOptions').style.display = pdfDedicatedBooklet()?'':'none';
   updateActualSizeUi();
-  $('previewScroll').innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>PDF 파일을 업로드하면<br>설정에 따라 <b>자동으로 미리보기</b>가 생성됩니다.</p></div>';
+  $('previewScroll').innerHTML = '<div class="empty-state"><strong>PDF를 올리면 배치 결과가 여기에 나옵니다</strong><p>왼쪽 ‘파일’에서 PDF나 이미지를 올리세요.</p></div>';
   // Reset to new mode
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active','break-active'));
-  document.querySelector('.mode-btn[data-mode="new"]').classList.add('active');
   _uploadMode = 'new';
   hideStatus();
 });

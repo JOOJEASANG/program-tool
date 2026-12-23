@@ -6,20 +6,6 @@
   const $ = id => document.getElementById(id);
   let frame = 0;
 
-  function injectStyles() {
-    if ($('smartDuplexPreviewStylesV2')) return;
-    const style = document.createElement('style');
-    style.id = 'smartDuplexPreviewStylesV2';
-    style.textContent = `
-      #layoutCanvasBack,#duplexBackOverlay,#duplexFrontLabel,#duplexBackLabel{display:none!important}
-      .canvas-shell.duplex-preview-active{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;padding-top:12px!important}
-      .canvas-shell.duplex-preview-active #layoutCanvas{display:block;max-width:none;max-height:none}
-      .preview-controls.duplex-preview-mode .side-btn,.preview-controls.duplex-preview-mode .divider{display:inline-flex!important}
-      .preview-controls.duplex-preview-mode::after{content:none!important;display:none!important}
-    `;
-    document.head.appendChild(style);
-  }
-
   function applyA4Default() {
     if (document.documentElement.dataset.smartLayoutA4DefaultApplied === '1') return;
     const preset = $('paperPreset');
@@ -46,7 +32,6 @@
   }
 
   function sync() {
-    injectStyles();
     cleanupLegacyDualPreview();
     syncCopy();
     const api = window.SmartPrintLayout;
@@ -68,7 +53,6 @@
   }
 
   function bind() {
-    injectStyles();
     applyA4Default();
     cleanupLegacyDualPreview();
     syncCopy();

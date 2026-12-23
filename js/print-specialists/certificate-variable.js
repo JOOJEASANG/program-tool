@@ -390,7 +390,7 @@
     });
     function launch(){
       if(document.getElementById('cvLaunch'))return true;
-      const host=document.querySelector('.sidebar .first-panel');
+      const host=document.getElementById('variableDataPanel');
       if(!host)return false;
       const button=document.createElement('button');button.type='button';button.id='cvLaunch';
       button.className='ps-launch';button.textContent='가변데이터 자동인쇄 · 일반/다단';

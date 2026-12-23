@@ -48,7 +48,6 @@
       html[data-pdf-editor-profile="advanced"] #nupQuickGuide,
       html[data-pdf-editor-profile="advanced"] #fileLayoutControl,
       html[data-pdf-editor-profile="advanced"] #pdfSpreadSplitPanel,
-      html[data-pdf-editor-profile="advanced"] #pdfPrintWorkflowFocusPanel,
       html[data-pdf-editor-profile="advanced"] #pdfPrintUtilityRedirectCard,
       html[data-pdf-editor-profile="advanced"] #sb-nup > .field:nth-of-type(2){
         display:none!important;
@@ -90,7 +89,6 @@
     hideElement(document.getElementById('bookletRow'));
     hideElement(document.getElementById('nupQuickGuide'));
     hideElement(document.getElementById('pdfSpreadSplitPanel'));
-    hideElement(document.getElementById('pdfPrintWorkflowFocusPanel'));
     hideElement(document.getElementById('pdfPrintUtilityRedirectCard'));
     document.querySelectorAll('.nup-popup').forEach(node=>node.remove());
 

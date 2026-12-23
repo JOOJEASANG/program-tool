@@ -23,38 +23,9 @@
     try{return Array.isArray(uploadedFiles)?uploadedFiles:[];}catch(_){return [];}
   }
 
-  function installStyles(){
-    if(byId('pdfLayoutUiRefinementsStylesV1'))return;
-    const style=document.createElement('style');
-    style.id='pdfLayoutUiRefinementsStylesV1';
-    style.textContent=`
-      #pdfPageListQuickAddV1{display:none!important}
-      /* The PDF layout toolbar stays uniform even in lightweight hosts where
-         the legacy loader's extra control styles have not been mounted. */
-      body[data-program-kind="pdf-editor"] .preview-info .preview-zoom :is(select,button,.zoom-label){box-sizing:border-box!important;height:32px!important;min-height:32px!important;max-height:32px!important;line-height:normal!important}
-      body[data-program-kind="pdf-editor"] .preview-info .preview-zoom .zoom-label{display:inline-flex!important;align-items:center!important;justify-content:center!important}
-      body[data-program-kind="pdf-editor"] .preview-info #previewPages:not(:empty){box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;height:32px!important;min-height:32px!important;max-height:32px!important}
-      #pdfLazyPreviewNav{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;flex:0 0 auto!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important;min-width:0!important}
-      #pdfLazyPreviewNav[data-active="true"]{display:flex!important}
-      #pdfLazyPreviewNav .lazy-preview-range,#pdfLazyPreviewRange{display:none!important}
-      #pdfLazyPreviewNav button{box-sizing:border-box!important;height:32px!important;min-height:32px!important;max-height:32px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0 10px!important;border:1px solid #d6dee8!important;border-radius:8px!important;background:#fff!important;font-size:11px!important;white-space:nowrap!important}
-      #pdfLazyPreviewNav input{box-sizing:border-box!important;height:32px!important;min-height:32px!important;max-height:32px!important;width:54px!important;padding:0 7px!important;border-radius:8px!important;font-size:11px!important}
-      #pdfLazyPreviewNav .lazy-preview-count{display:inline-flex!important;align-items:center!important;min-height:32px!important;font-size:11px!important;white-space:nowrap!important}
-      #zoomResetBtn{height:32px!important;min-height:32px!important;max-height:32px!important;min-width:72px!important;padding:0 12px!important;border-radius:8px!important;font-size:11px!important;white-space:nowrap!important}
-      .thumb-file-sep[data-file-nav-header="true"]{position:relative}
-      .pdf-file-order-handle{flex:0 0 22px;width:22px;height:25px;display:grid;place-items:center;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#64748b;font:900 13px/1 Arial,sans-serif;cursor:grab;user-select:none}
-      .pdf-file-order-handle:active{cursor:grabbing}
-      .thumb-file-sep[data-file-order-drag-over="before"]{box-shadow:inset 0 3px 0 #2563eb}
-      .thumb-file-sep[data-file-order-drag-over="after"]{box-shadow:inset 0 -3px 0 #2563eb}
-      @media(max-width:760px){#pdfLazyPreviewNav input{width:46px!important}#pdfLazyPreviewNav .lazy-preview-count{display:none!important}#zoomResetBtn{min-width:58px!important}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function removePageListQuickAdd(){
     const bar=byId('pdfPageListQuickAddV1');
     if(bar)bar.remove();
-    byId('pdfPageListQuickAddStylesV1')?.remove();
     document.documentElement.dataset.pdfPageListQuickAdd='removed';
   }
 
@@ -69,31 +40,15 @@
   }
 
   function compactLazyNavigation(){
-    const info=document.querySelector('.preview-info');
-    const zoom=document.querySelector('.preview-info .preview-zoom');
+    // 면 이동 단추는 아래 상태 줄에 둔다. 위 막대는 보기와 저장만 맡는다.
+    const bar=document.querySelector('.ps-statusbar');
     const nav=byId('pdfLazyPreviewNav');
-    const message=byId('previewInfo');
-    if(!info)return false;
+    if(!bar)return false;
 
     byId('pdfLazyPreviewRange')?.remove();
     if(nav){
-      if(nav.parentElement!==info||nav.nextElementSibling!==zoom){
-        info.insertBefore(nav,zoom||null);
-      }
-      const active=nav.dataset.active==='true';
-      if(message){
-        if(active){
-          message.hidden=true;
-          message.dataset.hiddenByCompactLazyNav='1';
-        }else if(message.dataset.hiddenByCompactLazyNav==='1'){
-          message.hidden=false;
-          delete message.dataset.hiddenByCompactLazyNav;
-        }
-      }
-      document.documentElement.dataset.pdfLazyNavigationPlacement='preview-toolbar';
-    }else if(message?.dataset.hiddenByCompactLazyNav==='1'){
-      message.hidden=false;
-      delete message.dataset.hiddenByCompactLazyNav;
+      if(nav.parentElement!==bar)bar.prepend(nav);
+      document.documentElement.dataset.pdfLazyNavigationPlacement='status-bar';
     }
     return Boolean(nav);
   }
@@ -203,7 +158,7 @@
     handle.className='pdf-file-order-handle';
     handle.draggable=true;
     handle.tabIndex=0;
-    handle.textContent='⠿';
+    handle.textContent='';
     handle.title='마우스로 드래그하여 파일 순서 변경';
     handle.setAttribute('aria-label',handle.title);
     header.insertBefore(handle,header.firstChild);
@@ -242,7 +197,7 @@
 
   function sync(){
     frame=0;
-    installStyles();
+
     removePageListQuickAdd();
     applyBorderDefault();
     compactLazyNavigation();

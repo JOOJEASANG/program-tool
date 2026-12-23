@@ -45,37 +45,16 @@ function render(reason = 'paper-layout') {
   syncUi();
 }
 
-function installStyles() {
-  if ($('pdfAdvancedPaperSizeStyles')) return;
-  const style = document.createElement('style');
-  style.id = 'pdfAdvancedPaperSizeStyles';
-  style.textContent = `
-    .advanced-paper-size-select{width:100%;height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 7px;font-size:10px;color:#172033;outline:none}
-    .advanced-paper-size-select:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.08)}
-    .advanced-paper-custom{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
-    .advanced-paper-custom[hidden]{display:none!important}
-    .advanced-paper-custom label{font-size:8px;color:#64748b;font-weight:800}
-    .advanced-paper-custom input{width:100%;height:31px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 6px;font-size:10px;color:#172033}
-    .advanced-paper-options{display:flex;flex-direction:column;gap:7px;margin-top:8px}
-    .advanced-paper-check{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:800;color:#475569;cursor:pointer}
-    .advanced-paper-check input{width:auto}
-    .advanced-paper-summary{margin-top:8px;padding:8px 9px;border:1px solid #dbe5ee;border-radius:8px;background:#f8fafc;font-size:9px;line-height:1.55;color:#526174}
-    .advanced-paper-summary strong{color:#12396d}
-    .advanced-paper-center{width:100%;height:31px;margin-top:7px;border:1px solid #d7e0e9;border-radius:8px;background:#fff;color:#334155;font-size:9px;font-weight:900;cursor:pointer}
-    .advanced-paper-center:disabled{opacity:.45;cursor:not-allowed}
-  `;
-  document.head.appendChild(style);
-}
-
 function installSection() {
   if ($('advancedPaperSize')) return;
-  const marginSection = $('marginLeft')?.closest('.tool-section');
-  if (!marginSection) return;
+  const trimSection = $('advancedTrimSection');
+  if (!trimSection) return;
   const section = document.createElement('section');
   section.className = 'tool-section';
   section.id = 'advancedPaperSizeSection';
+  section.dataset.psTool = 'paper';
   section.innerHTML = `
-    <div class="section-title">출력 용지 · 실사이즈 배치</div>
+    <div class="sub-title">출력 용지</div>
     <select id="advancedPaperSize" class="advanced-paper-size-select" aria-label="출력 용지 크기">
       <option value="original">원본 크기로 편집 · 출력</option>
       <option value="a5">A5 (148×210mm)</option>
@@ -91,13 +70,13 @@ function installSection() {
     </div>
     <div class="advanced-paper-options">
       <label class="advanced-paper-check"><input id="advancedPaperLandscape" type="checkbox"> 출력 용지 가로 방향</label>
-      <label class="advanced-paper-check"><input id="advancedPaperCropMarks" type="checkbox"> 재단표시 넣기 (입력한 재단사이즈 기준)</label>
+      <label class="advanced-paper-check"><input id="advancedPaperCropMarks" type="checkbox"> 재단표시 넣기 (입력한 재단 크기 기준)</label>
     </div>
     <button id="advancedPaperCenter" class="advanced-paper-center" type="button">선택 페이지 용지 가운데 배치</button>
     <div id="advancedPaperSummary" class="advanced-paper-summary"></div>
-    <p class="hint">인쇄용지를 선택하면 <strong>100%가 원본 실제 mm 크기</strong>입니다. <strong>재단표시는 오른쪽 ‘재단 사이즈 (선택 설정)’을 펼쳐 가로·세로를 직접 입력한 경우에만</strong> 켤 수 있습니다. 용지 가장자리나 원본 PDF 크기에는 표시하지 않습니다.</p>
+    <p class="hint">인쇄용지를 선택하면 <strong>100%가 원본 실제 mm 크기</strong>입니다. <strong>재단표시는 아래 ‘재단 크기’에 가로·세로를 직접 입력한 경우에만</strong> 켤 수 있습니다.</p>
   `;
-  marginSection.parentElement.insertBefore(section, marginSection);
+  trimSection.before(section);
 
   $('advancedPaperSize').addEventListener('change', () => {
     ensurePaperState();
@@ -185,7 +164,6 @@ function handleStateChange(event) {
   syncUi();
 }
 
-installStyles();
 installSection();
 ensurePaperState();
 advancedState.pages.forEach(ensureSourceSize);

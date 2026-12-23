@@ -137,52 +137,6 @@
     return output;
   }
 
-  function installStyles() {
-    if ($('pdfDividerStudioStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfDividerStudioStyles';
-    style.textContent = `
-      #dividerModal.divider-studio-modal{position:fixed!important;inset:0!important;z-index:10020!important;padding:14px!important;background:rgba(15,23,42,.72)!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important}
-      #dividerModal.divider-studio-modal .modal-box{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:14px!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
-      #dividerModal .divider-studio-body{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,62%);min-height:0;flex:1;overflow:hidden;background:#f1f5f9}
-      #dividerModal .divider-studio-controls{overflow-y:auto;padding:14px 16px 20px;background:#fff;border-right:1px solid #dbe3ec}
-      #dividerModal .divider-studio-preview{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background:#e8edf3}
-      #dividerModal .divider-prev-wrap{width:min(76vh,92%)!important;max-width:760px!important;height:auto!important;aspect-ratio:210/297!important;margin:0 auto!important;background:#fff!important;box-shadow:0 12px 32px rgba(15,23,42,.20)!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important}
-      #dividerModal #dividerPrevCanvas{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
-      #dividerModal .modal-footer{flex:0 0 auto!important;padding:10px 16px!important;background:#fff!important;border-top:1px solid #e2e8f0!important;display:flex!important;justify-content:flex-end!important;gap:8px!important}
-      #dividerModal .divider-settings-card{border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;padding:10px;margin-bottom:10px}
-      #dividerModal .divider-settings-title{font-size:11px;font-weight:900;color:#334155;margin-bottom:8px}
-      #dividerModal textarea#dividerTitle{width:100%;min-height:58px;resize:vertical;border:1px solid #e5e7eb;border-radius:8px;padding:7px 10px;font:600 13px/1.45 inherit;outline:none;background:#fff}
-      #dividerModal textarea#dividerTitle:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
-      #dividerModal .divider-title-hint{font-size:9px;color:#64748b;margin-top:4px;line-height:1.4}
-      #dividerModal .divider-extra-list,#dividerModal .divider-shape-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-      #dividerModal .divider-extra-card,#dividerModal .divider-shape-card{border:1px solid #d8b4fe;border-radius:10px;background:#faf5ff;padding:9px}
-      #dividerModal .divider-shape-card{border-color:#bfdbfe;background:#eff6ff}
-      #dividerModal .divider-extra-head{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
-      #dividerModal .divider-extra-name{font-size:11px;font-weight:900;color:#6b21a8;flex:1;min-width:90px}
-      #dividerModal .divider-shape-card .divider-extra-name{color:#1d4ed8}
-      #dividerModal .divider-extra-actions{display:flex;gap:4px;flex-wrap:wrap}
-      #dividerModal .divider-extra-actions button{border:1px solid #d8b4fe;background:#fff;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:900;cursor:pointer}
-      #dividerModal .divider-shape-card .divider-extra-actions button{border-color:#bfdbfe}
-      #dividerModal .divider-extra-actions button.danger{color:#b91c1c;border-color:#fecaca}
-      #dividerModal .divider-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-      #dividerModal .divider-extra-grid .wide{grid-column:1/-1}
-      #dividerModal .divider-extra-grid label{font-size:9px;margin-bottom:3px;display:block}
-      #dividerModal .divider-extra-grid input,#dividerModal .divider-extra-grid select,#dividerModal .divider-extra-grid textarea{width:100%;padding:5px 7px;border:1px solid #d1d5db;border-radius:6px;font-size:11px;background:#fff;box-sizing:border-box}
-      #dividerModal .divider-extra-grid input:disabled,#dividerModal .divider-extra-grid select:disabled{background:#e5e7eb;color:#6b7280}
-      #dividerModal .divider-add-text-btn,#dividerModal .divider-add-shape-btn{width:100%;border:1.5px dashed #a78bfa;background:#f5f3ff;color:#6d28d9;border-radius:9px;padding:8px;font-size:11px;font-weight:900;cursor:pointer}
-      #dividerModal .divider-add-shape-btn{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
-      #dividerModal .divider-add-text-btn:hover{background:#ede9fe} #dividerModal .divider-add-shape-btn:hover{background:#dbeafe}
-      #dividerModal .divider-layer-button-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-      #dividerModal .divider-bg-style-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-      #dividerModal .divider-bg-style-btn{border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:6px 4px;font-size:9px;font-weight:800;color:#475569;cursor:pointer}
-      #dividerModal .divider-bg-style-btn.active{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}
-      #dividerModal #dividerBg,#dividerModal #dividerNoBg{display:inline-block!important}
-      @media(max-width:850px){#dividerModal.divider-studio-modal{padding:6px!important}#dividerModal .divider-studio-body{grid-template-columns:1fr;grid-template-rows:minmax(280px,52%) minmax(240px,48%)}#dividerModal .divider-studio-controls{border-right:0;border-bottom:1px solid #dbe3ec}#dividerModal .divider-prev-wrap{width:min(40vh,88%)!important}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function buildExtraCard(item, index) {
     const card = document.createElement('div');
     card.className = 'divider-extra-card';
@@ -454,7 +408,7 @@
   }
 
   function boot(attempt=0) {
-    installStyles(); ensureMultilineTitleInput(); addExtendedBaseStyles(); const ready=restructureModal(); patchFunctions(); bindDefaults(); if(!ready&&attempt<16)setTimeout(()=>boot(attempt+1),120+attempt*40);
+     ensureMultilineTitleInput(); addExtendedBaseStyles(); const ready=restructureModal(); patchFunctions(); bindDefaults(); if(!ready&&attempt<16)setTimeout(()=>boot(attempt+1),120+attempt*40);
   }
 
   window.PdfDividerStudio={boot:()=>boot(0),getExtras:()=>collectExtras(),getShapes:()=>collectShapes(),stage:'divider-studio-v3-layers-background-multiline'};

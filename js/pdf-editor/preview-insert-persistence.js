@@ -12,26 +12,6 @@
   let repairing=false;
   let actionBridgeBound=false;
 
-  function installStyles(){
-    if(document.getElementById('pdfPreviewInsertPersistenceStylesV1'))return;
-    const style=document.createElement('style');
-    style.id='pdfPreviewInsertPersistenceStylesV1';
-    style.textContent=`
-      #previewScroll .prev-ins-zone.pdf-preview-boundary-insert{opacity:.62!important;visibility:visible!important;pointer-events:auto!important}
-      #previewScroll .prev-ins-zone.pdf-preview-boundary-insert:hover{opacity:1!important}
-      #previewScroll .prev-ins-zone-v.pdf-preview-inline-insert{opacity:.52!important;visibility:visible!important;pointer-events:auto!important}
-      #previewScroll .prev-ins-zone-v.pdf-preview-inline-insert:hover{opacity:1!important}
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone.pdf-preview-boundary-insert,
-      #previewScroll[data-lazy-preview="true"] .prev-ins-zone-v.pdf-preview-inline-insert{display:flex!important}
-      #previewScroll .prev-ins-btn,#previewScroll .prev-ins-btn-v{pointer-events:auto!important;cursor:pointer!important}
-      #previewScroll .pdf-fast-insert-actions.pdf-preview-fast-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;padding:10px 12px;max-width:470px;border:1px solid #dbe4ee;border-radius:10px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.05)}
-      #previewScroll .pdf-fast-insert-actions.pdf-preview-fast-fallback .prev-ins-btn{position:static!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;min-height:32px;padding:6px 11px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-family:inherit;font-size:10px;font-weight:900;cursor:pointer}
-      #previewScroll .pdf-fast-insert-actions.pdf-preview-fast-fallback .prev-ins-btn.divider{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
-      #previewScroll .pdf-preview-fast-note{flex:1 0 100%;margin-top:1px;color:#64748b;font-size:9px;font-weight:700;line-height:1.45;text-align:center}
-    `;
-    document.head.appendChild(style);
-  }
-
   function prepareZoneButtons(zone){
     if(!zone)return zone;
     zone.querySelectorAll('.prev-ins-btn,.prev-ins-btn-v').forEach(button=>{
@@ -344,7 +324,7 @@
     if(repairing)return;
     repairing=true;
     try{
-      installStyles();
+
       bindActionBridge();
       document.querySelectorAll('#previewScroll .prev-ins-zone,#previewScroll .prev-ins-zone-v').forEach(prepareZoneButtons);
       if(!ensureFastFallback()&&!ensureLazyBoundaries())ensureNormalBoundaries();
@@ -363,7 +343,7 @@
       if(attempt<20)setTimeout(()=>install(attempt+1),100+attempt*30);
       return false;
     }
-    installStyles();
+
     if(!observer){
       observer=new MutationObserver(queue);
       observer.observe(scroll,{childList:true,subtree:true});
