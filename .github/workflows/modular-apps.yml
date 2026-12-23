@@ -29,8 +29,6 @@ jobs:
 
       - name: Validate modular JavaScript syntax
         run: |
-          node --check js/studio-app-shell.js
-          node --check js/modular-app-access.js
           node --check js/program-studio-ui-v2.js
           node --check js/print-checker/print-checker.js
           node --check js/pdf-editor/standalone-app-profile.js

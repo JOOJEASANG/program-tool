@@ -1,30 +1,45 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><title>Advanced PDF upload facing smoke</title></head>
+<head><meta charset="utf-8"><title>PDF편집 올리기와 마주보기 여백 확인</title></head>
 <body>
-  <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
-  <button id="uploadBtn" class="upload-zone" type="button"><span>PDF 파일 클릭 또는 드래그</span></button>
-  <input id="marginLeft" type="number" value="10">
-  <input id="marginRight" type="number" value="30">
-  <label><input id="facingPages" type="checkbox"><span id="facingHint"></span></label>
   <pre id="result">WAIT</pre>
+  <script>
+    // 실제 화면의 HTML을 그대로 가져와 확인한다.
+    window.realPage=(async()=>{
+      const page=new DOMParser().parseFromString(await (await fetch('/pdf-editor-advanced/index.html')).text(),'text/html');
+      page.querySelectorAll('script').forEach(node=>node.remove());
+      const host=document.createElement('div');
+      host.append(...page.body.childNodes);
+      document.body.prepend(host);
+    })();
+  </script>
   <script type="module">
-    import { advancedState, serializeSettings } from '/js/pdf-editor-advanced/state.js';
-    await import('/js/pdf-editor-advanced/facing-upload.js');
     const result=document.getElementById('result');
     const fail=message=>{document.documentElement.dataset.pdfAdvancedUploadFacingSmoke='fail';result.textContent='FAIL: '+message;throw new Error(message);};
-    advancedState.margins.left=10;
-    advancedState.margins.right=30;
-    document.getElementById('marginLeft').dispatchEvent(new Event('input',{bubbles:true}));
-    const facing=document.getElementById('facingPages');
-    facing.checked=true;
-    facing.dispatchEvent(new Event('change',{bubbles:true}));
-    if(!advancedState.margins.facingPages)fail('facing state did not turn on');
-    if(serializeSettings().margins.facing_pages!==true)fail('facing state was not serialized');
-    if(!document.getElementById('facingHint').textContent.includes('짝수 페이지'))fail('asymmetric margin guidance missing');
-    if(document.documentElement.dataset.pdfAdvancedUploadFacing!=='1')fail('upload/facing helper marker missing');
-    document.documentElement.dataset.pdfAdvancedUploadFacingSmoke='pass';
-    result.textContent='PASS: advanced PDF upload parity and facing-page state are active';
+    try{
+      await window.realPage;
+      const { advancedState, serializeSettings } = await import('/js/pdf-editor-advanced/state.js');
+      await import('/js/pdf-editor-advanced/facing-upload.js');
+      const hint=()=>document.getElementById('facingHint').textContent;
+      if(!hint().includes('같아'))fail('좌우 여백이 같을 때 안내가 없습니다: '+hint());
+      advancedState.margins.left=10;
+      advancedState.margins.right=30;
+      document.getElementById('marginLeft').dispatchEvent(new Event('input',{bubbles:true}));
+      const facing=document.getElementById('facingPages');
+      facing.checked=true;
+      facing.dispatchEvent(new Event('change',{bubbles:true}));
+      if(!advancedState.margins.facingPages)fail('마주보기 설정이 켜지지 않았습니다');
+      if(serializeSettings().margins.facing_pages!==true)fail('저장할 설정에 마주보기가 빠졌습니다');
+      let received=0;
+      document.getElementById('fileInput').addEventListener('change',event=>{received=event.target.files.length;event.stopImmediatePropagation();},{capture:true,once:true});
+      const transfer=new DataTransfer();
+      transfer.items.add(new File(['%PDF-1.4'],'a.pdf',{type:'application/pdf'}));
+      transfer.items.add(new File(['x'],'memo.txt',{type:'text/plain'}));
+      document.getElementById('uploadBtn').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));
+      if(received!==1)fail('끌어 놓은 파일 가운데 PDF만 받아야 합니다: '+received);
+      document.documentElement.dataset.pdfAdvancedUploadFacingSmoke='pass';
+      result.textContent='PASS: advanced PDF upload parity and facing-page state are active';
+    }catch(error){fail(String(error.stack||error));}
   </script>
 </body>
 </html>

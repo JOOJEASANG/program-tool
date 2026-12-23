@@ -221,7 +221,7 @@ def _require_advanced_editor_runtime_assets(base_url: str, timeout: float) -> No
     _require_runtime_assets(
         base_url,
         timeout,
-        label="PDF 고급 편집기",
+        label="PDF편집",
         entries=advanced_editor_runtime_assets(),
     )
 
@@ -270,10 +270,10 @@ def run_smoke_checks(
             lambda: _require_text(_fetch(base_url, "/login.html", timeout), "Google로 계속하기", "js/firebase-config.js"),
         ),
         (
-            "인쇄파일 상세 검토(이전 경로 호환)",
+            "인쇄물 검토",
             lambda: (
                 lambda result: (
-                    _require_text(result, "인쇄파일 검토", "Program Studio"),
+                    _require_text(result, "인쇄물 검토", 'data-suite-screen="print-checker"', "/js/print-checker/print-checker.js"),
                     _require_same_origin_frame_headers(result),
                 )
             )(_fetch(base_url, "/print-checker", timeout)),
@@ -299,18 +299,39 @@ def run_smoke_checks(
             )(_fetch(base_url, "/ai-design-maker/bleed", timeout)),
         ),
         (
-            "고급 PDF 편집 독립 경로",
+            "PDF편집 독립 경로",
             lambda: (
                 lambda result: (
-                    _require_text(result, "PDF 고급 편집", "data-pdf-advanced-standalone=\"1\"", "/js/pdf-editor-advanced/app.js", "js/app-boot-guard.js"),
+                    _require_text(result, "PDF편집", "data-pdf-advanced-standalone=\"1\"", "/js/pdf-editor-advanced/app.js", "js/app-boot-guard.js"),
                     _require_absent_text(result, "/js/pdf-editor/core-runtime.js", "/js/pdf-editor/advanced-runtime.js", "N-up 배치", "소책자 배치"),
                     _require_path_preserved(result, "/pdf-editor-advanced"),
                     _require_same_origin_frame_headers(result),
                 )
             )(_fetch(base_url, "/pdf-editor-advanced", timeout)),
         ),
+        (
+            "PDF 유틸리티",
+            lambda: _require_text(_fetch(base_url, "/pdf-suite/", timeout), "PDF 유틸리티", 'data-suite-screen="pdf-tools"', "/js/pdf-suite/workspace.js"),
+        ),
+        (
+            "PDF 배치·소책자",
+            lambda: _require_text(_fetch(base_url, "/pdf-editor/", timeout), "PDF 배치", 'data-suite-screen="pdf-layout"', 'id="pdfBookletModeBtn"'),
+        ),
+        (
+            "스마트 인쇄배치",
+            lambda: _require_text(_fetch(base_url, "/smart-print-layout", timeout), "스마트 인쇄배치", 'data-suite-screen="smart-print"'),
+        ),
+        (
+            "이전 검사 주소 이동",
+            lambda: (
+                lambda result: (
+                    _require_text(result, 'data-suite-screen="pdf-tools"'),
+                    _require_path_preserved(result, "/pdf-suite"),
+                )
+            )(_fetch(base_url, "/pdf-preflight/", timeout)),
+        ),
         ("PDF 배치 편집기 canonical 런타임 자산", lambda: _require_pdf_editor_runtime_assets(base_url, timeout)),
-        ("PDF 고급 편집기 독립 런타임 자산", lambda: _require_advanced_editor_runtime_assets(base_url, timeout)),
+        ("PDF편집 독립 런타임 자산", lambda: _require_advanced_editor_runtime_assets(base_url, timeout)),
         (
             "레거시 표지 호환 경로",
             lambda: (

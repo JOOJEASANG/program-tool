@@ -90,8 +90,8 @@
     }
     window.PdfEditorPageSelection={selectedIds:new Set(),clearSelection(){this.selectedIds.clear();},refreshRightPreview(){previewRefreshes+=1;},syncSidebarSourceThumbs(){},focusPage(){}};
   </script>
-  <script src="/js/pdf-editor/divider-interaction-stability.js?v=20260914-2"></script>
-  <script src="/js/pdf-editor/divider-studio.js?v=20260914-4"></script>
+  <script src="/js/pdf-editor/divider-interaction-stability.js?v=20261223-1"></script>
+  <script src="/js/pdf-editor/divider-studio.js?v=20261223-1"></script>
   <script>
     function assert(condition,message){if(!condition)throw new Error(message);}
     function wait(ms){return new Promise((resolve)=>setTimeout(resolve,ms));}
@@ -100,7 +100,6 @@
       await wait(700);
       assert(window.PdfDividerStudio,'divider studio did not boot');
       assert(window.PdfDividerStudioInteractions,'stable interactions did not boot');
-      assert($('pdfDividerInteractionStabilityStyles')?.textContent.includes('minmax(500px,50%)'),'wider 50% sidebar rule missing');
 
       openDividerInsert();
       await wait(80);

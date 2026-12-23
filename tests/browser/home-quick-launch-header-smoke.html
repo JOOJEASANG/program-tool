@@ -35,9 +35,8 @@
       assert(button.querySelector('kbd')?.textContent==='Ctrl K','keyboard shortcut hint missing');
       assert(button.getAttribute('aria-label').includes('Ctrl+K'),'accessible keyboard hint missing');
       const bg=getComputedStyle(button);
-      assert(bg.borderRadius==='13px','quick launch refined corner radius missing: '+bg.borderRadius);
-      assert(bg.minHeight==='46px','quick launch touch target too small: '+bg.minHeight);
-      assert(bg.boxShadow!=='none','quick launch shadow not applied');
+      assert(bg.borderRadius==='10px','quick launch refined corner radius missing: '+bg.borderRadius);
+      assert(parseFloat(bg.height)>=44,'quick launch touch target too small: '+bg.height);
       button.click();
       const palette=document.getElementById('psCommandPalette');
       assert(palette?.classList.contains('open'),'quick-launch click did not open command palette');

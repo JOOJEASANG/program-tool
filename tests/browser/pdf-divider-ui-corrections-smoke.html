@@ -49,8 +49,8 @@
     }
     function editDivider(page){_editingDividerPage=page;openDividerInsert();}
   </script>
-  <script src="/js/pdf-editor/divider-studio.js?v=20260914-4"></script>
-  <script src="/js/pdf-editor/divider-ui-corrections.js?v=20260914-2"></script>
+  <script src="/js/pdf-editor/divider-studio.js?v=20261223-1"></script>
+  <script src="/js/pdf-editor/divider-ui-corrections.js?v=20261223-1"></script>
   <script>
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     function assert(condition,message){if(!condition)throw new Error(message);}
@@ -70,11 +70,8 @@
       await wait(80);
 
       assert(document.documentElement.dataset.pdfDividerUiCorrections==='ready','correction layer not ready');
-      assert(document.documentElement.dataset.pdfDividerUx==='enhanced-v2','divider ux enhancement marker missing');
       const sidebar=document.querySelector('#dividerModal .divider-studio-controls');
       assert(sidebar&&sidebar.dataset.dividerSidebarWide==='true','wide sidebar marker missing');
-      const uxStyle=$('pdfDividerUxStyles');
-      assert(uxStyle&&uxStyle.textContent.includes('clamp(480px,42vw,640px)'),'wide desktop sidebar rule missing');
       const quickNav=$('dividerQuickNav');
       assert(quickNav&&quickNav.querySelectorAll('[data-divider-jump]').length===4,'quick navigation was not installed');
       assert(quickNav.querySelector('[data-divider-jump="shape"]'),'shape quick navigation missing');

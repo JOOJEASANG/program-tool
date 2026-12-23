@@ -1,80 +1,68 @@
 <!doctype html>
-<html lang="ko">
-<head><meta charset="utf-8"><title>PDF two sidebar workflow smoke</title></head>
+<html lang="ko" data-suite-screen="pdf-layout">
+<head><meta charset="utf-8"><title>PDF 배치 설정 칸과 페이지 목록 확인</title>
+<link rel="stylesheet" href="/css/program-studio-ui-v2.css?v=20261223-1">
+<link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+<link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261223-1">
+</head>
 <body data-program-kind="pdf-editor" data-pdf-two-sidebars-smoke="running">
-<div class="app" id="pdfEditorApp">
-  <aside id="left">
-    <div class="sec" id="uploadSec"><div class="sec-head" data-sec="upload"><span class="sec-title">파일 업로드</span><span class="sec-arrow">▾</span></div><div class="sec-body" id="sb-upload"><button id="uploadProbe">업로드</button></div></div>
-    <div class="sec" id="nupSec"><div class="sec-head" data-sec="nup"><span class="sec-title">N-up 배치</span><span class="sec-arrow">▾</span></div><div class="sec-body" id="sb-nup"><details id="pdfActualSizeDisclosure"><summary>실제 크기 · 상세 배치 설정</summary><div id="actualSizePanel"><input type="checkbox" id="actualSizeCheck"></div></details><button id="nupProbe">N-up</button></div></div>
-    <div class="sec" id="paperSec"><div class="sec-head" data-sec="paper"><span class="sec-title">용지 설정</span><span class="sec-arrow">▾</span></div><div class="sec-body" id="sb-paper"><label>용지<input id="paperSize" value="a4"></label><div id="pdfPageCellMarginsV1"><button id="pdfCellMarginApply" type="button">파일에 적용</button></div></div></div>
-    <div class="sec" id="editSec"><div class="sec-head collapsed" data-sec="edit"><span class="sec-title">문서 편집</span><span class="sec-badge">표시 도구</span><span class="sec-arrow">▾</span></div><div class="sec-body hidden" id="sb-edit"><input id="wmEnabled" type="checkbox"><input id="hfEnabled" type="checkbox"><input id="pnEnabled" type="checkbox"></div></div>
-    <div class="sec" id="outputSec"><div class="sec-head"><span class="sec-title">출력</span></div><div class="sec-body"><button id="previewBtn">미리보기 새로고침</button><div style="height:6px"></div><button id="downloadBtn">PDF 저장</button><div style="height:6px"></div><button id="resetBtn">전체 초기화</button></div></div>
-  </aside>
-  <main><div class="preview-shell">미리보기</div></main>
-  <aside id="pageSidebar">
-    <section id="pageSelectedMarginPanel"><details id="pageSelectedMarginDetails"><summary>개별 여백</summary></details></section>
-    <div class="sec" id="thumbSection"><div class="sec-head" data-sec="pages"><span class="sec-title">파일별 페이지</span></div><div class="sec-body" id="sb-pages">
-      <div id="pdfFileNavigation"><button id="pdfEditedPageJumpButton">이동</button></div>
-      <div id="thumbArea"><div class="thumb-item">페이지 1</div></div>
-    </div></div>
-  </aside>
-</div>
 <pre id="result">RUNNING</pre>
-<script>history.replaceState(null,'','/pdf-editor/?ui-workflow-smoke=1');</script>
-<script src="/js/pdf-editor/simple-sidebar-ui.js?v=20261116-1"></script>
+  <script>
+    // 실제 화면의 HTML을 그대로 가져와 확인한다.
+    window.realPage=(async()=>{
+      const page=new DOMParser().parseFromString(await (await fetch('/pdf-editor/index.html')).text(),'text/html');
+      page.querySelectorAll('script').forEach(node=>node.remove());
+      const host=document.createElement('div');
+      host.append(...page.body.childNodes);
+      document.body.prepend(host);
+    })();
+  </script>
 <script>
 (async()=>{
-  const sleep=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
-  const byId=(id)=>document.getElementById(id);
-  const fail=(message)=>{throw new Error(message)};
-  let marginClicks=0,navClicks=0,outputClicks=0;
-  byId('pdfCellMarginApply').addEventListener('click',()=>marginClicks++);
-  byId('pdfEditedPageJumpButton').addEventListener('click',()=>navClicks++);
-  byId('downloadBtn').addEventListener('click',()=>outputClicks++);
+  const byId=id=>document.getElementById(id);
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const fail=message=>{throw new Error(message)};
+  const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.append(s);});
   try{
-    await sleep(170);
-    const left=byId('left'),right=byId('pageSidebar');
-    const ids=[...left.querySelectorAll(':scope>.sec')].map(section=>section.id);
-    if(ids.indexOf('nupSec')>ids.indexOf('paperSec'))fail('N-up did not precede paper options');
-    if(byId('editSec').classList.contains('pdf-ui-closed')!==true)fail('optional document display should start closed');
-    if(getComputedStyle(byId('sb-edit')).display!=='none')fail('optional document options are not actually collapsed');
-    const editHead=byId('editSec').querySelector('.sec-head');
-    const editArrow=editHead.querySelector('.sec-arrow');
-    if(!editArrow||!editArrow.textContent.includes('펼치기'))fail('left accordion must show an explicit 펼치기 control');
-    if(parseFloat(getComputedStyle(editArrow).minHeight)<34)fail('left accordion disclosure is too small');
-    if(parseFloat(getComputedStyle(editHead).minHeight)<52)fail('left accordion hit target is too small');
-    if(editHead.getAttribute('aria-expanded')!=='false')fail('left accordion has no collapsed state');
-    byId('editSec').querySelector('.sec-head').click();
-    await sleep(50);
-    if(byId('editSec').classList.contains('pdf-ui-closed'))fail('document display did not open');
-    if(!editArrow.textContent.includes('접기')||editHead.getAttribute('aria-expanded')!=='true')fail('expanded section must visibly say 접기');
-    byId('editSec').querySelector('.sec-head').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-    await sleep(50);
-    if(!byId('editSec').classList.contains('pdf-ui-closed'))fail('keyboard did not close document display');
-    if(!editArrow.textContent.includes('펼치기')||editHead.getAttribute('aria-expanded')!=='false')fail('keyboard toggle did not restore disclosure label');
-    const rightArrow=right.querySelector('#thumbSection>.sec-head>.sec-arrow');
-    if(!rightArrow||!rightArrow.textContent.includes('접기'))fail('right-page accordion label is missing');
+    await window.realPage;
+    history.replaceState(null,'','/pdf-editor/?ui-workflow-smoke=1');
+    // 실행 중에 만들어지는 두 칸을 그대로 넣어 본다.
+    const margins=document.createElement('div');margins.id='pdfPageCellMarginsV1';margins.innerHTML='<button id="pdfCellMarginApply">적용</button>';
+    byId('sb-paper').append(margins);
+    const navigation=document.createElement('div');navigation.id='pdfFileNavigation';navigation.innerHTML='<button id="pdfEditedPageJumpButton">이동</button>';
+    byId('thumbArea').before(navigation);
+    byId('thumbSection').style.display='block';
+    let marginClicks=0,navClicks=0;
+    byId('pdfCellMarginApply').addEventListener('click',()=>marginClicks++);
+    byId('pdfEditedPageJumpButton').addEventListener('click',()=>navClicks++);
+    await load('/js/studio-rail.js');
+    await load('/js/pdf-editor/simple-sidebar-ui.js');
+    await sleep(150);
+    const left=document.querySelector('.ps-panel'),right=byId('pageSidebar');
+    const shown=()=>[...left.querySelectorAll(':scope .sec[data-ps-tool]')].filter(node=>!node.classList.contains('ps-off'));
+    if(shown().length!==1)fail('설정 칸에는 한 번에 한 도구만 보여야 합니다: '+shown().length);
+    for(const button of document.querySelectorAll('.ps-rail [data-ps-open]')){
+      if(getComputedStyle(button).display==='none')continue;
+      button.click();
+      if(shown().length!==1)fail(button.textContent.trim()+' 도구를 열면 다른 설정이 함께 보입니다');
+      if(button.getAttribute('aria-current')!=='true'&&button.getAttribute('aria-pressed')!=='true'&&button.getAttribute('aria-selected')!=='true')fail(button.textContent.trim()+' 단추에 고른 표시가 없습니다');
+    }
+    if(!right.contains(byId('pdfPageCellMarginsV1'))||left.contains(byId('pdfPageCellMarginsV1')))fail('파일별 여백이 페이지 목록으로 옮겨지지 않았습니다');
+    for(const id of ['pdfFileMarginsDetails','pdfPageJumpDetails'])if(!byId(id)||byId(id).open)fail('접힌 칸이 없습니다: '+id);
+    byId('pdfFileMarginsDetails').open=true;byId('pdfPageJumpDetails').open=true;
+    byId('pdfCellMarginApply').click();byId('pdfEditedPageJumpButton').click();
+    if(marginClicks!==1||navClicks!==1)fail('옮긴 단추가 동작하지 않습니다');
     window.PdfEditorSimpleSidebarUi.sync();
-    if(right.querySelectorAll('#thumbSection>.sec-head>.sec-arrow').length!==1)fail('right disclosure was duplicated during sync');
-    if(byId('pdfActualSizeDisclosure').open)fail('actual-size detail should start closed');
-    byId('actualSizeCheck').checked=true;
-    window.PdfEditorSimpleSidebarUi.sync();
-    if(!byId('pdfActualSizeDisclosure').open)fail('active actual size not revealed');
-    if(!right.contains(byId('pdfPageCellMarginsV1'))||left.contains(byId('pdfPageCellMarginsV1')))fail('per-file margin controls stayed in left sidebar');
-    if(!byId('pdfFileMarginsDetails')||byId('pdfFileMarginsDetails').open)fail('file margin disclosure missing or open by default');
-    if(!byId('pdfPageJumpDetails')||byId('pdfPageJumpDetails').open)fail('page navigation disclosure missing or open by default');
-    byId('pdfFileMarginsDetails').open=true;
-    byId('pdfPageJumpDetails').open=true;
-    byId('pdfCellMarginApply').click();
-    byId('pdfEditedPageJumpButton').click();
-    byId('downloadBtn').click();
-    if(marginClicks!==1||navClicks!==1||outputClicks!==1)fail('existing action handlers were replaced');
-    if(right.querySelectorAll('#pdfPageCellMarginsV1').length!==1||right.querySelectorAll('#pdfFileNavigation').length!==1)fail('duplicate tools were created');
-    if(!left.contains(byId('paperSize'))||!left.contains(byId('downloadBtn')))fail('print settings or PDF save moved out of left sidebar');
-    if(!right.contains(byId('thumbArea')))fail('page thumbnails left the right sidebar');
-    if(getComputedStyle(byId('outputSec')).position!=='sticky')fail('PDF save actions are not pinned to left sidebar');
+    if(right.querySelectorAll('#pdfPageCellMarginsV1').length!==1||right.querySelectorAll('.page-list-group').length!==2)fail('같은 칸이 두 번 만들어졌습니다');
+    const head=right.querySelector('#thumbSection>.sec-head');
+    if(head.getAttribute('role')!=='button'||head.getAttribute('aria-expanded')!=='true')fail('페이지 목록 제목에 펼침 상태가 없습니다');
+    byId('sb-pages').classList.add('hidden');window.PdfEditorSimpleSidebarUi.sync();
+    if(head.getAttribute('aria-expanded')!=='false'||head.getAttribute('aria-label')!=='파일별 페이지 펼치기')fail('접은 상태를 알리지 않습니다');
+    if(!left.contains(byId('paperSize')))fail('용지 설정이 왼쪽 설정 칸에 없습니다');
+    if(!document.querySelector('.ps-topbar #downloadBtn'))fail('PDF 저장 단추가 위 막대에 없습니다');
+    if(!right.contains(byId('thumbArea')))fail('페이지 그림이 오른쪽 목록에 없습니다');
     document.body.dataset.pdfTwoSidebarsSmoke='pass';
-    byId('result').textContent='PASS: PDF left paper/N-up workflow, advanced disclosures, right file navigation and margins, preserved action handlers and pinned PDF save';
+    byId('result').textContent='PASS: one tool at a time on the left, file margins and page search grouped in the right page list, PDF save in the top bar';
   }catch(error){
     document.body.dataset.pdfTwoSidebarsSmoke='fail';
     byId('result').textContent='FAIL: '+String(error.stack||error);

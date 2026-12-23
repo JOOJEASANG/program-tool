@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the smart print layout page and deployed home launcher exist in Hosting."""
+"""Verify the smart print layout page and the deployed home catalog exist in Hosting."""
 from __future__ import annotations
 
 import argparse
@@ -35,20 +35,20 @@ def verify(base_url: str, timeout: float) -> None:
         if marker not in page:
             raise RuntimeError(f"스마트 인쇄배치 페이지에서 필수 항목을 찾지 못했습니다: {marker}")
 
-    _, launcher = fetch_text(base_url, "/js/pdf-suite-home-launcher.js?v=20261028-2", timeout)
+    _, home = fetch_text(base_url, "/", timeout)
     for marker in (
-        "id:'smart-print-layout'",
+        'data-home-static-professional="1"',
+        "name:'표지 디자인 제작'",
+        "url:'ai-design-maker/'",
         "name:'스마트 인쇄배치'",
         "url:'smart-print-layout/'",
-        "pdf-home-unified-design-five-programs-v11",
-        "name:'표지 디자인 제작'",
-        "name:'스마트 인쇄배치'",
+        "url:'pdf-suite/'",
     ):
-        if marker not in launcher:
-            raise RuntimeError(f"운영 홈 런처에서 필수 항목을 찾지 못했습니다: {marker}")
-    for retired in ("name:'인쇄물 사전 검토'", "name:'디자인 검토/제작'"):
-        if retired in launcher:
-            raise RuntimeError(f"운영 홈 런처에 예전 프로그램명이 남아 있습니다: {retired}")
+        if marker not in home:
+            raise RuntimeError(f"운영 홈에서 필수 항목을 찾지 못했습니다: {marker}")
+    for retired in ("name:'인쇄물 사전 검토'", "name:'디자인 검토/제작'", "pdf-suite-home-launcher.js"):
+        if retired in home:
+            raise RuntimeError(f"운영 홈에 예전 항목이 남아 있습니다: {retired}")
 
 
 def main() -> int:

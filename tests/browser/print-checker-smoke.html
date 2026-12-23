@@ -61,10 +61,10 @@
         const metaOk=inspected&&state1.pdfPageCount===2&&Math.abs(state1.pdfPages['1'].widthMm-297)<0.1&&Math.abs(state1.pdfPages['1'].heightMm-210)<0.1;
         const sideVisible=document.getElementById('sideSelectRow').hidden===false;
         await PrintChecker.setFileSide('back');
-        const sideOk=PrintChecker.getState().fileSide==='back'&&document.getElementById('canvasFileInfo').textContent.includes('현재 2p');
+        const sideOk=PrintChecker.getState().fileSide==='back'&&document.getElementById('canvasFileInfo').textContent.includes('2쪽');
         const ran=PrintChecker.runCheck();
         const reports=[...document.querySelectorAll('.report-card')].map(x=>x.textContent);
-        const actualOk=reports.some(x=>x.includes('PDF 실제 규격 (1p)')&&x.includes('297.0 × 210.0mm'))&&reports.some(x=>x.includes('PDF 페이지 수')&&x.includes('2p'));
+        const actualOk=reports.some(x=>x.includes('PDF 실제 크기 (1쪽)')&&x.includes('297.0 × 210.0mm'))&&reports.some(x=>x.includes('PDF 쪽수')&&x.includes('2쪽'));
         const uniqueInfoIds=document.querySelectorAll('#uploadFileInfo').length===1&&document.querySelectorAll('#canvasFileInfo').length===1;
 
         document.getElementById('trimW').value='296';
@@ -114,10 +114,10 @@
           helper?.drawInvitationGuides?.();
           const row=document.getElementById('sideSelectRow');
           const label=document.querySelector('#sideSelectRow .side-label')?.textContent||'';
-          inviteSideVisible=Boolean(row&&!row.hidden&&label.includes('초대장'));
+          inviteSideVisible=Boolean(row&&!row.hidden&&label.includes('보는 면'));
           guideRendered=document.documentElement.dataset.printCheckerInvitationGuides==='v1-duplex-variable-fold'&&document.getElementById('productionGuideLayer')?.width>0;
           const inviteDesc=document.querySelector('[data-product="invitation"] .pc-desc')?.textContent||'';
-          inviteUiOk=inviteDesc.includes('앞면·뒷면')&&document.querySelector('#uploadZone .upload-sub')?.textContent.includes('2페이지 PDF');
+          inviteUiOk=inviteDesc.includes('단면·양면')&&document.querySelector('#uploadZone .upload-sub')?.textContent.includes('2쪽짜리 PDF');
           if(!(inviteSideVisible&&guideRendered&&inviteUiOk)){
             window.dispatchEvent(new CustomEvent('programstudio:print-checker-product-stable'));
             await delay(20);
@@ -134,7 +134,7 @@
         for(let attempt=0;attempt<50&&!duplexReportOk;attempt+=1){
           window.PrintCheckerInvitationDuplexFold?.syncDuplexReport?.();
           const duplexReport=document.getElementById('invitationDuplexReportCard')?.textContent||'';
-          duplexReportOk=duplexReport.includes('앞면 1p')&&duplexReport.includes('뒷면 2p');
+          duplexReportOk=duplexReport.includes('앞면 1쪽')&&duplexReport.includes('뒷면 2쪽');
           if(!duplexReportOk)await delay(20);
         }
 

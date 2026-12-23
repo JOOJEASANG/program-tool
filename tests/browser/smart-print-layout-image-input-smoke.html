@@ -55,6 +55,10 @@
   <script src="/js/smart-print-layout/preview-upload.js?v=smoke"></script>
   <script>
     (async()=>{
+      // 가상 시간에서는 타이머만 먼저 끝나 파일 처리가 덜 된 채 시간이 다할 수 있다.
+      // 기다리는 동안 짧은 요청을 이어 가면 그만큼 실제 시간이 흐른다.
+      const tick=async(ms=20)=>{await fetch('/version.json',{cache:'no-store'});await new Promise(r=>setTimeout(r,ms));};
+      const settle=async work=>{let done=false;const watched=Promise.resolve(work).finally(()=>{done=true;});watched.catch(()=>{});while(!done)await tick(1);return watched;};
       const fail=message=>{document.documentElement.dataset.smartPrintLayoutImageInputSmoke='fail';document.body.dataset.error=message;};
       try{
         await new Promise(r=>setTimeout(r,120));
@@ -74,7 +78,7 @@
         const imageFile=new File([png],'photo.png',{type:'image/png',lastModified:123});
         const pdfFile=new File([new Blob(['%PDF-1.4\n'],{type:'application/pdf'})],'original.pdf',{type:'application/pdf',lastModified:456});
 
-        const normalized=await window.SmartPrintLayoutImageInput.normalizeForSmart([pdfFile,imageFile]);
+        const normalized=await settle(window.SmartPrintLayoutImageInput.normalizeForSmart([pdfFile,imageFile]));
         if(normalized.length!==2)throw new Error('mixed normalize count mismatch');
         if(normalized[0]!==pdfFile)throw new Error('original PDF was unnecessarily replaced');
         if(normalized[1].type!=='application/pdf'||!normalized[1].name.endsWith('.pdf'))throw new Error('image did not normalize to PDF');
@@ -103,13 +107,13 @@
         const dropEvent=new Event('drop',{bubbles:true,cancelable:true});
         Object.defineProperty(dropEvent,'dataTransfer',{value:dropTransfer});
         document.getElementById('canvasShell').dispatchEvent(dropEvent);
-        for(let i=0;i<100&&(coreReceived.length<2||window.SmartPrintLayoutImageInput.busy);i++)await new Promise(r=>setTimeout(r,20));
+        for(let i=0;i<100&&(coreReceived.length<2||window.SmartPrintLayoutImageInput.busy);i++)await tick();
         if(coreReceived.length!==2)throw new Error(`preview canvas drop delivered ${coreReceived.length} files`);
         if(coreReceived.some(file=>file.type!=='application/pdf'))throw new Error('preview canvas drop leaked raw image into canonical core');
         if(document.documentElement.dataset.smartPrintImageImport!=='complete')throw new Error('preview canvas image normalization did not complete');
 
         coreReceived.length=0;
-        const imported=await window.SmartPrintLayoutImageInput.importImages([pdfFile,imageFile]);
+        const imported=await settle(window.SmartPrintLayoutImageInput.importImages([pdfFile,imageFile]));
         if(!imported)throw new Error('bridge import failed');
         if(coreReceived.length!==2)throw new Error(`canonical app received ${coreReceived.length} files`);
         if(coreReceived.some(file=>file.type!=='application/pdf'))throw new Error('canonical smart app received non-PDF');
@@ -140,16 +144,16 @@
           const slowFile=new File([png],'slow.png',{type:'image/png',lastModified:789});
           const busyLeakFile=new File([png],'busy-leak.png',{type:'image/png',lastModified:790});
           const slowImport=window.SmartPrintLayoutImageInput.importImages([slowFile]);
-          for(let i=0;i<40&&!releaseSlow;i++)await new Promise(r=>setTimeout(r,5));
+          for(let i=0;i<40&&!releaseSlow;i++)await tick(5);
           if(!releaseSlow||!window.SmartPrintLayoutImageInput.busy)throw new Error('busy regression setup failed');
           const transfer=new DataTransfer();transfer.items.add(busyLeakFile);
           const input=document.getElementById('fileInput');input.files=transfer.files;
           input.dispatchEvent(new Event('change',{bubbles:true}));
-          await new Promise(r=>setTimeout(r,20));
+          await tick();
           if(coreReceived.length!==beforeBusyCount)throw new Error('raw image leaked into canonical core while bridge was busy');
           if(!document.getElementById('statusLine').textContent.includes('현재 파일을 변환하는 중'))throw new Error('busy status was not shown');
           releaseSlow();
-          if(!await slowImport)throw new Error('slow import did not recover');
+          if(!await settle(slowImport))throw new Error('slow import did not recover');
           if(coreReceived.length!==beforeBusyCount+1)throw new Error('slow normalized PDF did not reach canonical core once');
           if(coreReceived.at(-1)?.type!=='application/pdf')throw new Error('slow raw image reached canonical core');
         }finally{

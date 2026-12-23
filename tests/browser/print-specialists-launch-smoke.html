@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>Three Print Specialists smoke</title></head>
+<html lang="ko" data-suite-screen="smart-print"><head><meta charset="utf-8"><title>가변데이터 창 열기 확인</title>
+<link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+<link rel="stylesheet" href="/css/smart-print-layout.css?v=20261223-1">
+</head>
 <body data-print-specialists-smoke="running">
-  <div class="sidebar"><div class="first-panel"></div></div>
-  <div class="advanced-sidebar"><div class="upload-section"></div></div>
-  <div class="pdfuc-category" data-category="inspect"><button type="button" id="scanClick" data-pdfu-tool="scan-tool" data-pdfu-core-source="스캔 문서 깨끗하게">스캔 문서 깨끗하게</button></div>
+  <div class="sidebar ps-panel"><div id="variableDataPanel" class="data-panel"></div></div>
   <div id="result">RUNNING</div>
   <script src="/js/print-specialists/ui.js"></script>
   <script src="/js/print-specialists/variable-data.js"></script>
-  <script src="/js/print-specialists/scan-cleanup.js"></script>
   <script>
   (async function(){
     const result=document.getElementById('result');
@@ -21,20 +21,15 @@
       if(!sidebarButton||duplexButton)throw Error('remaining specialist button missing or deleted duplex button present');
       if(!document.getElementById('printSpecialistStyle'))throw Error('specialist CSS not installed at initial render');
       const printStyle=getComputedStyle(sidebarButton);
-      if(printStyle.backgroundColor!=='rgb(236, 254, 255)'||printStyle.borderRadius!=='10px'||printStyle.display!=='block')throw Error('smart print initial button unstyled: '+printStyle.backgroundColor);
+      if(printStyle.borderRadius==='0px'||printStyle.borderStyle!=='solid'||printStyle.display!=='flex')throw Error('smart print initial button unstyled: '+printStyle.borderStyle+' '+printStyle.display);
       const open=(name)=>{const overlay=document.getElementById('printSpecialistOverlay');if(!overlay?.classList.contains('open')||overlay.dataset.activeTool!==name)throw Error('tool not opened: '+name);return overlay;};
       document.getElementById('pvLaunch').click();
       let overlay=open('variable');
       if(!overlay.querySelector('#pvFile')||!overlay.querySelector('#pvRun')||!overlay.querySelector('#pvMarks'))throw Error('variable data editor controls missing');
       document.getElementById('psClose').click();
-      document.getElementById('scanClick').click();
-      overlay=open('scan');
-      if(!overlay.querySelector('#scPreview')||!overlay.querySelector('#scMode')||!overlay.querySelector('#scRun'))throw Error('scan cleanup controls missing');
-      if(overlay.querySelector('#scDpi').value!=='300')throw Error('print scan DPI not 300');
-      document.getElementById('psClose').click();
       if(overlay.classList.contains('open'))throw Error('dialog did not close');
       document.body.dataset.printSpecialistsSmoke='pass';
-      result.textContent='PASS: variable data and scan cleanup open real Korean print specialist workspaces; duplex popup removed';
+      result.textContent='PASS: variable data opens the Korean print specialist workspace';
     }catch(err){document.body.dataset.printSpecialistsSmoke='fail';result.textContent='FAIL: '+String(err?.stack||err);}
   })();
   </script>

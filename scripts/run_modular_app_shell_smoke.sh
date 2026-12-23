@@ -21,7 +21,7 @@ wait_for_server(){
   for _ in $(seq 1 50); do
     if python3 - "$PORT" <<'PY' >/dev/null 2>&1
 import sys, urllib.request
-with urllib.request.urlopen(f"http://127.0.0.1:{sys.argv[1]}/tests/browser/modular-app-shell-smoke.html?app=pdf-layout", timeout=1) as response:
+with urllib.request.urlopen(f"http://127.0.0.1:{sys.argv[1]}/tests/browser/standalone-boundary-ui-smoke.html", timeout=1) as response:
     raise SystemExit(0 if response.status == 200 else 1)
 PY
     then return 0; fi
@@ -38,17 +38,6 @@ run_browser_case(){
 }
 
 wait_for_server
-for app in pdf-layout booklet; do
-  out="$OUT_DIR/modular-app-${app}-smoke-dom.html"
-  url="http://127.0.0.1:$PORT/tests/browser/modular-app-shell-smoke.html?app=$app"
-  run_browser_case "$url" "$out" 'data-modular-shell-smoke="pass"'
-  grep -q "data-modular-shell-app=\"$app\"" "$out" || { cat "$out" >&2; exit 1; }
-  grep -q "data-modular-shell-theme=\"$app\"" "$out" || { cat "$out" >&2; exit 1; }
-  grep -q 'data-modular-shell-access-race="pass"' "$out" || { cat "$out" >&2; exit 1; }
-  grep -q 'data-modular-shell-parallel-preload="pass"' "$out" || { cat "$out" >&2; exit 1; }
-  grep -q 'data-modular-shell-quick="0"' "$out" || { cat "$out" >&2; exit 1; }
-done
-
 for app in layout booklet; do
   out="$OUT_DIR/standalone-pdf-${app}-boundary-smoke-dom.html"
   url="http://127.0.0.1:$PORT/tests/browser/standalone-boundary-ui-smoke.html?kind=pdf&app=$app"
@@ -68,4 +57,4 @@ out="$OUT_DIR/pdf-divider-studio-interactions-smoke-dom.html"
 url="http://127.0.0.1:$PORT/tests/browser/pdf-divider-studio-interactions-smoke.html"
 run_browser_case "$url" "$out" 'data-pdf-divider-studio-interactions-smoke="pass"'
 
-echo "Modular app browser smoke passed for current PDF layout/booklet shell, batch page actions, preview insertion, and divider studio interactions using $BROWSER"
+echo "Modular app browser smoke passed for PDF layout/booklet boundaries, batch page actions, preview insertion, and divider studio interactions using $BROWSER"

@@ -3,14 +3,19 @@
 from __future__ import annotations
 import re,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];SW=ROOT/"js/sw-register.js";UI=ROOT/"js/program-studio-ui-v2.js";PDF_RUNTIME=ROOT/"js/pdf-editor/route-runtime.js";PREFLIGHT_RUNTIME=ROOT/"js/pdf-preflight/route-runtime.js"
-ASSET_RE=re.compile(r"[\'\"`](/js/[^\'\"`\s]+)[\'\"`]");MANIFEST_RE=re.compile(r"\{\s*id\s*:\s*[\'\"][^\'\"]+[\'\"]\s*,\s*src\s*:\s*[\'\"](?P<src>/js/[^\'\"]+)")
-ROUTE_BUDGETS={"home":(6,88_000),"admin":(6,100_000),"pdf-editor":(24,950_000)};PREFLIGHT_ROUTE_BUDGET=(22,1_100_000);UI_ENHANCEMENTS={"admin":"adminWorkflowV2Script"}
+ROOT=Path(__file__).resolve().parents[1];SW=ROOT/"js/sw-register.js";UI=ROOT/"js/program-studio-ui-v2.js";PDF_RUNTIME=ROOT/"js/pdf-editor/route-runtime.js";PDF_SUITE_PAGE=ROOT/"pdf-suite/index.html"
+ASSET_RE=re.compile(r"[\'\"`](/js/[^\'\"`\s]+)[\'\"`]");SCRIPT_TAG_RE=re.compile(r"<script\b[^>]*\bsrc=[\"'](/js/[^\"']+)");MANIFEST_RE=re.compile(r"\{\s*id\s*:\s*[\'\"][^\'\"]+[\'\"]\s*,\s*src\s*:\s*[\'\"](?P<src>/js/[^\'\"]+)")
+ROUTE_BUDGETS={"home":(6,88_000),"admin":(6,100_000),"pdf-editor":(24,950_000)};PDF_SUITE_ROUTE_BUDGET=(22,1_100_000);UI_ENHANCEMENTS={"admin":"adminWorkflowV2Script"}
 def normalize(raw):return raw.split("?",1)[0].split("#",1)[0]
 def assets(text):return {normalize(m.group(1)) for m in ASSET_RE.finditer(text)}
 def manifest_assets(path):
  text=path.read_text(encoding="utf-8");found={normalize(m.group("src")) for m in MANIFEST_RE.finditer(text)}
  if not found:raise AssertionError(f"Could not resolve canonical runtime manifest: {path.relative_to(ROOT).as_posix()}")
+ return found
+def page_assets(path):
+ """PDF 유틸리티는 실행 목록 없이 화면에 적힌 스크립트만 읽습니다."""
+ found={normalize(m.group(1)) for m in SCRIPT_TAG_RE.finditer(path.read_text(encoding="utf-8"))}
+ if not found:raise AssertionError(f"Could not resolve page scripts: {path.relative_to(ROOT).as_posix()}")
  return found
 def segment(text,start,end):
  left=text.find(start);right=text.find(end,left+len(start)) if left>=0 else -1
@@ -38,9 +43,9 @@ def _check_budget(route,route_assets,budget,errors):
  return f"{route}={len(route_assets)}/{count_budget} assets, {byte_count:,}/{byte_budget:,} bytes"
 def validate():
  errors=[];sw_text=SW.read_text(encoding="utf-8");ui_text=UI.read_text(encoding="utf-8")
- try:routes=collect_routes(sw_text,ui_text);preflight_assets=manifest_assets(PREFLIGHT_RUNTIME)
+ try:routes=collect_routes(sw_text,ui_text);suite_assets=page_assets(PDF_SUITE_PAGE)
  except AssertionError as error:print(f"Route budget validation failed: {error}",file=sys.stderr);raise SystemExit(1)
- summaries=[_check_budget(route,a,ROUTE_BUDGETS[route],errors) for route,a in routes.items()];summaries.append(_check_budget("pdf-preflight",preflight_assets,PREFLIGHT_ROUTE_BUDGET,errors))
+ summaries=[_check_budget(route,a,ROUTE_BUDGETS[route],errors) for route,a in routes.items()];summaries.append(_check_budget("pdf-suite",suite_assets,PDF_SUITE_ROUTE_BUDGET,errors))
  if errors:
   print("Route budget validation failed:",file=sys.stderr)
   for error in errors:print(f" - {error}",file=sys.stderr)

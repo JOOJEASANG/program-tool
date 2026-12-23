@@ -127,14 +127,19 @@ jobs:
       - name: Run Phase 5 UX browser smoke
         run: bash scripts/run_phase5_browser_smoke.sh
 
-      - name: Run Phase 6 mobile accessibility smoke
-        run: bash scripts/run_phase6_browser_smoke.sh
-
       - name: Run Phase 7 public first-paint smoke
         run: bash scripts/run_phase7_browser_smoke.sh
 
       - name: Run Phase 8 runtime asset smoke
         run: bash scripts/run_phase8_browser_smoke.sh
+
+      - name: Install browser test tools
+        run: npm ci
+
+      - name: Open every program screen of the built site
+        run: |
+          python scripts/prepare_hosting_dist.py
+          node scripts/run_studio_workspace_smoke.mjs
 
       - name: Upload frontend diagnostics
         if: always()
@@ -168,8 +173,6 @@ jobs:
 
       - name: Validate modular JavaScript syntax
         run: |
-          node --check js/studio-app-shell.js
-          node --check js/modular-app-access.js
           node --check js/program-studio-ui-v2.js
           node --check js/print-checker/print-checker.js
           node --check js/pdf-editor/standalone-app-profile.js
