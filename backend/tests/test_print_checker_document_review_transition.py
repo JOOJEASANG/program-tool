@@ -12,4 +12,4 @@ def test_document_review_is_excluded_from_generic_product_loading_transition():
     assert "if (options.invalidate !== false) serial += 1;" in transition
     assert "if (isExternalProduct(product)) {\n        clearLoadingState();\n        card.dataset.transitionToken = '';\n        return;" in transition
     assert "if (isExternalProduct(product)) {\n        clearLoadingState();\n        return;" in transition
-    assert "/js/print-checker/product-transition-v1.js?v=20260930-2" in index
+    assert "/js/print-checker/product-transition-v1.js?v=20261223-1" in index

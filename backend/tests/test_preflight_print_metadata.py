@@ -38,8 +38,8 @@ def test_page_boxes_warn_when_trim_and_bleed_are_missing():
 
     assert item.severity == CheckSeverity.warning
     assert item.page_refs == [1]
-    assert "TrimBox 미지정" in item.detail
-    assert "BleedBox 미지정" in item.detail
+    assert "재단 위치 없음 1쪽" in item.detail
+    assert "도련 정보 없음 1쪽" in item.detail
 
 
 def test_page_boxes_pass_with_about_three_mm_bleed():
@@ -64,7 +64,7 @@ def test_output_intent_warns_when_missing():
     item = check_output_intent(doc)
 
     assert item.severity == CheckSeverity.warning
-    assert "OutputIntent가 없습니다" in item.detail
+    assert "어떤 인쇄 조건에 맞춘 색인지 적혀 있지 않습니다" in item.detail
 
 
 def test_output_intent_passes_with_pdfx_profile_reference():

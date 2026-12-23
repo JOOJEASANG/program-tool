@@ -50,7 +50,7 @@ def test_guide_options_support_leaflet_invitation_and_cover_without_ai():
     for key in ("cover","invitation","notice","flyer","leaflet2","leaflet3","other"):
         assert f'<option value="{key}">' in html
     assert "const divisions=type==='leaflet2'?2:type==='leaflet3'?3:0;" in js
-    assert "AI 아웃페인팅이 아니므로" in html
+    assert "재단선 바깥만 새로 그리고 안쪽은 그대로 둡니다." in html
     assert 'id="generateBtn"' not in html
 
 

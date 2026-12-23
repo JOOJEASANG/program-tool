@@ -12,7 +12,7 @@ def test_all_print_paper_workbenches_load_shared_favorites():
     for page in ("smart-print-layout/index.html","pdf-editor/index.html",
                  "pdf-editor-advanced/index.html","ai-design-maker/bleed.html"):
         html=read(page)
-        assert "shared-paper-favorites.js?v=20261124-1" in html, page
+        assert "shared-paper-favorites.js?v=20261223-1" in html, page
 
 
 def test_schema_migrates_existing_smart_layout_presets_without_copying():

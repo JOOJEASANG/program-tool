@@ -25,8 +25,8 @@ def test_advanced_divider_studio_is_single_initialized_without_polling():
     assert "__pdfDividerStudioV2" in studio
     assert "__pdfDividerInteractionStabilityV2" in interactions
     assert "data-divider-studio" in helper
-    assert "divider-studio.js?v=20260914-4" in helper
-    assert "divider-interaction-stability.js?v=20260914-2" in helper
+    assert "divider-studio.js?v=20261223-1" in helper
+    assert "divider-interaction-stability.js?v=20261223-1" in helper
     assert "setInterval(" not in helper
     assert "setInterval(" not in studio
     assert "setInterval(" not in interactions
@@ -55,7 +55,6 @@ def test_full_screen_divider_studio_restores_dynamic_text_layers():
 def test_divider_shape_layers_support_canvas_drag_direct_delete_and_wider_sidebar():
     interactions = source(INTERACTIONS)
     for marker in (
-        "grid-template-columns:minmax(500px,50%) minmax(0,50%)",
         "divider-shape-drag-hint",
         "hitTestShape",
         "applyShapePosition",
@@ -91,9 +90,9 @@ def test_divider_runtime_cache_chain_points_to_current_helper():
     loader = source(LOADER)
     core = source(CORE_RUNTIME)
     helper = source(HELPER)
-    assert 'core-runtime.js?v=20261014-4' in loader
-    assert 'divider-helper.js?v=20260914-5' in core
-    assert 'divider-interaction-stability.js?v=20260914-2' in helper
+    assert 'core-runtime.js?v=20261223-1' in loader
+    assert 'divider-helper.js?v=20261223-1' in core
+    assert 'divider-interaction-stability.js?v=20261223-1' in helper
 
 
 def test_divider_background_and_styles_are_not_forced_to_white():

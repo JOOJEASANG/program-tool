@@ -165,7 +165,7 @@ def test_shared_ui_has_only_live_program_routes():
         "editor-tool-rail-v1.js",
     ]:
         assert dead not in source
-    for live in ["/print-checker/", "/pdf-editor/", "/pdf-preflight/"]:
+    for live in ["/print-checker/", "/pdf-editor/"]:
         assert live in source
 
 
@@ -184,12 +184,12 @@ def test_boot_guard_has_no_retired_editor_runtime_loaders_and_protects_live_tool
         "designPrintProductionStage2ScriptV1",
     ]:
         assert dead not in source
-    for live in ("/print-checker", "/smart-print-layout", "/pdf-suite", "/pdf-editor", "/pdf-preflight"):
+    for live in ("/print-checker", "/smart-print-layout", "/pdf-suite", "/pdf-editor"):
         assert live in source
     assert "if(!protectedProgram){reveal('public');return;}" in source
     assert "return 'design-studio'" in source
-    assert "/js/pdf-editor/print-workflow-focus.js" in source
-    assert "/js/pdf-preflight-panel-balance.js" in source
+    assert "print-workflow-focus" not in source
+    assert "pdf-preflight" not in source
 
 
 def test_shared_runtime_has_no_retired_editor_routes_or_manifest():
@@ -206,7 +206,7 @@ def test_shared_runtime_has_no_retired_editor_routes_or_manifest():
     assert "'/smart-print-layout','/smart-print-layout/index.html'" in source
     assert "'/pdf-suite','/pdf-suite/index.html'" in source
     assert "/js/pdf-editor/route-runtime.js" in source
-    assert "/js/pdf-preflight/route-runtime.js" in source
+    assert "pdf-preflight" not in source
 
 
 def test_access_path_mapper_keeps_only_live_compatibility_routes():
@@ -222,7 +222,7 @@ def test_access_path_mapper_keeps_only_live_compatibility_routes():
     assert "/perfect-binding-cover" in source
     assert "return 'design-studio'" in source
     assert "/pdf-editor" in source
-    assert "/pdf-preflight" in source
+    assert "/pdf-preflight" not in source
     assert "/print-checker" in source
     assert "/smart-print-layout" in source
     assert "/pdf-suite" in source
@@ -237,11 +237,12 @@ def test_deploy_injector_has_no_retired_image_editor_hooks():
         "image-editor-pdf-layout.css",
     ]:
         assert dead not in source
-    assert "디자인 검토·AI 디자인 제작·PDF 편집을 위한 인쇄·출력 실무 플랫폼" in source
+    assert "표지 디자인 제작·인쇄배치·소책자·PDF 편집을 브라우저에서 바로 하는 인쇄·출력 실무 도구" in source
 
 
 def test_phase7_runner_only_exercises_live_boot_surfaces():
     source = _read("scripts/run_phase7_browser_smoke.sh")
     assert "protected-design-boot-nonblocking-smoke.html" not in source
-    assert "protected-preflight-boot-nonblocking-smoke.html" in source
-    assert "pdf-utility-cost-guard-stability-smoke.html" in source
+    assert "preflight" not in source
+    assert "public-boot-guard-v4-smoke.html" in source
+    assert "pdf-layout-functional-first-paint-smoke.html" in source

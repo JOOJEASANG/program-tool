@@ -12,10 +12,9 @@ def test_only_one_global_selection_toolbar_is_visible():
     html = read("pdf-editor/index.html")
     selection = read("js/pdf-editor/page-selection-preview-focus.js")
     productivity = read("js/pdf-editor/page-count-hint.js")
-    assert 'html.pdf-direct-thumb-selection #pageSidebar #pageProductivityPanelV3.single-selection-ui .page-productivity-top{display:none!important}' in html
     assert '#pageSidebar #pageProductivityPanelV3 .page-productivity-top{display:none!important}' not in html
     route = read("js/pdf-editor/route-runtime.js")
-    assert "page-selection-preview-focus.js?v=20261113-1',app:'layout'" in route
+    assert "page-selection-preview-focus.js?v=20261223-1',app:'layout'" in route
     assert "panel.classList.toggle('single-selection-ui',unifiedSelection());" in productivity
     assert 'data-selection-action="all" aria-pressed="false"' in selection
     assert '<button type="button" class="page-selection-btn" data-selection-action="clear"' not in selection
@@ -46,40 +45,5 @@ def test_file_buttons_are_distinguishable_from_global_buttons():
     assert "['square','파일 해제'" in icons
     assert "['check-square','전체 선택'" in icons
     assert "['square','선택 해제'" in icons
-    assert "복잡한 범위·홀짝 선택" in manual
-    assert "개별 여백" in manual
-
-
-def test_both_sidebars_keep_functions_and_reveal_only_necessary_options():
-    html = read("pdf-editor/index.html")
-    script = read("js/pdf-editor/simple-sidebar-ui.js")
-    selection = read("js/pdf-editor/page-selection-preview-focus.js")
-    ui = read("js/pdf-editor/ui-runtime.js")
-    shell = read("js/program-shell-unify.js")
-    runner = read("scripts/run_pdf_program_shell_smoke.sh")
-    browser = read("tests/browser/pdf-two-sidebars-workflow-smoke.html")
-    assert '<details id="pdfActualSizeDisclosure"' in html
-    for marker in (
-        "const defaultSections=new Set(['upload','nup','paper','output']);",
-        "function organizeWorkspace(){",
-        "function organizeRightSidebar(){",
-        "nup.compareDocumentPosition(paper)",
-        "section.classList.toggle('pdf-ui-closed',!isOpen);",
-        "head.setAttribute('aria-expanded',String(isOpen));",
-        "event.type==='keydown'",
-        "details.id='pdfFileMarginsDetails';",
-        "details.id='pdfPageJumpDetails';",
-        "if(margin.parentElement!==details)details.appendChild(margin);",
-        "if(navigation.parentElement!==details)details.appendChild(navigation);",
-        "position:sticky!important;bottom:-12px!important",
-    ):
-        assert marker in script
-    for marker in ("pageSelectionAdvanced", "pageSelectedMarginDetails",
-                   "pageJumpInputV3+button", "pdfPageJumpDetails"):
-        assert marker in html or marker in script or marker in selection
-    assert "simple-sidebar-ui.js?v=20261116-1" in ui
-    assert "PDF_UI_RUNTIME_VERSION='20261112-2'" in shell
-    assert "pdf-two-sidebars-workflow-smoke.html" in runner
-    assert "data-pdf-two-sidebars-smoke=\"pass\"" in runner
-    assert "preserved action handlers and pinned PDF save" in browser
-    assert "PDF 저장" in html
+    assert "범위·홀짝 선택" in manual
+    assert "파일별 여백" in manual

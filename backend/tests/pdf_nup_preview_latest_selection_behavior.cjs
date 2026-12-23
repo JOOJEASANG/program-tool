@@ -37,7 +37,7 @@ const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;awa
   pending[1].resolve(single);
   await latest;
   assert.equal(context.previewCanvases.length,4);
-  assert.equal(elements.previewPages.textContent,'총 4페이지');
+  assert.equal(elements.previewPages.textContent,'출력 4면');
   const stale=[{width:120,height:180,layout:2},{width:120,height:180,layout:2}];
   pending[0].resolve(stale);
   await old;

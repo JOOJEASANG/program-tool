@@ -4,10 +4,10 @@ ROOT=Path(__file__).resolve().parents[2]
 def read(path:str)->str:return (ROOT/path).read_text(encoding="utf-8")
 def release_version()->str:return str(json.loads(read("version.json"))["version"]).strip()
 def test_runtime_boot_uses_canonical_owners_for_live_workflow_modules():
- runtime=read("js/sw-register.js");app_version=read("js/app-version.js");pdf_editor=read("js/pdf-editor/route-runtime.js");preflight=read("js/pdf-preflight/route-runtime.js");assert "admin-operations-overview.js" not in runtime and "home-print-workflow.js" not in runtime
+ runtime=read("js/sw-register.js");app_version=read("js/app-version.js");pdf_editor=read("js/pdf-editor/route-runtime.js");assert "admin-operations-overview.js" not in runtime and "home-print-workflow.js" not in runtime
  for asset in ("/js/pdf-editor-final-check.js","/js/pdf-editor/spread-split.js","/js/pdf-editor/booklet-sheet-preview.js"):assert asset in pdf_editor
- assert "/js/pdf-print-readiness.js" in preflight;executable=app_version.split("/*",1)[0]+app_version.rsplit("*/",1)[-1]
- for asset in ("/js/pdf-editor-final-check.js","/js/pdf-print-readiness.js","/js/pdf-editor/spread-split.js","/js/pdf-editor/booklet-sheet-preview.js"):assert asset not in executable
+ executable=app_version.split("/*",1)[0]+app_version.rsplit("*/",1)[-1]
+ for asset in ("/js/pdf-editor-final-check.js","/js/pdf-editor/spread-split.js","/js/pdf-editor/booklet-sheet-preview.js"):assert asset not in executable
  assert f"const VERSION='{release_version()}'" in runtime
 def test_pdf_editor_final_check_reuses_generated_output_without_manual_reupload():
  source=read("js/pdf-editor-final-check.js")
@@ -23,7 +23,7 @@ def test_retired_admin_catalog_and_program_sync_runtime_is_absent():
   assert filename not in runtime
   assert not (ROOT/"js"/filename).exists()
  ui=read("js/program-studio-ui-v2.js")
- assert "/js/admin-workflow-v2.js?v=20260916-1" in ui
+ assert "/js/admin-workflow-v2.js?v=20261223-1" in ui
  assert "window.__adminWorkflowApprovedOnlyV1" in ui
 def test_release_version_is_synchronized_for_new_workflow():
  version=json.loads(read("version.json"));expected=str(version["version"]).strip();sw=read("sw.js");firebase=read("js/firebase-config.js");assert expected and f"APP_VERSION='{expected}'" in sw and f"/js/sw-register.js?v={expected}" in firebase

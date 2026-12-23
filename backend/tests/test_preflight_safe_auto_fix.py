@@ -40,6 +40,18 @@ def test_cmyk_converts_rgb_and_rasterizes_fonts_without_padding():
         doc.close()
 
 
+def test_cmyk_output_keeps_the_page_colours_instead_of_a_negative():
+    source = sample_pdf(((180, 240),))
+    result = auto_fix_pdf_bytes(source, convert_cmyk=True, render_dpi=200)
+    with fitz.open(stream=source, filetype="pdf") as before, fitz.open(stream=result.data, filetype="pdf") as after:
+        spot = (90, 200)
+        expected = before[0].get_pixmap().pixel(*spot)
+        actual = after[0].get_pixmap().pixel(*spot)
+    assert expected == (255, 0, 0)
+    # The CMYK gamut shifts a pure red slightly; a negative would be cyan.
+    assert actual[0] > 200 and actual[1] < 70 and actual[2] < 70
+
+
 def test_bleed_adds_three_mm_without_altering_original_trim_dimensions():
     source = sample_pdf(((180, 240),))
     result = auto_fix_pdf_bytes(source, add_bleed_mm=3, safe_margin_mm=3, render_dpi=200)
@@ -84,22 +96,18 @@ def test_old_page_padding_and_normalizing_parameters_removed():
 
 def test_frontend_and_routes_offer_new_print_workflow():
     frontend = (ROOT / "js" / "pdf-print-auto-fix.js").read_text(encoding="utf-8")
-    runtime = (ROOT / "js" / "pdf-preflight" / "route-runtime.js").read_text(encoding="utf-8")
-    bridge = (ROOT / "js" / "pdf-suite" / "direct-tool-bridge.js").read_text(encoding="utf-8")
+    jobs = (ROOT / "js" / "pdf-suite" / "server-jobs.js").read_text(encoding="utf-8")
     router = (ROOT / "backend" / "routers" / "preflight_auto_fix.py").read_text(encoding="utf-8")
     for feature in (
-        "RGB → CMYK", "폰트 모양 고정", "투명도·그림자 병합",
-        "3mm 도련 보조 생성", "안전여백 3mm 확보", "저해상도 선명도",
-        "수정 전 · 수정 후 비교", "확인 후 출력용 PDF 저장",
+        "인쇄 색상(CMYK)으로 바꾸기", "글꼴 모양 굳히기", "투명 효과 합치기",
+        "도련 3mm 만들기", "안쪽 여백 3mm 만들기", "흐린 그림 또렷하게",
+        "고치기 전과 후", "saveButton.disabled = !event.target.checked",
         "await window.apiPreflightCheck", "render_dpi",
     ):
         assert feature in frontend
     assert "페이지 규격 자동 통일" not in frontend
     assert "양면 인쇄용 짝수" not in frontend
     assert "소책자용 4의 배수" not in frontend
-    assert "PdfPrintAutoFix?.mountStandalone" in bridge
-    assert "host.replaceChildren()" in frontend
-    assert "pdfPrintAutoFixScriptV1" in runtime
-    assert "/api/preflight/auto-fix" in frontend
+    assert "/api/preflight/auto-fix-storage" in jobs
     assert '@preflight_auto_fix_bp.route("/auto-fix"' in router
     assert '@preflight_auto_fix_bp.route("/auto-fix-storage"' in router

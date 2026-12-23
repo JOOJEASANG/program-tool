@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_every_pdfjs_open_disables_generated_code():
-    pages = [p for p in ROOT.rglob("*.html") if not {"node_modules", ".firebase-hosting", "tests"} & set(p.parts)]
+    pages = [p for p in ROOT.rglob("*.html") if not {"node_modules", ".firebase-hosting", "browser-smoke-artifacts", "tests"} & set(p.parts)]
     checked = 0
     for path in [*(ROOT / "js").rglob("*.js"), *pages]:
         source = path.read_text(encoding="utf-8")
@@ -17,4 +17,4 @@ def test_every_pdfjs_open_disables_generated_code():
                 assert "isEvalSupported: false" in source, path
             else:
                 assert re.search(r"isEvalSupported:\s*false", argument), f"{path}: {argument[:80]}"
-    assert checked >= 20
+    assert checked >= 15

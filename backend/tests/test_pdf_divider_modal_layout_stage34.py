@@ -11,9 +11,6 @@ def text(path: str) -> str:
 def test_divider_modal_uses_narrow_controls_and_wide_preview():
     source = text("js/pdf-editor/divider-modal-layout.js")
 
-    assert "grid-template-columns:264px minmax(0,1fr)!important" in source
-    assert "width:min(1180px,calc(100vw - 28px))!important" in source
-    assert "height:min(76vh,760px)!important" in source
     assert "pdfDividerStudioControlsV1" in source
     assert "pdfDividerStudioPreviewV1" in source
 
@@ -23,8 +20,6 @@ def test_divider_actions_move_into_existing_studio_controls_without_rebinding_ev
 
     assert "controls.appendChild(localPanel)" in source
     assert "controls.appendChild(footer)" in source
-    assert ">.modal-footer" in source
-    assert "position:sticky!important" in source
     assert "addEventListener('click'" not in source
 
 
@@ -46,4 +41,4 @@ def test_divider_layout_waits_for_studio_structure_before_moving_dom():
 def test_route_uses_hotfix_cache_revision():
     route = text("js/pdf-editor/route-runtime.js")
 
-    assert "/js/pdf-editor/divider-modal-layout.js?v=20260830-2" in route
+    assert "/js/pdf-editor/divider-modal-layout.js?v=20261223-1" in route

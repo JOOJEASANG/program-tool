@@ -10,9 +10,6 @@ def test_main_home_is_static_and_business_name_only():
  assert "대표 " not in firebase and "사업자등록번호 " not in firebase and "business.bizName" in firebase
 def test_version_badge_is_not_rendered():
  source=read("js/app-version.js"); assert "appVersionBadge" not in source; assert "버전 ${currentVersion}" not in source; assert "programStudioVersion" in source
-def test_preflight_uses_left_tools_right_results_task_flow():
- source=read("js/pdf-preflight-panel-balance.js")
- for marker in ("left-tools-right-results-v1","grid-template-columns:minmax(350px,420px) minmax(0,1fr)!important","pdf-preflight-input-panel","pdf-preflight-output-panel","PDF 파일 업로드","검사 · PDF 유틸리티","작업 진행 · 결과","인쇄 전 검사","인쇄 전 확인 항목"): assert marker in source
 def _injector():
  path=ROOT/"scripts"/"inject_boot_guard.py"; spec=importlib.util.spec_from_file_location("inject_boot_guard",path); assert spec and spec.loader; module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); return module
 def test_boot_guard_is_injected_only_into_dynamic_pages():
@@ -28,10 +25,3 @@ def test_optional_helpers_do_not_block_public_first_paint():
 def test_static_home_has_no_retired_overlay_helpers():
  register=read("js/sw-register.js")
  for marker in ("home-dashboard-v2.js","home-header-footer-refine.js","home-hero-upgrade.js","home-pdf-utility-name-sync.js","home-print-workflow.js","home-professional-suite.js","home-program-catalog.js","if(isHome())"): assert marker not in register
-def test_hosting_stage_loads_split_pdf_home_entries_without_boot_guard_duplication():
- hosting=read("scripts/prepare_hosting_dist.py"); boot=read("js/app-boot-guard.js"); launcher=read("js/pdf-suite-home-launcher.js")
- for marker in ("PDF_SUITE_HOME_MARKER","data-pdf-suite-home-launcher","/js/pdf-suite-home-launcher.js?v=20261028-2","_inject_before(home, PDF_SUITE_HOME_MARKER","\"smart-print-layout\","): assert marker in hosting
- assert "pdfSuiteHomeLauncherScriptV1" not in boot
- assert "/js/pdf-suite-home-launcher.js" not in boot
- for marker in ("name:'표지 디자인 제작'","url:'ai-design-maker/'","name:'스마트 인쇄배치'","url:'smart-print-layout/'","name:'PDF N-UP 배치'","url:'pdf-editor/?app=layout'","name:'PDF 소책자·중철 배치'","url:'pdf-editor/?app=booklet'","name:'PDF편집'","url:'pdf-editor-advanced'","pdf-home-unified-design-five-programs-v11","pdfHomeWorkspace='unified-design-five-programs'"): assert marker in launcher
- assert launcher.index("id:'smart-print-layout'") < launcher.index("id:'pdf-editor'") < launcher.index("id:'pdf-editor-advanced'") < launcher.index("id:'pdf-suite'")

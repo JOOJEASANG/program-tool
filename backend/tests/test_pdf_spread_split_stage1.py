@@ -68,8 +68,8 @@ def test_pdf_editor_loads_spread_split_stage1_module():
     runtime = read("js/pdf-editor/route-runtime.js")
     split = read("js/pdf-editor/spread-split.js")
     assert "pdfEditorSpreadSplitScriptV1" in runtime
-    assert "/js/pdf-editor/spread-split.js?v=20260825-1" in runtime
-    assert "펼침면 좌우 분할" in split
+    assert "/js/pdf-editor/spread-split.js?v=20261223-1" in runtime
+    assert "펼침면을 좌우로 나누기" in split
     assert "splitSide" in split
     assert "firstPageSkip" in split
     assert "lastPageSkip" in split

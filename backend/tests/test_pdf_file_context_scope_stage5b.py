@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "js" / "pdf-editor" / "file-context-scope.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 EDITOR = ROOT / "pdf-editor" / "index.html"
 BEHAVIOR = ROOT / "backend" / "tests" / "test_pdf_file_context_scope_behavior_stage5b.cjs"
 
@@ -45,7 +45,6 @@ def test_file_scoped_rotation_only_uses_the_resolved_source_file_pages():
 def test_context_menu_explains_and_replaces_the_three_bulk_rotation_items():
     source = MODULE.read_text(encoding="utf-8")
     for marker in (
-        "비연속 추가 파일 · ${scope.label} · ${scope.pages.length}p",
         "이 파일 전체 시계방향 90° 회전",
         "이 파일 전체 시계반대방향 90° 회전",
         "이 파일 전체 180° 회전",
@@ -74,7 +73,7 @@ def test_break_scope_is_recorded_on_thumb_render_and_survives_first_page_deletio
 def test_file_context_runtime_loads_once_after_session_save_safety():
     register = REGISTER.read_text(encoding="utf-8")
     session = "/js/pdf-editor/session-save-safety.js?v=20261021-5"
-    context = "/js/pdf-editor/file-context-scope.js?v=20260805-1"
+    context = "/js/pdf-editor/file-context-scope.js?v=20261223-1"
     assert register.count("pdfFileContextScopeScript") == 1
     assert register.count(context) == 1
     assert register.index(session) < register.index(context)

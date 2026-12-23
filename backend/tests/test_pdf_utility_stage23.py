@@ -11,11 +11,6 @@ from routers.pdf_utility import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FRONTEND = ROOT / "js" / "pdf-utility.js"
-FINALIZER = ROOT / "js" / "pdf-utility-finalize.js"
-PREFLIGHT_RUNTIME = ROOT / "js" / "pdf-preflight" / "route-runtime.js"
-HOME = ROOT / "index.html"
-GLOBAL_UI = ROOT / "js" / "program-studio-ui-v2.js"
 MAIN = ROOT / "backend" / "main.py"
 PERMISSIONS = ROOT / "backend" / "utils" / "permissions.py"
 REQUIREMENTS = ROOT / "backend" / "requirements.txt"
@@ -71,56 +66,6 @@ def test_pdf_utility_limits_routes_and_access_are_bounded():
     assert "from routers.pdf_utility import pdf_utility_bp" in main
     assert 'url_prefix="/api/pdf-utility"' in main
     assert '("/api/pdf-utility", "preflight")' in permissions
-
-
-def test_pdf_utility_frontend_has_batch_merge_background_and_single_file_tools():
-    source = FRONTEND.read_text(encoding="utf-8")
-    for marker in (
-        "MAX_FILES = 10",
-        "runBatchCheck",
-        "runMerge",
-        "background-cleanup-storage",
-        "PDF 합치기",
-        "배경색 제거",
-        "PDF 용량 줄이기",
-        "PDF 복구·정상화",
-        "드래그하거나 ↑↓ 버튼",
-        "텍스트 선택·검색이나 링크 기능이 사라질 수 있고",
-        "pdf-utility-batch-tools-v1",
-    ):
-        assert marker in source
-
-
-def test_pdf_utility_runtime_is_ordered_by_canonical_preflight_manifest():
-    runtime = PREFLIGHT_RUNTIME.read_text(encoding="utf-8")
-    finalizer = FINALIZER.read_text(encoding="utf-8")
-    expected = [
-        "pdfCheckerFinalGuardScript",
-        "pdfUtilityScriptV1",
-        "pdfUtilityFinalizeScriptV1",
-        "pdfPreflightPanelBalanceScriptV1",
-    ]
-    for marker in expected:
-        assert marker in runtime
-    assert runtime.index("pdfCheckerFinalGuardScript") < runtime.index("pdfUtilityScriptV1")
-    assert runtime.index("pdfUtilityScriptV1") < runtime.index("pdfUtilityFinalizeScriptV1")
-    assert runtime.index("pdfUtilityFinalizeScriptV1") < runtime.index("pdfPreflightPanelBalanceScriptV1")
-    assert "/js/pdf-utility.js?v=20260831-1" in runtime
-    assert "/js/pdf-utility-finalize.js?v=20260831-2" in runtime
-    assert "pdfToolsResetBelowStyle" in finalizer
-    assert "wrapBusyState" in finalizer
-    assert "MutationObserver" in finalizer
-    assert "window.runCheck=utility.runBatchCheck" in finalizer
-    assert "최대 10개 일괄 검수" in finalizer
-
-
-def test_pdf_utility_name_uses_current_static_home_without_legacy_catalog_runtime():
-    home = HOME.read_text(encoding="utf-8")
-    ui = GLOBAL_UI.read_text(encoding="utf-8")
-    assert "PDF 유틸리티" in home
-    assert "PDF 검사·보안" in ui
-    assert "url:'/pdf-preflight/'" in ui
-    assert not (ROOT / "js" / "program-catalog-core.js").exists()
 
 
 def test_background_cleanup_dependency_is_pinned():

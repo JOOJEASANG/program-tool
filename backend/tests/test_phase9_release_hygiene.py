@@ -19,7 +19,7 @@ def test_phase9_favicon_asset_and_deploy_inventory():
     favicon = ROOT / "favicon.svg"
     assert favicon.is_file()
     assert '<svg xmlns="http://www.w3.org/2000/svg"' in favicon.read_text(encoding="utf-8")
-    assert len(inject.DEPLOY_HTML) == 18
+    assert len(inject.DEPLOY_HTML) == 17
     assert set(inject.DEPLOY_HTML) == set(inject.PAGE_METADATA)
     assert "index.html" in inject.DEPLOY_HTML
     assert "print-checker/index.html" in inject.DEPLOY_HTML
@@ -29,7 +29,7 @@ def test_phase9_favicon_asset_and_deploy_inventory():
     assert "pdf-suite/index.html" in inject.DEPLOY_HTML
     assert "pdf-editor/index.html" in inject.DEPLOY_HTML
     assert "pdf-editor-advanced/index.html" in inject.DEPLOY_HTML
-    assert "pdf-preflight/index.html" in inject.DEPLOY_HTML
+    assert "pdf-preflight/index.html" not in inject.DEPLOY_HTML
     assert "tools/pdf-editor.html" in inject.DEPLOY_HTML
     assert "tools/preflight.html" not in inject.DEPLOY_HTML
     assert "tools/pdf-Checker.html" not in inject.DEPLOY_HTML

@@ -35,8 +35,8 @@ def test_default_pdf_editor_keeps_21b36a9_sized_core_manifest():
     # Legacy ?profile=advanced compatibility remains isolated inside the general
     # PDF editor for now. The product route /pdf-editor-advanced no longer uses it.
     assert "lightweight-default-advanced-query-v1" in core
-    assert "advanced-runtime.js?v=20260908-1" in core
-    assert "advanced-profile-scope.js?v=20260908-2" in core
+    assert "advanced-runtime.js?v=20261223-1" in core
+    assert "advanced-profile-scope.js?v=20261223-1" in core
     assert "new URLSearchParams" in core
     assert "get('profile')" in core
     assert "pdfEditorProfile=advanced?'advanced':'lightweight'" in core
@@ -48,7 +48,6 @@ def test_legacy_advanced_profile_skips_normal_nup_booklet_and_divider_helpers():
     assert "const ADVANCED_UNUSED_CORE_IDS=new Set([" in core
     assert "'pdfEditorNupHelperScriptV1'" in core
     assert "'pdfEditorDividerHelperScriptV1'" in core
-    assert "if(!advanced)ensureBookletStylesheet();" in core
     assert "if(advanced&&ADVANCED_UNUSED_CORE_IDS.has(entry.id))continue;" in core
 
 
@@ -172,7 +171,7 @@ def test_advanced_standalone_route_shares_access_guard_but_not_layout_boot_logic
     assert "root.dataset.pdfAdvancedStandaloneRoute='1'" in source
     assert "root.dataset.pdfPrintWorkflowSuppressed='standalone-advanced'" in source
     assert "function isPdfPrintEditor(){return ['/tools/pdf-editor.html','/pdf-editor','/pdf-editor/index.html']" in source
-    assert "isPdfPrintEditor()&&!legacyAdvancedProfile" in source
+    assert "if(!isPdfPrintEditor()||legacyAdvancedProfile)return true;" in source
 
 
 def test_runtime_bootstrap_protects_advanced_but_never_loads_general_pdf_runtime_for_it():

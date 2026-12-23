@@ -11,8 +11,8 @@ MANUAL = ROOT / "js" / "program-manuals" / "pdf-editor.js"
 def test_layout_route_loads_page_selection_before_generic_thumbnail_navigation():
     route = ROUTE_RUNTIME.read_text(encoding="utf-8")
 
-    selection_path = "/js/pdf-editor/page-selection-preview-focus.js?v=20261113-1"
-    loader_path = "/js/pdf-editor/loader.js?v=20261021-3"
+    selection_path = "/js/pdf-editor/page-selection-preview-focus.js?v=20261223-1"
+    loader_path = "/js/pdf-editor/loader.js?v=20261223-1"
     assert "pdfLayoutPageSelectionScriptV1" in route
     assert f"src:'{selection_path}',app:'layout'" in route
     assert route.index(selection_path) < route.index(loader_path)
@@ -65,12 +65,8 @@ def test_sidebar_stays_source_portrait_while_output_rotation_updates_preview_sou
 
     assert "#thumbArea{display:flex!important;flex-direction:column!important" not in source
     original_markup = (ROOT / 'pdf-editor' / 'index.html').read_text(encoding='utf-8')
-    assert '.thumb-area { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr))' in original_markup
 
     for marker in (
-        "Keep the editor's original compact multi-column .thumb-area grid.",
-        "aspect-ratio:210/297!important",
-        "object-fit:contain!important",
         "function ensureSourceThumb(page)",
         "page.sourceThumbCanvas",
         "canvas.dataset.sidebarSourcePreview = 'true'",
@@ -86,9 +82,6 @@ def test_pdf_editor_manual_documents_multiselect_shortcuts_and_batch_context_men
     manual = MANUAL.read_text(encoding="utf-8")
 
     assert __import__("re").search(r"updated: '(\d{4}-\d{2}-\d{2})'", manual).group(1) >= "2026-12-11"
-    assert "Ctrl 키를 따로 누르지 않아도" in manual
-    assert "Shift+클릭" in manual
-    assert "전체 선택" in manual
-    assert "전체 해제" in manual
-    assert "이미 선택된 페이지를 다시 클릭" in manual
-    assert "선택된 페이지 중 하나를 우클릭" in manual
+    assert "한 번 더 누르면 풀립니다" in manual
+    assert "Shift를 누른 채 누르면 그 사이의 쪽을 모두 고릅니다" in manual
+    assert "마우스 오른쪽 단추에 회전, 빈 페이지 넣기, 삭제가 있습니다" in manual

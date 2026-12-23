@@ -41,15 +41,13 @@ def test_fast_mode_divider_insert_reuses_existing_modal_api():
     assert "dividerModal" not in source
 
 
-def test_page_list_keeps_a_sticky_append_pdf_action_and_hides_legacy_jump_panel():
+def test_page_list_keeps_an_append_pdf_action():
     source = PREVIEW_HELPER.read_text(encoding="utf-8")
 
     for marker in (
         "function ensurePageListQuickAdd()",
         "pdfPageListQuickAddV1",
         "＋ PDF 추가 · 현재 작업에 이어 붙이기",
-        "position:sticky",
-        "#pdfFileNavigation,#pdfFileNavigationToolbar{display:none!important}",
         "const anchor = document.getElementById('pageProductivityPanelV3') || area",
     ):
         assert marker in source
@@ -78,5 +76,5 @@ def test_pdf_core_runtime_module_count_is_unchanged():
     source = CORE_RUNTIME.read_text(encoding="utf-8")
 
     assert source.count("src:'/js/pdf-editor/") == 8
-    assert "preview-row-default.js?v=20260831-1" in source
+    assert "preview-row-default.js?v=20261223-1" in source
     assert "divider-helper.js" in source

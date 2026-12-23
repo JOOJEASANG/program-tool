@@ -15,7 +15,7 @@ def test_standard_layout_loads_focused_preview_helper_only_for_layout_route():
     smooth = text(SMOOTH)
 
     assert "pdfLayoutSmoothPreviewScriptV1" in runtime
-    assert "/js/pdf-editor/layout-smooth-preview.js?v=20261021-2" in runtime
+    assert "/js/pdf-editor/layout-smooth-preview.js?v=20261223-1" in runtime
     assert "'pdfLayoutSmoothPreviewScriptV1'" in runtime
     assert "path.endsWith('/pdf-editor-advanced')" in smooth
     assert "if(advanced||!path.includes('/pdf-editor'))return;" in smooth
@@ -32,7 +32,6 @@ def test_layout_switches_to_windowed_preview_for_normal_multi_page_jobs():
         "pdf-import-committed",
         "PdfViewportLazyPreview",
         "lazy.requestRender(index)",
-        "빠른 배치 미리보기 ON",
         "현재 출력면 주변만 표시",
         "layout-focused-window-preview-v1",
     ):

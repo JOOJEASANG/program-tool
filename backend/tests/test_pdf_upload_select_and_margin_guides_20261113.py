@@ -27,29 +27,28 @@ def test_sheet_and_margin_guides_are_screen_only_and_use_real_mm():
     route=read("js/pdf-editor/route-runtime.js")
     browser=read("tests/browser/pdf-preview-margin-guides-smoke.html")
     runner=read("scripts/run_pdf_program_shell_smoke.sh")
-    assert "page-selection-preview-focus.js?v=20261113-1" in route
+    assert "page-selection-preview-focus.js?v=20261223-1" in route
     assert 'id="previewGuidesToggle"' in html
     assert "wrap.dataset.previewPaperWidthMm" in html
     assert "canvas.dataset['margin'+edge+'Mm']" in html
-    assert "#previewScroll .page-preview.pdf-paper-guides::after" in guide
-    assert "dashed #d97706" in guide
-    assert "attr(data-paper-mm)" in guide
+    style=read("css/pdf-layout-editor.css")
+    assert "#previewScroll .page-preview.pdf-paper-guides::after" in style
+    assert "attr(data-paper-mm)" in style
     assert "layoutMargins?.(index)" in guide
-    assert "page-preview.pdf-paper-guides::before" in guide
-    assert "@media print" in guide
+    assert "@media print{#previewScroll .page-preview.pdf-paper-guides{outline:0}" in style
     assert "context.getImageData" not in guide
     assert "ctx.drawImage" not in guide
     assert "guide was drawn into the PDF canvas" in browser
     assert "lazy preview replacement lost guides" in browser
     assert "pdf-preview-margin-guides-smoke.html" in runner
     crop=read("js/pdf-editor/crop-marks.js")
-    assert "crop-marks.js?v=20261113-1" in route
+    assert "crop-marks.js?v=20261223-1" in route
     assert "output.dataset.paperWidthMm = String(output.width / pxPerMm)" in crop
     assert "output.dataset['margin'+edge+'Mm']" in crop
     assert "addMarks(canvas, mm2px, index)" in crop
     assert "const actual=EDGES.map(edge=>" in guide
     assert "preview-selection-target" in guide
-    assert "data-lazy-selected" in guide
+    assert "data-lazy-selected" in style
     assert "window.PdfPrintMarks.addMarksToCanvas(source,1,8)" in browser
 
 

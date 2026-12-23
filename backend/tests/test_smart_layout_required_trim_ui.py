@@ -4,26 +4,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_required_trim_is_static_step3_and_front_back_is_step4():
+def test_trim_size_comes_before_the_sides_and_is_required():
     html = (ROOT / 'smart-print-layout' / 'index.html').read_text(encoding='utf-8')
 
-    trim_heading = '<h2>완성 크기 · 원본 자동 맞춤</h2>'
-    front_heading = '<h2>앞면 · 뒷면</h2>'
+    trim_heading = 'data-ps-tool="trim"'
+    front_heading = 'data-ps-tool="sides"'
     assert trim_heading in html
     assert front_heading in html
     assert html.index(trim_heading) < html.index(front_heading)
-    assert '<div class="step">STEP 3</div>\n        <h2>완성 크기 · 원본 자동 맞춤</h2>' in html
-    assert '<div class="step">STEP 4</div>\n        <h2>앞면 · 뒷면</h2>' in html
     assert 'id="trimGuideWidth"' in html and 'required aria-required="true"' in html
     assert 'id="trimGuideHeight"' in html and 'required aria-required="true"' in html
-    assert '입력한 재단크기로 완성 PDF에 재단표시 추가' in html
+    assert 'id="cropMarks"' in html and '자르는 위치 표시 추가' in html
 
 
 def test_final_controls_load_after_legacy_advanced_controls_and_restore_new_numbering():
     html = (ROOT / 'smart-print-layout' / 'index.html').read_text(encoding='utf-8')
     final_controls = (ROOT / 'js' / 'smart-print-layout' / 'final-controls.js').read_text(encoding='utf-8')
 
-    advanced_src = '/js/smart-print-layout/advanced-controls.js?v=20261022-1'
+    advanced_src = '/js/smart-print-layout/advanced-controls.js?v=20261223-1'
     final_src = '/js/smart-print-layout/final-controls.js?v='
     assert advanced_src in html and final_src in html
     assert html.index(advanced_src) < html.index(final_src)

@@ -153,14 +153,12 @@ def test_replaced_ui_has_upload_compare_and_relevant_product_types():
 
 def test_program_name_updated_across_home_and_help():
     index = (ROOT / "index.html").read_text(encoding="utf-8")
-    home = (ROOT / "js" / "pdf-suite-home-launcher.js").read_text(encoding="utf-8")
     manual = (ROOT / "js" / "program-manuals" / "design-bleed.js").read_text(encoding="utf-8")
-    for content in (index, home):
-        assert "name:'표지 디자인 제작'" in content
-        assert "name:'표지 디자인'" not in content
-        assert "url:'ai-design-maker/'" in content
-    assert "name:'완성 파일 도련 추가'" in manual
-    assert "거울 확장" in manual
+    assert "name:'표지 디자인 제작'" in index
+    assert "name:'표지 디자인'" not in index
+    assert "url:'ai-design-maker/'" in index
+    assert "name: '완성 파일 도련 추가'" in manual
+    assert "거울처럼 비추기" in manual
     assert "도련" in manual
 
 

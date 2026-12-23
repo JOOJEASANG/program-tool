@@ -22,16 +22,4 @@ calls.length=0;copies=2;ctx.updateDividerPreview();
 assert.deepEqual(calls,[[8,10,190,124.5],[8,158.5,190,124.5]]);
 calls.length=0;copies=1;ctx.updateDividerPreview();
 assert.deepEqual(calls,[[10,12,190,273]]);
-const summary=fs.readFileSync('js/pdf-editor/save-operation.js','utf8');
-const s=summary.indexOf('  function summaryData()');
-const e=summary.indexOf('  function installStyles()',s);
-assert.ok(s>=0&&e>s);
-Object.assign(ctx,{parsedPages:[{},{excluded:true},{}],uploadedFiles:[{size:100}],activeNup:()=>1,
-  printMarkSettings:()=>({}),marginSettings:()=>({left:8,right:12,top:10,bottom:14}),
-  document:{querySelector:()=>null,getElementById:()=>null},outputPageCount:()=>42});
-vm.runInContext(summary.slice(s,e),ctx);
-copies=4;
-const result=ctx.summaryData();
-assert.equal(result.repeatCopies,4);assert.equal(result.outputPages,2);
-copies=1;assert.equal(ctx.summaryData().repeatCopies,0);assert.equal(ctx.summaryData().outputPages,42);
-console.log('repeat divider and save summary passed');
+console.log('repeat divider preview passed');

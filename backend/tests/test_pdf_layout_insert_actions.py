@@ -2,18 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SIDEBAR = ROOT / "js" / "pdf-editor" / "simple-sidebar-ui.js"
 INSERT = ROOT / "js" / "pdf-editor" / "preview-insert-persistence.js"
-
-
-def test_sidebar_removes_print_output_tools_label_even_from_legacy_headers():
-    source = SIDEBAR.read_text(encoding="utf-8")
-
-    assert "function removePrintOutputToolLabel()" in source
-    assert "const target='인쇄출력도구'" in source
-    assert ".ps-tool-panel-head,.ps-tool-rail-title,[data-ps-tool-title]" in source
-    assert "ownText(node)" in source
-    assert "revision:'accessible-large-disclosure-controls-v2'" in source
 
 
 def test_preview_insert_buttons_use_document_capture_bridge_after_rerender():

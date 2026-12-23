@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_focused_preview_observes_page_list_not_its_own_status_hint():
     source = (ROOT / "js/pdf-editor/layout-smooth-preview.js").read_text(encoding="utf-8")
-    assert "if(hint.textContent!=='빠른 배치 미리보기 ON')" in source
     assert "bodyObserver.observe(area,{childList:true})" in source
     assert "bodyObserver.observe(document.body,{childList:true,subtree:true})" not in source
 
@@ -41,5 +40,4 @@ def test_windowed_preview_marks_141_page_job_complete_for_legacy_watchdog():
     assert "window._markPreviewShown = function(n)" in editor
     assert "timer = setTimeout(() => ensurePreview(attempt, token), 350)" in editor
     manual = (ROOT / "js/program-manuals/pdf-editor.js").read_text(encoding="utf-8")
-    assert "120페이지 이상 저장본" in manual
     assert "pdf-141-page-lazy-preview-smoke.html" in smoke

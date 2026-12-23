@@ -72,10 +72,9 @@ def test_all_primary_tool_routes_are_protected():
         '"pdf-suite/index.html"',
         '"pdf-editor/index.html"',
         '"pdf-editor-advanced/index.html"',
-        '"pdf-preflight/index.html"',
     ):
         assert path in protected_block
-    for route in ("/print-checker", "/smart-print-layout", "/pdf-suite", "/pdf-editor", "/pdf-preflight"):
+    for route in ("/print-checker", "/smart-print-layout", "/pdf-suite", "/pdf-editor"):
         assert route in frontend
         assert route in boot
     assert "FIREBASE_APPROVAL_BOOTSTRAP" in injector

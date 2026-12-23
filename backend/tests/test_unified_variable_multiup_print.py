@@ -43,6 +43,6 @@ def test_unified_modes_are_wired_and_user_guide_is_current():
         assert name in html
     for name in ("certificates","multi-variable","variable"):
         assert f'value="{name}"' in hub
-    for phrase in ("일반 가변인쇄","다단 가변인쇄","재단선","300건"):
+    for phrase in ("명단 인쇄","한 장에 여러 명","300명"):
         assert phrase in manual
-    assert "updated: '2026-12-11'" in manual
+    assert "updated: '2026-12-23'" in manual

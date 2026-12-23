@@ -94,9 +94,7 @@ def test_guide_uses_shared_safe_business_renderer() -> None:
 def test_obsolete_program_registry_is_removed() -> None:
     assert not (ROOT / "js" / "program-registry.js").exists()
     home = _read("index.html")
-    launcher = _read("js/pdf-suite-home-launcher.js")
     assert "window.ProgramStudioHome" in home
-    assert "normalizePrograms" in launcher
 
 
 def test_obsolete_generated_editor_workflow_is_removed() -> None:
@@ -118,14 +116,6 @@ def test_large_output_and_cleanup_contract_is_present() -> None:
     assert "cleanup_temporary_pdfs" in main
     assert "match /pdf_results/{userId}/{resultId}/{fileName}" in rules
     assert (ROOT / "storage-lifecycle.json").exists()
-
-
-def test_large_preflight_files_do_not_enable_direct_security_tools() -> None:
-    source = _read("pdf-preflight/index.html")
-    assert 'id="encryptBtn"' in source
-    assert 'id="decryptBtn"' in source
-    assert "selectedFile.size>20*1024*1024" in source
-    assert "암호 설정·해제는 20MB 이하 PDF만 지원합니다." in source
 
 
 def test_partial_page_repair_and_compression_fail_closed() -> None:

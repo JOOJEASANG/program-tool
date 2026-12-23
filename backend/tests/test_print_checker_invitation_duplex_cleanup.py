@@ -16,13 +16,13 @@ def test_invitation_notice_supports_front_back_pdf_preview():
     core = text(CORE)
     duplex = text(DUPLEX)
 
-    assert "/js/print-checker/invitation-duplex-fold.js?v=20260912-1" in index
+    assert "/js/print-checker/invitation-duplex-fold.js?v=20261223-1" in index
     assert index.index("production-guides-v2.js") < index.index("invitation-duplex-fold.js")
-    assert 'data-side="front"' in index and "앞면 · PDF 1p" in index
-    assert 'data-side="back"' in index and "뒷면 · PDF 2p" in index
+    assert 'data-side="front"' in index and "앞면 · PDF 1쪽" in index
+    assert 'data-side="back"' in index and "뒷면 · PDF 2쪽" in index
     assert "_pdfDoc.numPages >= 2 && _product !== 'booklet'" in core
-    assert "앞·뒷면은 2페이지 PDF 권장" in duplex
-    assert "1p=앞면, 2p=뒷면" in duplex
+    assert "앞면과 뒷면은 2쪽짜리 PDF 하나로 올리는 편이 좋습니다." in duplex
+    assert "앞면 1쪽 · 뒷면 2쪽" in duplex
     assert "초대장·안내장 앞·뒷면" in duplex
     assert "pdfPageCount" in duplex
 
@@ -39,9 +39,7 @@ def test_invitation_fold_direction_and_position_are_variable():
         'value="horizontal"',
         "function resolvedFold(current = specs())",
         "position / axis",
-        "위치를 비우면 정중앙",
-        "왼쪽에서 접는선 위치",
-        "위쪽에서 접는선 위치",
+        "비워 두면 한가운데",
         "fold.direction === 'vertical'",
         "v1-duplex-variable-fold",
     ):

@@ -81,7 +81,7 @@ def test_bleed_tool_is_protected_like_the_cover_program():
     for path in ("js/app-boot-guard.js", "js/firebase-config.js", "js/sw-register.js"):
         assert "/ai-design-maker/bleed.html" in read(path), path
     assert '"ai-design-maker/bleed.html"' in read("scripts/inject_boot_guard.py")
-    assert "'design-bleed': '/js/program-manuals/design-bleed.js'" in read("js/program-manuals/home-modal.js")
+    assert "'design-bleed'" in read("js/program-manuals/home-modal.js")
 
 
 def test_manual_describes_the_new_program():

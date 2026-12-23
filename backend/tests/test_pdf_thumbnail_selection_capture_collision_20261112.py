@@ -16,9 +16,6 @@ def read(path):
 def test_main_page_selection_has_visible_checkbox_and_blue_badge():
     page=read("pdf-editor/index.html")
     select=read("js/pdf-editor/page-selection-preview-focus.js")
-    assert "html.pdf-direct-thumb-selection #pageSidebar #thumbArea .pdf-page-select-checkbox" in page
-    assert "html.pdf-direct-thumb-selection #pageSidebar #thumbArea .thumb-item.page-selected .page-selection-mark" in page
-    assert ".thumb-item[data-batch-selected=\"true\"]::after{display:none!important}" in page
     assert "#pageSidebar #thumbArea .page-selection-mark,\n" not in page
     assert "item.classList.toggle('page-selected', selected)" in select
     assert "checkbox.checked = selected;" in select
@@ -51,7 +48,7 @@ def test_browser_renders_conflicting_modules_and_checks_81th_page_selection():
     test=read("tests/browser/pdf-page-select-icons-smoke.html")
     runner=read("scripts/run_pdf_program_shell_smoke.sh")
     assert "editor-interaction-polish.js?v=20261112-1" in test
-    assert "viewport-lazy-preview.js?v=20261112-5" in test
+    assert "viewport-lazy-preview.js?v=20261223-1" in test
     assert "window.__pdfEditorFastMode=true;" in test
     assert "legacy CSS still hides real source thumbnail canvases" in test
     assert "selected-page check badge is not visible" in test

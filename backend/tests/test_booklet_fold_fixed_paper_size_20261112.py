@@ -100,7 +100,7 @@ def test_booklet_browser_preview_and_export_share_zero_gutter_rules():
     controller = (root / "js/pdf-editor/booklet-sheet-preview.js").read_text(encoding="utf-8")
     backend = (root / "backend/services/pdf_engine.py").read_text(encoding="utf-8")
 
-    assert "<summary>한 면(1페이지) 실제 크기 · mm</summary>" in html
+    assert "<summary>한 쪽의 실제 크기 정하기</summary>" in html
     assert 'id="actualWidthMm"' in html and 'id="actualHeightMm"' in html
     assert 'id="bookletPageSizeHint"' in html
     assert "const spine = isBookletLayoutActive(nup);" in html

@@ -16,7 +16,7 @@ def test_print_checker_uses_paper_option_only_automatic_spine_calculator():
     index = text(INDEX)
     source = text(SPINE)
 
-    assert "/js/print-checker/spine-calculator-v2.js?v=20260910-2" in index
+    assert "/js/print-checker/spine-calculator-v2.js?v=20261223-1" in index
     assert "BINDING_ALLOWANCE_MM = 0.5" in source
     assert "PAPER_PROFILES" in source
     assert "mojo80" in source and "caliper: 0.100" in source and "factor: 1.0" in source

@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SAFETY = ROOT / "js" / "pdf-editor" / "import-transaction-safety.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 UPLOAD_FIX = ROOT / "js" / "pdf-editor" / "upload-fix.js"
 BEHAVIOR = ROOT / "backend" / "tests" / "test_pdf_import_transaction_safety_behavior.cjs"
 

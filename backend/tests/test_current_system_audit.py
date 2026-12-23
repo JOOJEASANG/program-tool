@@ -36,7 +36,7 @@ def test_obsolete_compatibility_helpers_are_removed():
 def test_branding_is_consistent_on_current_public_pages():
     for path in (
         "index.html", "login.html", "admin.html", "guide.html",
-        "pdf-editor/index.html", "pdf-preflight/index.html",
+        "pdf-editor/index.html", "pdf-suite/index.html",
         "perfect-binding-cover/index.html",
     ):
         text = read(path)
@@ -61,11 +61,11 @@ def test_pdf_editor_has_no_dead_cloud_file_library_or_eval():
 
 def test_upload_surfaces_are_keyboard_accessible():
     editor = read("pdf-editor/index.html")
-    preflight = read("pdf-preflight/index.html")
+    suite = read("js/pdf-suite/tool-panel.js")
     assert 'id="uploadZone" role="button" tabindex="0"' in editor
     assert "e.key === 'Enter' || e.key === ' '" in editor
-    assert 'id="uploadZone" role="button" tabindex="0"' in preflight
-    assert "event.key==='Enter'||event.key===' '" in preflight
+    # PDF 유틸리티의 올리는 칸은 파일 선택 칸을 품은 label이라 키보드로도 열린다.
+    assert '<label class="upload-zone pt-drop' in suite and 'type="file"' in suite
 
 
 def test_pdf_editor_stable_loader_is_small_and_polling_is_bounded():

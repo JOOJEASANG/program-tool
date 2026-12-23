@@ -115,7 +115,7 @@ def test_pdf_layout_frontend_exposes_actual_mm_size_controls_and_server_contract
     manual = (ROOT / "js" / "program-manuals" / "pdf-editor.js").read_text(encoding="utf-8")
 
     for marker in (
-        "실제 출력크기 지정",
+        "한 쪽의 실제 크기 정하기",
         "actualWidthMm",
         "actualHeightMm",
         "원본 PDF 크기 불러오기",
@@ -130,5 +130,4 @@ def test_pdf_layout_frontend_exposes_actual_mm_size_controls_and_server_contract
     ):
         assert marker in index
 
-    assert "실제 출력 크기" in manual
-    assert "가로·세로" in manual
+    assert "한 쪽의 실제 크기 정하기" in manual

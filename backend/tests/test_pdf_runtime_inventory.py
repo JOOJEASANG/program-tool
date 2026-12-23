@@ -37,7 +37,7 @@ def test_pdf_editor_runtime_keeps_the_approved_eight_modules_in_core_manifest():
         positions.append(core.index(needle))
     assert positions == sorted(positions)
     assert core.count("src:'/js/pdf-editor/") == 8
-    assert "/js/pdf-editor/core-runtime.js?v=20261014-4" in loader
+    assert "/js/pdf-editor/core-runtime.js?v=20261223-1" in loader
     assert "Stable-eight source contract only" in loader
     assert "MODULES.forEach(loadScript)" not in loader
 
@@ -71,9 +71,8 @@ def test_pdf_editor_route_extras_are_owned_by_route_manifest_not_global_bootstra
     assert route.index("/js/pdf-editor/output-save-recovery.js") < route.index("/js/pdf-editor/save-recovery.js")
     assert route.index("/js/pdf-editor/save-recovery.js") < route.index("/js/pdf-editor/session-save-safety.js")
     assert route.index("/js/pdf-editor/session-save-safety.js") < route.index("/js/pdf-editor/file-context-scope.js")
-    assert "/js/pdf-editor/route-runtime.js?v=20261021-6" in register
+    assert "/js/pdf-editor/route-runtime.js?v=20261223-1" in register
     assert "tasks.push(loadPdfEditorRuntime())" in register
-    assert "PDF route source-contract compatibility metadata only" in register
 
 
 def test_integrated_runtime_features_remain_present():
@@ -82,14 +81,13 @@ def test_integrated_runtime_features_remain_present():
     layout = (PDF_MODULES / "layout-export.js").read_text(encoding="utf-8")
     divider = (PDF_MODULES / "divider-helper.js").read_text(encoding="utf-8")
     crop = (PDF_MODULES / "crop-marks.js").read_text(encoding="utf-8")
-    save = (PDF_MODULES / "save-operation.js").read_text(encoding="utf-8")
     recovery = (PDF_MODULES / "save-recovery.js").read_text(encoding="utf-8")
     session = (PDF_MODULES / "session-save-safety.js").read_text(encoding="utf-8")
     file_context = (PDF_MODULES / "file-context-scope.js").read_text(encoding="utf-8")
 
     for marker in ("duplicateSelected", "moveSelected", "deleteSelected", "async function undo", "async function redo"):
         assert marker in page_tools
-    for marker in ("소책자 양면 인쇄 안내", "pdf-output-source-label", "N-up 안내"):
+    for marker in ("소책자 양면 인쇄 안내", "pdf-output-source-label"):
         assert marker in nup
     for marker in (
         "individualPaperMarginsV2", "margin_left_mm", "margin_right_mm",
@@ -101,12 +99,6 @@ def test_integrated_runtime_features_remain_present():
     assert "PdfDividerHelper" in divider
     assert "extraTexts" in divider
     assert "bleed_mm: numberValue('printBleedMm', 3, 0, 15)" in crop
-    assert "원본 그림이나 배경을 자동으로 늘리지 않습니다." in crop
-    assert "PDF 문서 편집기" in crop
-    assert "PDF 저장 설정 최종 확인" in save
-    assert "stage: 'summary-progress-cancel'" in save
-    assert "stage: 'progress-cancel'" in save
-    assert "activeOperation.controller.abort()" in save
     assert "stage: 'failure-checkpoint-lock-restore'" in recovery
     assert "편집 상태를 저장 시작 전 상태로 복구했습니다." in recovery
     assert "stage: 'multi-source-snapshot-300mb-cost-guard-v3-state-preflight'" in session

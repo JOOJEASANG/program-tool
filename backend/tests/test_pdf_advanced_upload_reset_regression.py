@@ -15,7 +15,6 @@ def test_sidebar_hotfix_avoids_competing_subtree_observers():
     assert "workspace-page-sidebar-v6.js" not in facing
     assert "MutationObserver" not in fix
     assert "subtree: true" not in fix
-    assert ".page-item-info span{display:none!important}" in fix
 
 
 def test_workspace_reset_clears_new_trim_state_and_preserves_bound_objects():

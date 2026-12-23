@@ -90,6 +90,40 @@ def test_retry_reports_final_failure_without_sleep(monkeypatch):
     assert attempts == 3
 
 
+def test_deployed_page_checks_match_the_pages_in_this_repository(monkeypatch):
+    """배포 뒤 확인하는 문구가 실제 화면과 어긋나면 배포가 끝나고서야 실패하므로 미리 맞춰 본다."""
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import inject_boot_guard as guard
+
+    hosting = json.loads((ROOT / "firebase.json").read_text(encoding="utf-8"))["hosting"]
+    csp = next(h["value"] for rule in hosting["headers"] for h in rule["headers"] if h["key"] == "Content-Security-Policy")
+    moved = {rule["source"].removesuffix("{,/**}"): rule["destination"] for rule in hosting["redirects"]}
+
+    def fetch(base_url, path, _timeout):
+        path = path.rstrip("/") or "/"
+        path = moved.get(path, path).split("?")[0]
+        headers = frameable_headers() | {"content-security-policy": csp}
+        if path.endswith(".js"):
+            headers["content-type"] = "text/javascript; charset=utf-8"
+        source = next(
+            item for item in (ROOT / path.lstrip("/"), ROOT / path.lstrip("/") / "index.html", ROOT / f"{path.lstrip('/')}.html")
+            if item.is_file()
+        )
+        text = source.read_text(encoding="utf-8")
+        if source.suffix == ".html" and guard.should_inject(source, text):
+            text = guard.inject_guard(text, guard.current_version(), approval_required=guard.requires_approval(source))
+        return result(text, headers=headers, url=base_url.rstrip("/") + path)
+
+    monkeypatch.setattr(smoke, "_fetch", fetch)
+    smoke.run_smoke_checks(
+        "https://example.test",
+        expected_version=smoke.expected_version_from_repository(),
+        include_api=False,
+        attempts=1,
+        delay_seconds=0,
+    )
+
+
 def test_preview_and_production_workflows_run_smoke_checks():
     preview = (ROOT / ".github/workflows/firebase-preview.yml").read_text(encoding="utf-8")
     production = (ROOT / ".github/workflows/firebase-deploy.yml").read_text(encoding="utf-8")

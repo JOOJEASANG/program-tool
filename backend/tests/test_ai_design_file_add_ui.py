@@ -14,5 +14,5 @@ def test_design_enhancer_uses_one_explicit_upload_instead_of_ai_design_prompt():
     assert 'id="processBtn"' in page
     assert 'id="generateBtn"' not in page
     assert "async function receiveFile(file)" in script
-    assert "PDF·JPG·PNG·WEBP" in manual
+    assert "PDF, JPG, PNG, WebP 한 개를 100MB까지" in manual
     assert "updated: '2026-12-23'" in manual

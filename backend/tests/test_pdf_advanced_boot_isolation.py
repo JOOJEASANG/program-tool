@@ -24,7 +24,7 @@ def test_standalone_advanced_pdf_editor_is_not_a_general_print_editor():
     definition = source.split("function isPdfPrintEditor(){", 1)[1].split("function isLegacyAdvancedPdfProfile", 1)[0]
     assert "'/pdf-editor-advanced'" not in definition
     assert "'/pdf-editor'" in definition
-    assert "isPdfPrintEditor()&&!legacyAdvancedProfile" in source
+    assert "if(!isPdfPrintEditor()||legacyAdvancedProfile)return true;" in source
 
 
 def test_standalone_advanced_pdf_editor_does_not_need_legacy_hide_css():

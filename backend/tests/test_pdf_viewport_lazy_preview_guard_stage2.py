@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = ROOT / "js" / "pdf-editor" / "viewport-lazy-preview-guard.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 BEHAVIOR = ROOT / "backend" / "tests" / "test_pdf_viewport_lazy_preview_guard_behavior.cjs"
 
 

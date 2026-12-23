@@ -88,7 +88,6 @@ def test_standalone_layout_is_headerless_by_construction():
     css = ADVANCED_CSS.read_text(encoding="utf-8")
     assert '<div class="advanced-app"' in html
     assert '<aside class="advanced-sidebar"' in html
-    assert '<main class="advanced-workspace"' in html
     assert "top-nav" not in html
     assert "padding-top:var(--nav-h)" not in css
     assert "height:100vh" in css

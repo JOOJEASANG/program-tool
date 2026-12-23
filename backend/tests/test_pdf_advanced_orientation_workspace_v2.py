@@ -52,7 +52,6 @@ def test_workspace_v2_contract_covers_all_requested_controls():
     preview = (ROOT / "js" / "pdf-editor-advanced" / "preview.js").read_text(encoding="utf-8")
     state = (ROOT / "js" / "pdf-editor-advanced" / "state.js").read_text(encoding="utf-8")
     app = (ROOT / "js" / "pdf-editor-advanced" / "app.js").read_text(encoding="utf-8")
-    css = (ROOT / "css" / "pdf-editor-advanced-workspace-v2.css").read_text(encoding="utf-8")
     bridge = (ROOT / "js" / "pdf-editor-advanced" / "facing-upload.js").read_text(encoding="utf-8")
 
     # PDF /Rotate is preserved on import instead of forcing every page to 0°.
@@ -61,7 +60,6 @@ def test_workspace_v2_contract_covers_all_requested_controls():
 
     # The right workspace displays a two-page pair and previous/next move by one page.
     assert "pairPreviewRow" in workspace and "pairPrevBtn" in workspace and "pairNextBtn" in workspace
-    assert 'aria-label="이전 페이지"' in workspace and 'aria-label="다음 페이지"' in workspace
     assert "const target = index + direction;" in workspace
     assert "index <= 0" in workspace and "index >= advancedState.pages.length - 1" in workspace
 
@@ -78,6 +76,4 @@ def test_workspace_v2_contract_covers_all_requested_controls():
     # The page list is deliberately lightweight: page number only, no filename or thumbnails.
     assert "renderThumbnail" not in app
     assert "source.textContent = page.sourceName" not in app
-    assert ".page-item-info span{display:none!important}" in css
-    assert "grid-template-columns:1fr 1fr" in css
     assert "import './workspace-v2.js';" in bridge
