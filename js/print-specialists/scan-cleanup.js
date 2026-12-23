@@ -35,7 +35,7 @@ function install(){
       kind=/\.pdf$/i.test(file.name)||file.type==='application/pdf'?'pdf':'image';
       if(kind==='pdf'){
         await ctx.library('pdfjs');pdfBytes=await file.arrayBuffer();
-        const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(pdfBytes.slice(0))}).promise;
+        const doc=await window.pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(pdfBytes.slice(0))}).promise;
         pages=doc.numPages;await doc.destroy();
       }else pages=1;
       if(pages>20)throw Error('20페이지를 초과했습니다. PDF를 나누어 처리하세요.');
@@ -51,7 +51,7 @@ function install(){
      let widthMm,heightMm,canvas;
      if(kind==='pdf'){
        // Separate copy prevents pdfjs from detaching a reusable ArrayBuffer.
-       const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(pdfBytes.slice(0))}).promise;
+       const doc=await window.pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(pdfBytes.slice(0))}).promise;
        try{
          const page=await doc.getPage(index+1),vp=page.getViewport({scale:dpi/72});
          widthMm=vp.width*25.4/dpi;heightMm=vp.height*25.4/dpi;

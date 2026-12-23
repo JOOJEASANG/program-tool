@@ -48,7 +48,7 @@ def test_print_checker_covers_all_product_types_and_query_aliases():
 def test_print_checker_uses_real_pdf_rendering_and_physical_mm_checks():
     js = read("js/print-checker/print-checker.js")
     assert "pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.js" in js
-    assert "getDocument({ data: bytes })" in js
+    assert "getDocument({ isEvalSupported:false, data: bytes })" in js
     assert "page.getViewport({ scale: 1 })" in js
     assert "25.4 / 72" in js
     assert "renderPdfPage" in js

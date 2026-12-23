@@ -89,7 +89,7 @@
     const pdfjs=await ensurePdfJs();
     try{
       const bytes=new Uint8Array(await file.arrayBuffer());
-      return await pdfjs.getDocument({data:bytes,disableFontFace:false,useSystemFonts:true}).promise;
+      return await pdfjs.getDocument({isEvalSupported:false,data:bytes,disableFontFace:false,useSystemFonts:true}).promise;
     }catch(error){
       const text=String(error?.message||'');
       if(/password|encrypted/i.test(text))throw new Error('암호화된 PDF입니다. 먼저 암호를 해제하세요.');

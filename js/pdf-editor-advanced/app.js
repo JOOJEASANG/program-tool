@@ -316,7 +316,7 @@ export async function loadPdfFiles(fileList, { replace = false, validatePages = 
       const file = incoming[fileOffset];
       setStatus(`PDF 읽는 중... (${fileOffset + 1}/${incoming.length})`);
       const data = new Uint8Array(await file.arrayBuffer());
-      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const pdf = await pdfjsLib.getDocument({ isEvalSupported:false, data }).promise;
       const fileIndex = baseFileIndex + fileOffset;
       const pages = [];
       if ((replace ? 0 : advancedState.pages.length) + staged.reduce((sum, item) => sum + item.pages.length, 0) + pdf.numPages > 2000) {

@@ -247,7 +247,7 @@
   }
   async function convertPdfToImages(file, pdfjs, jszip) {
     const data = await file.arrayBuffer();
-    const pdf = await pdfjs.getDocument({ data }).promise;
+    const pdf = await pdfjs.getDocument({ isEvalSupported:false, data }).promise;
     if (pdf.numPages > MAX_PAGES) { if (typeof pdf.destroy === 'function') await pdf.destroy(); throw new Error(`최대 ${MAX_PAGES}페이지까지 변환할 수 있습니다.`); }
     const zip = new jszip(); const size = $('pdficPdfSize').value; const orientation = $('pdficPdfOrientation').value; const dpi = Number($('pdficDpi').value || 150); const format = $('pdficImageFormat').value;
     let accumulatedPixels = 0;

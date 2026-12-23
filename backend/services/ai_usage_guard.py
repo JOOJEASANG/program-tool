@@ -33,11 +33,6 @@ POLICIES = {
         window=timedelta(minutes=10),
         lease=timedelta(minutes=6),
     ),
-    "layout": AiUsagePolicy(
-        max_requests=15,
-        window=timedelta(minutes=10),
-        lease=timedelta(minutes=2),
-    ),
 }
 
 
@@ -117,8 +112,7 @@ def _budget_limits(kind: str = "image") -> dict[str, int]:
     K_SERVICE is supplied by the deployed Cloud Run functions runtime.
     Environment values can adjust the limits without changing source code.
     """
-    defaults = {"image": {"daily": 5, "monthly": 50},
-                "layout": {"daily": 30, "monthly": 300}}
+    defaults = {"image": {"daily": 5, "monthly": 50}}
     if kind not in defaults:
         raise ValueError("unsupported budget kind")
     limits = {}

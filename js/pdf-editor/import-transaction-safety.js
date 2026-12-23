@@ -189,6 +189,7 @@
   async function safePdfGetDocument(buffer, heavyMode) {
     const options = {
       data: buffer,
+      isEvalSupported: false,
       disableAutoFetch: Boolean(heavyMode),
       disableStream: false,
       disableFontFace: Boolean(heavyMode),

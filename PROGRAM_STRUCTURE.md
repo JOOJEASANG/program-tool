@@ -135,8 +135,7 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/pdf-editor-advanced/state.js`
 - `js/pdf-editor-advanced/preview.js`
 - `js/pdf-editor-advanced/api.js`
-- `js/pdf-editor-advanced/print-review.js`: 인쇄용지 중앙 배치, 재단선·안전영역, 전체 페이지 검사
-- `js/pdf-editor-advanced/print-review-validation.js`: 인쇄 검토 필수 규격 검증
+- `js/pdf-editor-advanced/workspace-inline-review-v4.js`: 편집 화면 안에서 재단선·안전영역 검토
 
 ### PDF 검사·유틸리티
 

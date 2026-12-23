@@ -127,7 +127,7 @@
       const [pdfjs,PDFLib,Tesseract]=await Promise.all([ensurePdfJs(),ensurePdfLib(),ensureTesseract()]);
       const raw=new Uint8Array(await file.arrayBuffer());
       let pdf;
-      try{pdf=await pdfjs.getDocument({data:raw.slice()}).promise;}catch(error){if(/password/i.test(String(error?.message||'')))throw new Error('암호화된 PDF입니다. 먼저 암호를 해제하세요.');throw new Error('PDF를 열 수 없습니다.');}
+      try{pdf=await pdfjs.getDocument({isEvalSupported:false,data:raw.slice()}).promise;}catch(error){if(/password/i.test(String(error?.message||'')))throw new Error('암호화된 PDF입니다. 먼저 암호를 해제하세요.');throw new Error('PDF를 열 수 없습니다.');}
       if(pdf.numPages>MAX_OCR_PAGES)throw new Error(`OCR은 최대 ${MAX_OCR_PAGES}페이지까지 지원합니다.`);
       const sourceDoc=await PDFLib.PDFDocument.load(raw,{ignoreEncryption:false,updateMetadata:false});
       const output=mode==='pdf'?await PDFLib.PDFDocument.create():null;const textPages=[];

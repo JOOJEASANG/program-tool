@@ -107,7 +107,7 @@
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (current !== serial) throw new Error('stale PDF analysis');
-    const task = lib.getDocument({ data: bytes, disableAutoFetch: true });
+    const task = lib.getDocument({ isEvalSupported:false, data: bytes, disableAutoFetch: true });
     const doc = await task.promise;
     const pages = [];
     const fonts = new Set();

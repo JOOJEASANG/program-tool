@@ -110,7 +110,7 @@ def usage_limits(uid):
         return jsonify({"detail": "회원 ID가 올바르지 않습니다."}), 400
     try:
         ceilings = {"pdf_daily": daily_limit()}
-        for kind in ("image", "layout"):
+        for kind in ("image",):
             ceilings.update({f"{kind}_{period}": value for period, value in _budget_limits(kind).items()})
         ceilings = {key: value for key, value in ceilings.items() if value > 0}
         db = firestore.client()

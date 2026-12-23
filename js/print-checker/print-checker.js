@@ -348,7 +348,7 @@ const PrintChecker = (() => {
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (serial !== _loadSerial) return;
-    const loadingTask = lib.getDocument({ data: bytes });
+    const loadingTask = lib.getDocument({ isEvalSupported:false, data: bytes });
     const documentProxy = await loadingTask.promise;
     if (serial !== _loadSerial) {
       try { await documentProxy.destroy?.(); } catch (_) {}

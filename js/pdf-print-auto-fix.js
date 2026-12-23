@@ -167,9 +167,9 @@
     }
     async function openPreviewDocs(file,blob,epoch) {
       const lib=await ensurePdfJs();
-      const original=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+      const original=await lib.getDocument({isEvalSupported:false,data:await file.arrayBuffer()}).promise;
       try{
-        const fixed=await lib.getDocument({data:await blob.arrayBuffer()}).promise;
+        const fixed=await lib.getDocument({isEvalSupported:false,data:await blob.arrayBuffer()}).promise;
         if(epoch!==state.epoch){await original.destroy();await fixed.destroy();return;}
         state.docs=[original,fixed];
         const select=find('page');

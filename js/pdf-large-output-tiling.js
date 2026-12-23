@@ -186,7 +186,7 @@
   async function inspectPdf(file){
     const {pdfjs}=await libraries();
     const bytes=await file.arrayBuffer();
-    const doc=await pdfjs.getDocument({data:bytes}).promise;
+    const doc=await pdfjs.getDocument({isEvalSupported:false,data:bytes}).promise;
     try{
     if(doc.numPages>50)throw new Error('대형 분할 출력은 PDF 최대 50페이지까지 지원합니다.');
     const pages=[];

@@ -201,7 +201,7 @@
             if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw Error('PDF 파일만 선택하세요.');
             await ctx.library('pdfjs');
             pdfBytes=new Uint8Array(await file.arrayBuffer());
-            const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(pdfBytes)}).promise;
+            const doc=await window.pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(pdfBytes)}).promise;
             if(doc.numPages!==1){await doc.destroy();throw Error('상장 원본은 1페이지 PDF만 지원합니다.');}
             const page=await doc.getPage(1);
             if(((page.rotate||0)%360+360)%360!==0){await doc.destroy();throw Error('회전된 PDF 원본은 PDF배치에서 먼저 0도로 정리한 뒤 사용하세요.');}

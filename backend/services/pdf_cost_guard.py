@@ -19,7 +19,7 @@ def is_metered_pdf_job(path: str, method: str) -> bool:
     path = path.rstrip("/")
     if path in ("/api/pdf/stage-upload", "/api/pdf/session-stage-upload"):
         return False
-    if path.startswith(("/api/preflight/ai-design/", "/api/preflight/ai-design-maker/")):
+    if path.startswith("/api/preflight/ai-design-maker/"):
         return False
     return path.startswith(("/api/pdf/", "/api/pdf-tools/", "/api/pdf-utility/",
                             "/api/preflight/", "/api/design-bleed/"))
