@@ -1,0 +1,136 @@
+// 표지 디자인 제작을 실제 Chrome에서 조작하고, 저장된 PDF를 PyMuPDF로 검사합니다.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = path.join(root, 'browser-smoke-artifacts'); fs.mkdirSync(out, {recursive: true});
+const executablePath = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(x => fs.existsSync(x));
+const headers = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8')).hosting.headers.flatMap(rule => rule.headers);
+const csp = headers.find(h => h.key === 'Content-Security-Policy').value;
+const types = {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json'};
+const server = http.createServer((req, res) => {
+  let name = path.resolve(root, '.' + decodeURIComponent(req.url.split('?')[0]));
+  if (!name.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
+  if (fs.existsSync(name) && fs.statSync(name).isDirectory()) name = path.join(name, 'index.html');
+  if (!fs.existsSync(name)) { res.writeHead(404); res.end(); return; }
+  res.setHeader('Content-Type', types[path.extname(name)] || 'application/octet-stream');
+  res.setHeader('Content-Security-Policy', csp);
+  res.end(fs.readFileSync(name));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+
+const firebaseStub = `(() => {
+  const user = {uid: 'u1', email: 'smoke@example.test', displayName: '시험', getIdToken: async () => 'token', getIdTokenResult: async () => ({claims: {}})};
+  const docs = {'user_permissions/u1': {status: 'approved'}};
+  const auth = {currentUser: user, onAuthStateChanged(cb) { setTimeout(() => cb(user), 0); return () => {}; }, setPersistence: async () => {}, signOut: async () => {}};
+  const doc = p => ({id: p.split('/').pop(), collection: n => col(p + '/' + n), get: async () => ({exists: p in docs, data: () => docs[p]}), set: async d => { docs[p] = d; }, onSnapshot: () => () => {}});
+  const col = p => { const q = {doc: id => doc(p + '/' + id), orderBy: () => q, limit: () => q, where: () => q, get: async () => ({forEach() {}, docs: [], size: 0, empty: true})}; return q; };
+  const authFactory = () => auth; authFactory.Auth = {Persistence: {LOCAL: 'local'}}; authFactory.GoogleAuthProvider = class { setCustomParameters() {} };
+  const store = () => ({collection: col, doc}); store.FieldValue = {serverTimestamp() {}}; store.Timestamp = {now: () => ({toDate: () => new Date()})};
+  window.firebase = {apps: [], initializeApp() { this.apps.push(1); return {}; }, app: () => ({options: {}}), auth: authFactory, firestore: store, storage: () => ({ref: () => ({})})};
+})();`;
+
+let browser;
+try {
+  browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu']});
+  const context = await browser.newContext({viewport: {width: 1440, height: 900}, acceptDownloads: true});
+  const page = await context.newPage(), problems = [], requests = [];
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', error => problems.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
+  await context.route('**/firebase-app-compat.js', route => route.fulfill({contentType: 'text/javascript', body: firebaseStub}));
+  await context.route(/gstatic\.com.*(auth|firestore|storage)-compat/, route => route.fulfill({contentType: 'text/javascript', body: ''}));
+  // 인터넷이 막힌 곳에서는 같은 파일을 담은 폴더로 대신할 수 있습니다.
+  if (process.env.PRINT_VENDOR_DIR) await context.route(/cdn\.jsdelivr\.net/, route => {
+    const file = path.join(process.env.PRINT_VENDOR_DIR, path.basename(new URL(route.request().url()).pathname));
+    if (!fs.existsSync(file)) return route.fulfill({status: 200, contentType: 'text/css', body: ''});
+    return route.fulfill({path: file, contentType: file.endsWith('.js') ? 'text/javascript' : 'font/woff', headers: {'access-control-allow-origin': '*'}});
+  });
+  let art = '';
+  await page.route('**/api/preflight/ai-design-maker/cover-background', route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({json: {image_base64: art, mime_type: 'image/png'}});
+  });
+
+  await page.goto(`http://127.0.0.1:${server.address().port}/ai-design-maker/`);
+  await page.waitForSelector('#studio:not([hidden])');
+  art = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    canvas.width = 800; canvas.height = 1120;
+    pen.fillStyle = '#20405c'; pen.fillRect(0, 0, 800, 1120); pen.fillStyle = '#e0a030'; pen.fillRect(0, 0, 400, 560);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const doc = () => page.evaluate(() => structuredClone(window.CoverStudio.app.doc));
+  const tool = name => page.click(`[data-tool="${name}"]`);
+
+  // 문구를 놓고, 끌어 옮기고, 되돌립니다.
+  await tool('text');
+  await page.click('#textAdd button[value="title"]');
+  await page.fill('#textValue', '연차 보고서');
+  await page.locator('#textValue').blur();
+  await page.waitForFunction(() => document.querySelector('.cs-item path')?.getAttribute('d')?.length > 200);
+  const before = (await doc()).items[0], box = await page.locator('.cs-box').boundingBox();
+  assert.equal(before.face, 'front');
+  await page.mouse.move(box.x + 30, box.y + 20); await page.mouse.down();
+  await page.mouse.move(box.x + 30, box.y + 160, {steps: 6}); await page.mouse.up();
+  assert.ok((await doc()).items[0].y > before.y + 30, '끌어서 이동');
+  await page.keyboard.press('Control+z');
+  assert.ok(Math.abs((await doc()).items[0].y - before.y) < .01, '되돌리기');
+
+  // 책등 문구
+  await tool('text');
+  await page.click('#textAdd button[value="spine"]');
+  await page.fill('#textValue', '연차 보고서');
+  await page.locator('#textValue').blur();
+
+  // 앞표지만 AI로 채우면 뒷표지는 그대로입니다.
+  await page.evaluate(() => { window.CoverStudio.app.doc.faces.back.color = '#ddeedd'; });
+  await tool('ai');
+  await page.fill('#aiRequest', '산 능선');
+  await page.click('#aiGenerate');
+  await page.waitForFunction(() => window.CoverStudio.app.doc.faces.front.art);
+  let now = await doc();
+  assert.equal(now.faces.back.art, null); assert.equal(now.faces.back.color, '#ddeedd');
+  assert.equal(requests.length, 1); assert.equal(requests[0].cover_mode, 'front');
+  assert.notEqual(now.faces.spine.color, '#ffffff', '책등 색이 앞표지를 따라감');
+
+  // 면마다 보기
+  for (const face of ['back', 'spine', 'front']) {
+    await page.click(`#viewTabs button[value="${face}"]`);
+    assert.equal(await page.evaluate(() => window.CoverStudio.app.view), face);
+  }
+  await page.click('#viewTabs button[value="spread"]');
+
+  // 자동 저장 뒤 새로고침
+  await page.waitForFunction(() => document.getElementById('saveState').textContent.includes('자동 저장됨'));
+  now = await doc();
+  await page.reload();
+  await page.waitForFunction(() => window.CoverStudio?.app?.doc.items.length === 2);
+  assert.deepEqual((await doc()).faces, now.faces, '새로고침 뒤 복원');
+
+  // PDF
+  await page.click('#exportBtn');
+  const files = [];
+  for (const [layout, marks] of [['spread', false], ['faces', true]]) {
+    await page.check(`input[name="layout"][value="${layout}"]`);
+    await page.setChecked('#markOn', marks);
+    const waiting = page.waitForEvent('download', {timeout: 60000});
+    await page.click('#exportPdf');
+    const file = path.join(out, `cover-${layout}.pdf`);
+    await (await waiting).saveAs(file);
+    files.push(file);
+    await page.waitForFunction(() => !document.getElementById('exportPdf').disabled);
+  }
+  await page.screenshot({path: path.join(out, 'cover-studio.png')});
+  assert.deepEqual(problems, []);
+  execFileSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/verify_cover_studio_smoke.py'), ...files], {stdio: 'inherit'});
+  console.log('PASS: 표지 디자인 제작 브라우저 시험');
+} finally {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}

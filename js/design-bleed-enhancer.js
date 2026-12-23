@@ -582,6 +582,7 @@
       if(eventName==='drop')receiveFile([...event.dataTransfer.files].find(f=>ALLOWED.test(f.name||'')));
     }));
     $('helpBtn').addEventListener('click',()=>{
+      if(window.ProgramManualHomeModal){window.ProgramManualHomeModal.open('design-bleed',$('helpBtn'));return;}
       $('helpGuide').open=true;
       $('helpGuide').scrollIntoView({behavior:'smooth',block:'center'});
     });

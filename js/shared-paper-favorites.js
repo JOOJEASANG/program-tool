@@ -100,7 +100,7 @@
       '<label for="sharedPaperSelect">자주 쓰는 용지 · 모든 프로그램 공통</label>',
       '<div class="shared-paper-row"><select id="sharedPaperSelect" aria-label="저장한 용지 규격"><option value="">저장된 용지 선택</option></select><button type="button" id="sharedPaperApply">적용</button></div>',
       '<div class="shared-paper-row"><input id="sharedPaperName" type="text" maxlength="32" aria-label="저장할 규격 이름" placeholder="예: 디지털출력 305×457"><button type="button" id="sharedPaperSave">현재 크기 저장</button><button type="button" id="sharedPaperDelete" class="secondary">삭제</button></div>',
-      '<small>같은 브라우저에서 PDF배치·PDF편집·스마트 인쇄배치·디자인 보완이 목록을 공유합니다.</small>',
+      '<small>같은 브라우저에서 PDF배치·PDF편집·스마트 인쇄배치·도련 추가가 목록을 공유합니다.</small>',
       '<div id="sharedPaperStatus" class="shared-paper-status" role="status" aria-live="polite"></div>'
     ].join('');
     const parent=a.target.closest('.field')||a.target.closest('.tool-section')||a.target.parentElement;

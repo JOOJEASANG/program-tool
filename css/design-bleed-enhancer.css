@@ -81,6 +81,7 @@ html[data-program="design-bleed-enhancer"] .sidebar-action:hover { background:#f
 html[data-program="design-bleed-enhancer"] .sidebar-nav-icon { width:34px; min-width:34px; padding:0; }
 html[data-program="design-bleed-enhancer"] .sidebar-nav-icon svg { width:15px; height:15px; }
 html[data-program="design-bleed-enhancer"] .sidebar-program-title { padding:12px 0 9px; }
+html[data-program="design-bleed-enhancer"] .sidebar-program-title a { color:#0b5c55; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 html[data-program="design-bleed-enhancer"] .sidebar-program-title h2 {
   margin:4px 0 5px;
   font-size:17px;
