@@ -76,7 +76,6 @@ PDF 검수 결과는 인쇄소의 RIP/프리플라이트 결과를 대체하지 
 - `print-checker/`, `js/print-checker/`, `css/print-checker.css`: 인쇄파일 검토
 - `ai-design-maker/index.html`, `js/cover-studio/`, `css/cover-studio.css`: 표지 디자인 제작
 - `ai-design-maker/bleed.html`, `js/design-bleed-enhancer.js`, `css/design-bleed-enhancer.css`: 완성 파일 도련 추가
-- `js/ai-design-maker.js`, `css/ai-design-maker.css`: 화면에서 불러오지 않는 이전 AI 표지 편집기(보관)
 - `pdf-editor/`, `js/pdf-editor/`: canonical PDF 편집 엔진
 - `pdf-editor-advanced/`, `js/pdf-editor-advanced/`: 독립 고급 PDF 편집기와 문서 인쇄 검토
 - `pdf-preflight/`, `js/pdf-preflight/`: PDF 검사·유틸리티

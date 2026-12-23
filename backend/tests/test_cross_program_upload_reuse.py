@@ -75,11 +75,12 @@ def test_update_rules_preserve_creation_time_and_require_new_revision():
         assert "request.resource.data.updatedAt == request.time" in section
 
 def test_local_programs_avoid_unnecessary_server_uploads():
-    design = read("js/ai-design-maker.js")
+    design = read("js/cover-studio/export.js")
     merge = read("js/pdf-utility/local-processing.js")
     checker = read("js/print-checker/print-checker.js")
-    assert "async function exportPdf(vector=true)" in design
-    assert "const url=URL.createObjectURL(pdf)" in design
+    assert "PDFDocument.create()" in design
+    assert "URL.createObjectURL(blob)" in design
+    assert "fetch(" not in design and "/api/" not in design
     assert "mergeLocally(files)" in merge
     assert "서버 업로드 없이 완료했습니다." in merge
     assert "function runCheck()" in checker

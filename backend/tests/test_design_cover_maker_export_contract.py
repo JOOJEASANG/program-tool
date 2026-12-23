@@ -54,9 +54,8 @@ def test_guide_options_support_leaflet_invitation_and_cover_without_ai():
     assert 'id="generateBtn"' not in html
 
 
-def test_legacy_creator_runtime_not_loaded_even_if_preserved_as_archived_code():
+def test_removed_creator_runtime_is_not_loaded():
     html=read("ai-design-maker/bleed.html")
     assert "design-workspace-layers.js" not in html
     assert "ai-design-print-export.js" not in html
     assert "design-workshop-modes.js" not in html
-    assert read("js/ai-design-maker.js").startswith("/* Standalone AI Design Maker")

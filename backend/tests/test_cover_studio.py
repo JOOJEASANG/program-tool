@@ -41,6 +41,10 @@ def test_cover_program_is_the_only_cover_engine_on_the_page():
     for old in ("/js/ai-design-maker.js", "design-workspace-layers.js", "ai-design-print-export.js",
                 "design-workshop-modes.js", "design-bleed-enhancer.js"):
         assert old not in page
+    for old in ("js/ai-design-maker.js", "js/ai-design-print-export.js", "js/design-workspace-layers.js",
+                "js/design-workshop-modes.js", "js/design-duplex-output.js",
+                "js/print-checker/design-cover-maker.js", "css/ai-design-maker.css"):
+        assert not (ROOT / old).exists(), old
     assert 'href="/ai-design-maker/bleed"' in page
     assert 'href="/ai-design-maker"' in read("ai-design-maker/bleed.html")
 

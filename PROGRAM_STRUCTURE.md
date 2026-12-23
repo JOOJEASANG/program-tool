@@ -110,7 +110,7 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - OpenAI API 키는 브라우저에 노출하지 않음
 - 장시간 생성 요청은 Firebase ID 토큰을 포함해 Functions 직접 URL로 전송
 - 글자와 도형은 벡터로 출력하며 색상은 RGB
-- `js/ai-design-maker.js` 등 이전 AI 표지 편집기 파일은 어떤 화면에서도 불러오지 않음
+- 이전 AI 표지 편집기(`js/ai-design-maker.js` 등)는 제거함. 계정의 예전 표지 보관함은 `store.js`가 새 작업으로 변환
 
 관련 회귀검사는 제거된 편집기 자산이 다시 유입되지 않도록 경계를 고정합니다.
 
