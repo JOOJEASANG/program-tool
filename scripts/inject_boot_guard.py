@@ -18,6 +18,7 @@ EXCLUDED_PARTS = {".git", "node_modules", "venv", ".venv", "__pycache__"}
 PROTECTED_HTML = {
     "print-checker/index.html",
     "ai-design-maker/index.html",
+    "ai-design-maker/bleed.html",
     "smart-print-layout/index.html",
     "pdf-suite/index.html",
     "pdf-editor/index.html",
@@ -50,7 +51,8 @@ PAGE_METADATA = {
     "terms.html": ("이용약관 | Program Studio", "Program Studio 서비스 이용약관", "index,follow"),
     "privacy.html": ("개인정보처리방침 | Program Studio", "Program Studio 개인정보처리방침", "index,follow"),
     "print-checker/index.html": ("디자인 검토 | Program Studio", "Program Studio 인쇄물 디자인 검토 도구 — 책등·재단선·안전영역·접지선 확인", "noindex,nofollow"),
-    "ai-design-maker/index.html": ("AI 디자인 제작 | Program Studio", "앞표지·책등·뒤표지를 실제 인쇄 규격으로 설계하고 AI 배경과 한글 문구를 합성하는 표지 제작 도구", "noindex,nofollow"),
+    "ai-design-maker/index.html": ("표지 디자인 제작 | Program Studio", "앞표지·책등·뒷표지를 실제 인쇄 크기로 보면서 편집하고 배경 디자인은 AI로 채우는 표지 제작 도구", "noindex,nofollow"),
+    "ai-design-maker/bleed.html": ("완성 파일 도련 추가 | Program Studio", "이미 완성된 PDF·이미지 원본을 유지하면서 사방 도련과 배경을 이어 주는 도구", "noindex,nofollow"),
     "smart-print-layout/index.html": ("스마트 인쇄배치 | Program Studio", "Program Studio 스마트 인쇄배치 도구", "noindex,nofollow"),
     "pdf-suite/index.html": ("PDF 올인원 | Program Studio", "Program Studio PDF 올인원 도구 모음", "noindex,nofollow"),
     "pdf-editor/index.html": ("PDF 편집기 | Program Studio", "Program Studio PDF 병합·페이지·배치·출력 편집기", "noindex,nofollow"),

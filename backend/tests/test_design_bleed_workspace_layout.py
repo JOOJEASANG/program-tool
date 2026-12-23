@@ -10,7 +10,7 @@ def read(path):
 
 
 def test_editor_sidebar_and_preview_workspace_replace_landing_page():
-    html=read("ai-design-maker/index.html")
+    html=read("ai-design-maker/bleed.html")
     assert 'class="studio layout-app"' in html
     assert 'class="sidebar controls"' in html
     assert 'class="sidebar-top"' in html
@@ -31,7 +31,7 @@ def test_editor_sidebar_and_preview_workspace_replace_landing_page():
 
 
 def test_all_workflow_ids_are_unique_and_files_stay_upload_first():
-    page=read("ai-design-maker/index.html")
+    page=read("ai-design-maker/bleed.html")
     ids=re.findall(r'\bid="([^"]+)"',page)
     assert len(ids)==len(set(ids))
     for required in ("authGate","studio","fileInput","uploadZone","trimWidth",
@@ -40,7 +40,7 @@ def test_all_workflow_ids_are_unique_and_files_stay_upload_first():
                      "saveBtn","pageSelect","helpBtn","resetBtn","helpGuide"):
         assert required in ids
     assert 'id="generateBtn"' not in page
-    assert '/js/design-bleed-enhancer.js?v=20261210-1' in page
+    assert '/js/design-bleed-enhancer.js?v=20261223-1' in page
     assert '/css/design-bleed-enhancer.css?v=20261124-1' in page
 
 
@@ -59,7 +59,7 @@ def test_shared_editor_visual_language_is_responsive_and_not_fake_controls():
     assert "function processFile()" in js
     assert "function savePdf()" in js
     assert "function drawPreviews()" in js
-    manual=read("js/program-manuals/ai-design-maker.js")
+    manual=read("js/program-manuals/design-bleed.js")
     assert "화면 구성 · 다른 PDF 편집·배치 도구와 공통" in manual
     assert "나란히 / 원본 / 보완 결과" in manual
     assert "출력용 PDF 저장" in manual
@@ -67,10 +67,10 @@ def test_shared_editor_visual_language_is_responsive_and_not_fake_controls():
 
 
 def test_larger_zoomable_canvas_and_real_bleed_proof_are_accessible():
-    html=read("ai-design-maker/index.html")
+    html=read("ai-design-maker/bleed.html")
     css=read("css/design-bleed-enhancer.css")
     js=read("js/design-bleed-enhancer.js")
-    manual=read("js/program-manuals/ai-design-maker.js")
+    manual=read("js/program-manuals/design-bleed.js")
     for control in ('previewZoom','expandPreviewBtn','edgeJumpBtn','guideToggle','edgePosition',
                     'bleedInspector','edgeInspectCanvas','edgeInspectStatus','edgeInspectEmpty',
                     'edgeBleedSize'):

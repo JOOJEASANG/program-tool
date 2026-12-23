@@ -8,6 +8,7 @@ MANUAL_DIR = ROOT / "js" / "program-manuals"
 MANUALS = (
     "print-checker.js",
     "ai-design-maker.js",
+    "design-bleed.js",
     "smart-print-layout.js",
     "pdf-editor.js",
     "pdf-editor-advanced.js",
@@ -33,6 +34,10 @@ def test_all_live_program_manuals_document_approval_and_server_usage_policy():
         assert _manual_updated(source) >= POLICY_UPDATED, filename
         if filename == "ai-design-maker.js":
             assert "관리자가 승인한 회원" in source, filename
+            assert "AI 디자인을 누를 때마다 AI 사용 1회" in source, filename
+            assert "하루 기본 5회·월 50회" in source, filename
+        elif filename == "design-bleed.js":
+            assert "관리자가 승인한 회원" in source, filename
             assert "AI 도련 확장에는 호출 빈도·예산 제한" in source, filename
             assert "하루 기본 5회·월 50회" in source, filename
         else:
@@ -54,4 +59,4 @@ def test_manual_registry_enforces_policy_for_future_manuals_too():
     ):
         assert marker in catalog
 
-    assert "const VERSION = '20261211-1'" in modal
+    assert "const VERSION = '20261223-1'" in modal

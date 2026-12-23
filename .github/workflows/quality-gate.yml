@@ -55,6 +55,9 @@ jobs:
       - name: Verify AI design PDF output in Chrome
         run: npm ci && node scripts/run_ai_design_print_smoke.mjs
 
+      - name: Verify cover design studio editing and PDF output in Chrome
+        run: node scripts/run_cover_studio_smoke.mjs
+
       - name: Verify PDF layout vs booklet fold mode in Chrome
         run: node scripts/run_pdf_booklet_mode_smoke.mjs
 

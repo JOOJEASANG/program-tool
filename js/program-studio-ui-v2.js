@@ -33,7 +33,7 @@
 
   const TOOLS=[
     {id:'print-checker',name:'인쇄파일 검토',description:'표지 · 전단 · 도련 · 안전영역 확인',icon:'⌗',url:'/print-checker/'},
-    {id:'ai-design-maker',name:'AI 디자인 제작',description:'표지 · 책등 · AI 배경 · 300dpi 출력',icon:'✦',url:'/ai-design-maker/'},
+    {id:'ai-design-maker',name:'표지 디자인 제작',description:'앞표지 · 뒷표지 · 책등 · AI 디자인 · 인쇄용 PDF',icon:'✦',url:'/ai-design-maker/'},
     {id:'smart-print-layout',name:'스마트 인쇄배치',description:'명함 · 쿠폰 · 자동배치 · 양면',icon:'▦',url:'/smart-print-layout/'},
     {id:'pdf-editor',name:'PDF N-UP 배치',description:'한 면에 여러 페이지 · 반복배치',icon:'▤',url:'/pdf-editor/?app=layout'},
     {id:'pdf-booklet',name:'PDF 소책자·중철 배치',description:'중철 순서 · 중앙 밀착 · 안쪽 잘라내기',icon:'▥',url:'/pdf-editor/?app=booklet'},

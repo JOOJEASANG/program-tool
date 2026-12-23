@@ -279,14 +279,24 @@ def run_smoke_checks(
             )(_fetch(base_url, "/print-checker", timeout)),
         ),
         (
-            "인쇄 디자인 보완 독립 경로",
+            "표지 디자인 제작 독립 경로",
             lambda: (
                 lambda result: (
-                    _require_text(result, "인쇄 디자인 보완", 'data-program="design-bleed-enhancer"', "/js/design-bleed-enhancer.js", 'id="fileInput"', 'id="bleedMm"', 'id="saveBtn"'),
+                    _require_text(result, "표지 디자인 제작", 'data-program="cover-studio"', "/js/cover-studio/app.js", 'id="viewTabs"', 'id="aiGenerate"', 'id="exportPdf"'),
                     _require_path_preserved(result, "/ai-design-maker"),
                     _require_same_origin_frame_headers(result),
                 )
             )(_fetch(base_url, "/ai-design-maker", timeout)),
+        ),
+        (
+            "완성 파일 도련 추가 독립 경로",
+            lambda: (
+                lambda result: (
+                    _require_text(result, "완성 파일 도련 추가", 'data-program="design-bleed-enhancer"', "/js/design-bleed-enhancer.js", 'id="fileInput"', 'id="bleedMm"', 'id="saveBtn"'),
+                    _require_path_preserved(result, "/ai-design-maker/bleed"),
+                    _require_same_origin_frame_headers(result),
+                )
+            )(_fetch(base_url, "/ai-design-maker/bleed", timeout)),
         ),
         (
             "고급 PDF 편집 독립 경로",

@@ -5,7 +5,7 @@
 
   // Historical filename: this module owns shared runtime loading and retired
   // service-worker cleanup. It intentionally does not register a worker.
-  const VERSION='2026.12.23.001';
+  const VERSION='2026.12.23.002';
   const CACHE_PREFIX='program-studio-';
   const CLEANUP_KEY='program-studio-legacy-runtime-cleanup-'+VERSION;
   const SCRIPT_TIMEOUT_MS=8000;
@@ -17,7 +17,7 @@
   function isProtectedRuntimePage(){
     return isPath(
       '/print-checker','/print-checker/index.html',
-      '/ai-design-maker','/ai-design-maker/index.html',
+      '/ai-design-maker','/ai-design-maker/index.html','/ai-design-maker/bleed','/ai-design-maker/bleed.html',
       '/smart-print-layout','/smart-print-layout/index.html',
       '/pdf-suite','/pdf-suite/index.html',
       '/tools/pdf-editor.html','/pdf-editor','/pdf-editor/index.html','/pdf-editor-advanced','/pdf-editor-advanced/index.html',

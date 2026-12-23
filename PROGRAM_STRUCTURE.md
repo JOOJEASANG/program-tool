@@ -17,7 +17,7 @@
 홈 런처는 다음 6개 프로그램을 운영합니다.
 
 - `print-checker/index.html`: 인쇄파일 검토
-- `ai-design-maker/index.html`: AI 디자인 제작
+- `ai-design-maker/index.html`: 표지 디자인 제작 (`ai-design-maker/bleed.html`: 완성 파일 도련 추가)
 - `smart-print-layout/index.html`: 스마트 인쇄배치
 - `pdf-editor/index.html`: PDF배치
 - `pdf-editor-advanced/index.html`: PDF편집
@@ -89,23 +89,28 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `/print-checker/?product=book-review`는 기존 즐겨찾기를 위한 호환 리다이렉트만 유지
 - 사용횟수 제한 없이 승인 회원 여부만 접근 조건으로 사용
 
-### AI 디자인 제작
+### 표지 디자인 제작
 
 주요 파일:
 
-- `ai-design-maker/index.html`
-- `css/ai-design-maker.css`
-- `js/ai-design-maker.js`
-- `backend/routers/preflight_ai_design.py`
-- `backend/services/ai_cover_image.py`
+- `ai-design-maker/index.html`, `css/cover-studio.css`
+- `js/cover-studio/model.js`: 규격·면·요소 계산과 출력 전 확인(화면에 의존하지 않음)
+- `js/cover-studio/text.js`: 글자 배치. 화면과 PDF가 같은 윤곽선을 사용
+- `js/cover-studio/assets.js`: 이미지·PDF 원본 관리
+- `js/cover-studio/stage.js`: 캔버스 표시와 직접 조작
+- `js/cover-studio/ai.js`: AI 배경 요청
+- `js/cover-studio/export.js`: PDF·PNG 출력
+- `js/cover-studio/store.js`: 브라우저·계정·백업 파일 저장, 예전 보관함 변환
+- `js/cover-studio/app.js`: 도구 패널과 작업 상태
+- `backend/routers/preflight_ai_design.py`, `backend/services/ai_cover_image.py`
 
 현재 정책:
 
-- 표지 전체 펼침 배경은 서버의 `gpt-image-2`로 생성
+- 배경과 요소는 면(뒷표지·책등·앞표지)마다 따로 저장하고, AI는 배경 그림만 만듦
 - OpenAI API 키는 브라우저에 노출하지 않음
-- 한글 제목·기관명·책등 문구와 로고는 브라우저 레이어로 합성
 - 장시간 생성 요청은 Firebase ID 토큰을 포함해 Functions 직접 URL로 전송
-- 300dpi PNG 출력은 브라우저가 실제 mm 규격을 기준으로 합성
+- 글자와 도형은 벡터로 출력하며 색상은 RGB
+- `js/ai-design-maker.js` 등 이전 AI 표지 편집기 파일은 어떤 화면에서도 불러오지 않음
 
 관련 회귀검사는 제거된 편집기 자산이 다시 유입되지 않도록 경계를 고정합니다.
 

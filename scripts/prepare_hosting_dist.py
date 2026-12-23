@@ -235,7 +235,9 @@ def build() -> int:
     if not (OUTPUT / "smart-print-layout/index.html").is_file():
         raise RuntimeError("Hosting stage is missing smart print layout")
     if not (OUTPUT / "ai-design-maker/index.html").is_file():
-        raise RuntimeError("Hosting stage is missing AI design maker")
+        raise RuntimeError("Hosting stage is missing cover design studio")
+    if not (OUTPUT / "ai-design-maker/bleed.html").is_file():
+        raise RuntimeError("Hosting stage is missing the bleed tool")
 
     leaked = sorted(
         path.relative_to(OUTPUT).as_posix()

@@ -3,15 +3,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_home_replaces_design_creation_with_customer_file_bleed_correction():
+def test_home_offers_cover_design_and_keeps_customer_file_bleed_tool():
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     launcher = (ROOT / "js/pdf-suite-home-launcher.js").read_text(encoding="utf-8")
-    studio = (ROOT / "ai-design-maker/index.html").read_text(encoding="utf-8")
+    studio = (ROOT / "ai-design-maker/bleed.html").read_text(encoding="utf-8")
     for home in (index, launcher):
-        assert "name:'인쇄 디자인 보완'" in home
+        assert "name:'표지 디자인 제작'" in home
         assert "name:'AI 디자인 제작'" not in home
         assert "url:'ai-design-maker/'" in home
-        assert "도련과 배경을 확장" in home
+        assert "앞표지·뒷표지·책등을 실제 크기로" in home
+        assert "완성된 파일에 도련만 추가하는 도구" in home
         assert "인쇄용 PDF" in home
     assert 'id="fileInput"' in studio
     assert 'id="processBtn"' in studio

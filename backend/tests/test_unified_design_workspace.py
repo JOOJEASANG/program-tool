@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / 'ai-design-maker' / 'index.html'
+PAGE = ROOT / 'ai-design-maker' / 'bleed.html'
 EDITOR = ROOT / 'js' / 'ai-design-maker.js'
 LAYERS = ROOT / 'js' / 'design-workspace-layers.js'
 VECTOR = ROOT / 'js' / 'ai-design-print-export.js'
@@ -15,7 +15,7 @@ BEHAVIOR = ROOT / 'backend' / 'tests' / 'test_design_workspace_layers_behavior.c
 def test_single_design_workspace_home_keeps_ai_and_integrates_file_inspection():
     home = HOME.read_text(encoding='utf-8')
     page = PAGE.read_text(encoding='utf-8')
-    assert "name:'인쇄 디자인 보완'" in home
+    assert "name:'표지 디자인 제작'" in home
     assert "{id:'print-checker'" not in home
     assert 'data-program="design-bleed-enhancer"' in page
     for control in ('fileInput','trimWidth','trimHeight','bleedMm','processBtn','saveBtn',
@@ -47,8 +47,8 @@ def test_print_export_can_start_without_ai_background_and_preserves_source_pdf()
     assert 'editor?.hasNativeSelection?.()' in layers
     assert 'centerX-halfW<-.01' in layers
     assert 'const ratio=item.sourceW/item.sourceH' in layers
-    manual=(ROOT / 'js/program-manuals/ai-design-maker.js').read_text(encoding='utf-8')
-    assert "updated: '2026-12-11'" in manual
+    manual=(ROOT / 'js/program-manuals/design-bleed.js').read_text(encoding='utf-8')
+    assert "updated: '2026-12-23'" in manual
     assert '완성 크기' in manual
     assert 'page.drawRectangle({x:0,y:0,width,height,color:lib.rgb(1,1,1)})' in vector
 

@@ -13,7 +13,8 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 | 프로그램 | 운영 경로 | 주요 기능 |
 | --- | --- | --- |
 | 인쇄파일 검토 | `/print-checker` | 표지·전단·리플렛·초대장·안내장 등 완성 인쇄물의 규격, 재단선, 도련, 안전영역, 책등, 접지선 검토 |
-| AI 디자인 제작 | `/ai-design-maker` | 실제 인쇄 규격 기반 AI 표지 배경 생성, 문구·도형 편집, CMYK 기준 색상 선택, 300dpi PNG/PDF 출력 |
+| 표지 디자인 제작 | `/ai-design-maker` | 앞표지·뒷표지·책등 캔버스 편집, 책등 자동 계산, AI 배경 디자인, 벡터 글자 인쇄용 PDF 출력 |
+| 완성 파일 도련 추가 | `/ai-design-maker/bleed` | 이미 완성된 PDF·이미지 원본을 유지하면서 사방 도련을 이어 주는 도구(표지 디자인 제작에서 연결) |
 | 스마트 인쇄배치 | `/smart-print-layout` | PDF·이미지 실제 크기를 읽어 용지를 자동 배치하고 양면 위치를 맞춘 출력용 PDF 생성 |
 | PDF 올인원 | `/pdf-suite` | PDF 페이지 구성·변환·편집·보안·인쇄·OCR 확장·최적화·검사 기능 허브 |
 | PDF 문서 편집기 | `/pdf-editor` | 페이지 편집, N-up 배치, 소책자 배열, 출력 설정을 담당하는 canonical PDF 편집 엔진 |
@@ -35,24 +36,18 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 - `/apps/cover`, `/apps/poster`, `/apps/flyer`, `/apps/invitation`, `/apps/notice`, `/apps/leaflet` 호환 주소 지원
 - 문서 PDF의 인쇄용지·재단 규격 검토는 `/pdf-editor-advanced`의 **문서 인쇄 검토**가 담당
 
-### AI 디자인 제작
+### 표지 디자인 제작
 
-`/ai-design-maker`는 승인 회원용 인쇄 표지 제작 도구입니다.
+`/ai-design-maker`는 승인 회원용 표지 제작 도구입니다. 왼쪽 도구, 가운데 캔버스로 이루어집니다.
 
-- 앞표지 단독, 뒷표지 단독, 앞·뒤표지 동시, 뒤표지 + 책등 + 앞표지 전체 펼침 배경을 `gpt-image-2`로 생성
-- 정확한 한글 문구를 브라우저 편집 레이어로 합성
-- 작업 모드별 앞·뒤 안전영역 스냅, 전체 펼침 책등 자유배치, 0.2mm 단위 정밀 이동
-- 선·박스·둥근박스·원 및 별·반짝임·다이아몬드·작은원 포인트 아이콘
-- 선을 제외한 새 도형은 기본 테두리 없음, 필요 시 테두리 활성화 가능
-- 박스·둥근박스 모서리 둥글기(mm) 조절, 도형 투명도·채움/선 색상 편집
-- 대표색 팔레트와 색상바 선택값을 내부 CMYK 값으로 변환해 편집 상태에 저장
-- Shift+클릭 문구·도형 다중선택, 선택 묶음 왼쪽·가운데·오른쪽 정렬, 그룹 드래그
-- Ctrl+G 묶기 / Ctrl+Shift+G 묶음풀기, 그룹 단위 이동·정렬·삭제
-- 다중선택·그룹은 개별 점선을 숨기고 전체 외곽선 하나만 표시해 재단선·안전영역과 시각적 충돌 최소화
-- 선택한 문구·선·도형·포인트 아이콘을 Del/Backspace로 단일 또는 일괄 삭제
-- 디자인 보관함에 배경·로고 원본 보존(파일당 32MB), PNG/이미지 PDF 300dpi 및 Pretendard 벡터 PDF 출력
-- 배경 실효 dpi 표시, RGB 출력 명시. CMYK PDF 변환은 인쇄소 프로파일에 맞춘 별도 공정
-- 드래그 중에는 화면 렌더만 갱신하고 종료 시 저장하여 편집 반응성을 유지
+- 전체 펼침(뒷표지·책등·앞표지)과 한 면씩 보기, 재단선·안전 영역 표시
+- 내지 쪽수와 종이 한 장 두께로 책등 계산, 직접 입력, 책등 없음(중철)
+- 문구·이미지(PNG·JPG·WEBP·PDF)·도형을 끌어 옮기고 크기·각도 조절, 자석 맞춤, 순서·잠금·복제, 되돌리기
+- 배경과 요소를 면마다 따로 저장. AI 배경은 앞표지만, 뒷표지만, 전체 중 선택(`gpt-image-2`)
+- 화면과 PDF가 같은 글자 윤곽선을 사용. TrimBox·BleedBox·재단선 표시, 펼침 한 장 또는 면별 PDF, PNG 출력(색상은 RGB)
+- 브라우저 자동 저장, 계정 저장(8개), 백업 파일, 예전 AI 표지 보관함 가져오기
+
+`/ai-design-maker/bleed`는 완성된 고객 파일의 도련만 이어 주는 별도 화면입니다.
 
 ### 스마트 인쇄배치
 
@@ -79,7 +74,9 @@ PDF 검수 결과는 인쇄소의 RIP/프리플라이트 결과를 대체하지 
 
 - `apps/`: PDF 배치/소책자용 공통 앱 셸과 인쇄파일 검토 호환 리다이렉트
 - `print-checker/`, `js/print-checker/`, `css/print-checker.css`: 인쇄파일 검토
-- `ai-design-maker/`, `js/ai-design-maker.js`, `css/ai-design-maker.css`: AI 디자인 제작
+- `ai-design-maker/index.html`, `js/cover-studio/`, `css/cover-studio.css`: 표지 디자인 제작
+- `ai-design-maker/bleed.html`, `js/design-bleed-enhancer.js`, `css/design-bleed-enhancer.css`: 완성 파일 도련 추가
+- `js/ai-design-maker.js`, `css/ai-design-maker.css`: 화면에서 불러오지 않는 이전 AI 표지 편집기(보관)
 - `pdf-editor/`, `js/pdf-editor/`: canonical PDF 편집 엔진
 - `pdf-editor-advanced/`, `js/pdf-editor-advanced/`: 독립 고급 PDF 편집기와 문서 인쇄 검토
 - `pdf-preflight/`, `js/pdf-preflight/`: PDF 검사·유틸리티
@@ -210,7 +207,7 @@ OPENAI_AI_IMAGE_MODEL=gpt-image-2
 1. 실제 운영 경로에서 사용하지 않는 독립 화면·실험 파일은 운영 트리에 남기지 않습니다.
 2. 기능은 canonical runtime 한 곳에서 소유하고 호환 URL은 얇은 진입점으로 유지합니다.
 3. `/apps/pdf-layout`과 `/apps/booklet`은 PDF 엔진을 복제하지 않습니다.
-4. 제거된 독립 디자인 편집기 계열은 되살리지 않고, 인쇄파일 검토는 `/print-checker`, AI 표지 제작은 `/ai-design-maker`가 각각 한 곳에서 소유합니다.
+4. 제거된 독립 디자인 편집기 계열은 되살리지 않고, 인쇄파일 검토는 `/print-checker`, 표지 제작은 `/ai-design-maker`가 각각 한 곳에서 소유합니다.
 5. 문서 PDF의 인쇄용지·재단 규격 검토는 `/pdf-editor-advanced` 한 곳에서 소유하고 `/print-checker/?product=book-review`는 호환 리다이렉트만 유지합니다.
 6. 배포 대상 여부는 파일 위치가 아니라 Hosting allowlist를 기준으로 판단합니다.
 

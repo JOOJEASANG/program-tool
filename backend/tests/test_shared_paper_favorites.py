@@ -10,7 +10,7 @@ def read(path):
 
 def test_all_print_paper_workbenches_load_shared_favorites():
     for page in ("smart-print-layout/index.html","pdf-editor/index.html",
-                 "pdf-editor-advanced/index.html","ai-design-maker/index.html"):
+                 "pdf-editor-advanced/index.html","ai-design-maker/bleed.html"):
         html=read(page)
         assert "shared-paper-favorites.js?v=20261124-1" in html, page
 
@@ -43,7 +43,7 @@ def test_saved_size_applies_through_each_editors_own_change_events():
 
 
 def test_manuals_disclose_shared_local_browser_storage():
-    for path in ("js/program-manuals/ai-design-maker.js",
+    for path in ("js/program-manuals/design-bleed.js",
                  "js/program-manuals/smart-print-layout.js",
                  "js/program-manuals/pdf-editor.js",
                  "js/program-manuals/pdf-editor-advanced.js"):
@@ -54,7 +54,7 @@ def test_manuals_disclose_shared_local_browser_storage():
 
 
 def test_ai_bleed_opt_in_is_separate_from_free_modes():
-    html=read("ai-design-maker/index.html")
+    html=read("ai-design-maker/bleed.html")
     js=read("js/design-bleed-enhancer.js")
     for token in ('value="ai"','id="aiQuality"','id="aiSide"','id="aiConsent"',
                   'id="aiBleedOptions" hidden','id="aiDirection"'):

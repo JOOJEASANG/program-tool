@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+COVER_MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "app")
 
 PDF_KEYS = {"pdf-layout", "booklet"}
 PRINT_CHECKER_PRODUCTS = ("cover", "leaflet", "flyer", "invitation")
@@ -31,6 +32,9 @@ def validate() -> None:
         "print-checker/index.html",
         "js/print-checker/access.js",
         "ai-design-maker/index.html",
+        "css/cover-studio.css",
+        *(f"js/cover-studio/{name}.js" for name in COVER_MODULES),
+        "ai-design-maker/bleed.html",
         "css/design-bleed-enhancer.css",
         "js/design-bleed-enhancer.js",
         "js/print-checker/print-checker.js",
@@ -97,18 +101,27 @@ def validate() -> None:
     if "design-cover-maker.js" in checker_html or "design-cover-maker.css" in checker_html:
         errors.append("print-checker must not load AI design maker runtime")
 
-    maker_html = read("ai-design-maker/index.html")
+    cover_html = read("ai-design-maker/index.html")
+    for marker in ('data-program="cover-studio"', 'id="viewTabs"', 'id="board"', 'id="aiGenerate"', 'id="exportPdf"',
+                   'href="/ai-design-maker/bleed"'):
+        if marker not in cover_html:
+            errors.append(f"ai-design-maker/index.html is missing element: {marker}")
+    positions = [cover_html.find(f'src="/js/cover-studio/{name}.js') for name in COVER_MODULES]
+    if -1 in positions or positions != sorted(positions):
+        errors.append("ai-design-maker/index.html must load cover-studio modules in dependency order")
+
+    maker_html = read("ai-design-maker/bleed.html")
     maker_js = read("js/design-bleed-enhancer.js")
     for marker in ('data-program="design-bleed-enhancer"', 'id="fileInput"', 'id="beforeCanvas"',
                    'id="afterCanvas"', 'id="processBtn"', 'id="saveBtn"'):
         if marker not in maker_html:
-            errors.append(f"ai-design-maker/index.html is missing element: {marker}")
+            errors.append(f"ai-design-maker/bleed.html is missing element: {marker}")
     for marker in ("/api/design-bleed/extend", "preflight_temp/", "function drawPreviews()",
                    "function savePdf()", "function invalidateResult()"):
         if marker not in maker_js:
             errors.append(f"js/design-bleed-enhancer.js is missing contract: {marker}")
     if 'src="/js/ai-design-maker.js' in maker_html or 'id="generateBtn"' in maker_html:
-        errors.append("design enhancement route must not load AI design generator")
+        errors.append("bleed route must not load an AI design generator")
 
     checker_css = read("css/print-checker.css")
     if "/css/print-checker.css" not in checker_html:

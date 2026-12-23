@@ -183,7 +183,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   const directPrintPath = [
     '/smart-print-layout', '/smart-print-layout/index.html',
     '/pdf-editor', '/pdf-editor/index.html', '/tools/pdf-editor.html',
-    '/ai-design-maker', '/ai-design-maker/index.html'
+    '/ai-design-maker', '/ai-design-maker/index.html', '/ai-design-maker/bleed', '/ai-design-maker/bleed.html'
   ].some(item => path.endsWith(item));
   if (!directPrintPath || document.getElementById('programStudioDirectPrintScript')) return;
   const script = document.createElement('script');
@@ -197,7 +197,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   if (document.getElementById('programStudioCacheBootstrap')) return;
   const script = document.createElement('script');
   script.id = 'programStudioCacheBootstrap';
-  script.src = '/js/sw-register.js?v=2026.12.23.001';
+  script.src = '/js/sw-register.js?v=2026.12.23.002';
   script.defer = true;
   document.head.appendChild(script);
 })();
@@ -351,7 +351,7 @@ window.ProgramAccess = {
     if (['/print-checker', '/print-checker/index.html'].some(item => path.endsWith(item))) {
       return 'print-checker';
     }
-    if (['/ai-design-maker', '/ai-design-maker/index.html'].some(item => path.endsWith(item))) {
+    if (['/ai-design-maker', '/ai-design-maker/index.html', '/ai-design-maker/bleed', '/ai-design-maker/bleed.html'].some(item => path.endsWith(item))) {
       return 'ai-design-maker';
     }
     if (['/smart-print-layout', '/smart-print-layout/index.html'].some(item => path.endsWith(item))) {

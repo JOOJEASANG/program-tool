@@ -12,11 +12,11 @@ def test_home_is_print_first_from_initial_source_not_generic_category_runtime():
     for marker in (
         'data-home-static-professional="1"',
         "스마트 인쇄배치",
-        "인쇄 디자인 보완",
+        "표지 디자인 제작",
         "url:\'ai-design-maker/\'",
         "PDF N-UP 배치","PDF 소책자·중철 배치",
         "PDF편집",
-        "도련과 배경을 확장",
+        "완성된 파일에 도련만 추가하는 도구",
     ):
         assert marker in source
     for legacy in (

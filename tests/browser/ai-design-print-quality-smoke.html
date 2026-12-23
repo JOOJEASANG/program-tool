@@ -2,7 +2,7 @@
 <body data-status="running"><pre id="result">running</pre><script>
 (async()=>{
   const assert=(ok,message)=>{if(!ok)throw new Error(message);};
-  const source=await (await fetch('/ai-design-maker/index.html')).text();
+  const source=await (await fetch('/ai-design-maker/bleed.html')).text();
   const parsed=new DOMParser().parseFromString(source,'text/html');
   for(const old of ['generateBtn','additionalPrompt','generationQuality','galleryBtn']) {
     assert(!parsed.getElementById(old),'retired AI creator visible: '+old);
