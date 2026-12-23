@@ -13,11 +13,12 @@ const executablePath = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/us
 const headers = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8')).hosting.headers.flatMap(rule => rule.headers);
 const csp = headers.find(h => h.key === 'Content-Security-Policy').value;
 const types = {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json'};
+// 요청 주소로 경로를 만들지 않고, 저장소 파일 목록에 있는 것만 내보냅니다.
+const files = new Map(execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], {cwd: root, encoding: 'utf8', maxBuffer: 1 << 26})
+  .split('\0').filter(Boolean).map(name => ['/' + name, path.join(root, name)]));
 const server = http.createServer((req, res) => {
-  let name = path.resolve(root, '.' + decodeURIComponent(req.url.split('?')[0]));
-  if (!name.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
-  if (fs.existsSync(name) && fs.statSync(name).isDirectory()) name = path.join(name, 'index.html');
-  if (!fs.existsSync(name)) { res.writeHead(404); res.end(); return; }
+  const url = decodeURIComponent(req.url.split('?')[0]), name = files.get(url.endsWith('/') ? url + 'index.html' : url);
+  if (!name) { res.writeHead(404); res.end(); return; }
   res.setHeader('Content-Type', types[path.extname(name)] || 'application/octet-stream');
   res.setHeader('Content-Security-Policy', csp);
   res.end(fs.readFileSync(name));
@@ -44,9 +45,9 @@ try {
   page.on('pageerror', error => problems.push(error.message));
   page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
   await context.route('**/firebase-app-compat.js', route => route.fulfill({contentType: 'text/javascript', body: firebaseStub}));
-  await context.route(/gstatic\.com.*(auth|firestore|storage)-compat/, route => route.fulfill({contentType: 'text/javascript', body: ''}));
+  await context.route(url => url.hostname === 'www.gstatic.com' && /(auth|firestore|storage)-compat/.test(url.pathname), route => route.fulfill({contentType: 'text/javascript', body: ''}));
   // 인터넷이 막힌 곳에서는 같은 파일을 담은 폴더로 대신할 수 있습니다.
-  if (process.env.PRINT_VENDOR_DIR) await context.route(/cdn\.jsdelivr\.net/, route => {
+  if (process.env.PRINT_VENDOR_DIR) await context.route(url => url.hostname === 'cdn.jsdelivr.net', route => {
     const file = path.join(process.env.PRINT_VENDOR_DIR, path.basename(new URL(route.request().url()).pathname));
     if (!fs.existsSync(file)) return route.fulfill({status: 200, contentType: 'text/css', body: ''});
     return route.fulfill({path: file, contentType: file.endsWith('.js') ? 'text/javascript' : 'font/woff', headers: {'access-control-allow-origin': '*'}});

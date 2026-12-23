@@ -66,7 +66,7 @@ def test_saved_projects_match_storage_and_firestore_rules():
 def test_ai_goes_to_the_long_running_address_and_warns_about_cost():
     ai, app = read("js/cover-studio/ai.js"), read("js/cover-studio/app.js")
     assert "/api/preflight/ai-design-maker/cover-background" in ai
-    assert "https://api-7a5qpwzezq-uc.a.run.app" in ai
+    assert re.search(r"DIRECT_ORIGIN = '([^']*)'", ai).group(1) == "https://api-7a5qpwzezq-uc.a.run.app"
     assert "AI 사용 1회가 차감됩니다" in app
     assert "외부 AI 이미지 서비스로 전송됩니다" in app
     router = read("backend/routers/preflight_ai_design.py")
