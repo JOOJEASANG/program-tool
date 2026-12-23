@@ -19,25 +19,6 @@
   let stampBusy=false;
   let stampMigrationAttempted=false;
 
-  function installStyles(){
-    if($('adminWorkflowApprovedOnlyStyles'))return;
-    const style=document.createElement('style');
-    style.id='adminWorkflowApprovedOnlyStyles';
-    style.textContent=`
-      .admin-bulkbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:1px solid #dce5ef;border-radius:12px;background:#f8fbff}
-      .admin-bulk-count{font-size:11px;font-weight:900;color:#344054;margin-right:auto}
-      .admin-bulkbar button{min-height:34px;border:1px solid #d6e0ea;border-radius:8px;background:#fff;color:#475467;padding:0 9px;font-size:10px;font-weight:900;cursor:pointer}
-      .admin-bulkbar button[data-bulk-status="approved"]{background:#ecfdf3;color:#067647;border-color:#b7e5cf}
-      .admin-bulkbar button[data-bulk-status="suspended"]{background:#fff1f2;color:#b42318;border-color:#fecdd3}
-      .admin-bulkbar button:disabled{opacity:.45;cursor:not-allowed}
-      .admin-bulk-status{width:100%;font-size:10px;color:#667085}
-      #memberList .item{position:relative;padding-left:42px}
-      #memberList .admin-member-select{position:absolute;left:13px;top:50%;width:17px;height:17px;transform:translateY(-50%);accent-color:#1769e0;cursor:pointer}
-      #memberList .item.admin-selected{border-color:#9cc5eb;background:#f4f9ff}
-    `;
-    document.head.appendChild(style);
-  }
-
   function memberIdFor(row){return row?.querySelector('[data-member]')?.dataset.member||'';}
   function visibleRows(){return [...document.querySelectorAll('#memberList .item')].filter(row=>row.querySelector('[data-member]'));}
   function syncSelection(){
@@ -296,7 +277,6 @@
   }
 
   function install(attempt=0){
-    installStyles();
     if(!installBulkBar()){if(attempt<20)setTimeout(()=>install(attempt+1),100);return;}
     if(!observer&&$('memberList')){observer=new MutationObserver(syncRows);observer.observe($('memberList'),{childList:true,subtree:true});}
     installPrivateStampProtection();

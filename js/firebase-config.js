@@ -141,7 +141,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
 
 
 (() => {
-  const UI_VERSION = '20261007-03';
+  const UI_VERSION = '20261223-1';
   const existingUiStyles = document.getElementById('programStudioUiV2Styles')
     || document.querySelector('link[data-program-studio-ui]');
   if (existingUiStyles) {
@@ -159,22 +159,6 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
     script.src = `/js/program-studio-ui-v2.js?v=${UI_VERSION}`;
     script.defer = true;
     document.head.appendChild(script);
-  }
-
-  if (!document.getElementById('programStudioHomeSidebarContrast')) {
-    const style = document.createElement('style');
-    style.id = 'programStudioHomeSidebarContrast';
-    style.textContent = `
-      body[data-home-suite] .sidebar{--sb-text:#e2edf8;--sb-dim:#b7c9dc}
-      body[data-home-suite] .sidebar .nav-item{color:#e2edf8!important;font-weight:800!important}
-      body[data-home-suite] .sidebar .nav-item:hover{color:#fff!important}
-      body[data-home-suite] .sidebar .sb-section-label,
-      body[data-home-suite] .sidebar .sb-sub,
-      body[data-home-suite] .sidebar .sb-user-email{color:#b7c9dc!important}
-      body[data-home-suite] .sidebar .sb-logout-btn{color:#e5edf7!important;font-weight:800!important;background:rgba(255,255,255,.055)!important}
-      body[data-home-suite] .sidebar .sb-logout-btn:hover{color:#fecaca!important;background:rgba(239,68,68,.18)!important}
-    `;
-    document.head.appendChild(style);
   }
 })();
 
@@ -362,9 +346,6 @@ window.ProgramAccess = {
     }
     if (['/tools/pdf-editor.html', '/pdf-editor', '/pdf-editor/index.html', '/pdf-editor-advanced', '/pdf-editor-advanced/index.html', '/booklet', '/booklet/index.html'].some(item => path.endsWith(item))) {
       return 'pdf-editor';
-    }
-    if (['/tools/preflight.html', '/tools/pdf-Checker.html', '/pdf-preflight', '/pdf-preflight/index.html'].some(item => path.endsWith(item))) {
-      return 'preflight';
     }
     if (['/tools/perfect-binding-cover.html', '/perfect-binding-cover', '/perfect-binding-cover/index.html'].some(item => path.endsWith(item))) {
       return 'design-studio';

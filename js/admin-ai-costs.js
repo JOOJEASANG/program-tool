@@ -78,36 +78,29 @@
       const note=document.createElement('div');
       note.id='aiImageLimitNotice';
       note.className='ai-cost-notice';
-      note.style.marginBottom='12px';
       metrics.parentNode.insertBefore(note,metrics);
     }
 
     if(metrics&&!$('aiCostTotalCard')){
       const card=document.createElement('div');
       card.id='aiCostTotalCard';
-      card.className='card';
-      card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:14px;padding:18px 20px;background:linear-gradient(135deg,#f8fbff,#eef6ff);';
+      card.className='card ai-cost-total';
       const copy=document.createElement('div');
-      copy.style.minWidth='0';
       const title=document.createElement('div');
       title.className='cardtitle';
       title.textContent='AI 사용 합계금액';
       const sub=document.createElement('div');
       sub.className='cardsub';
       sub.id='aiCostTotalPeriod';
-      sub.style.marginBottom='0';
       sub.textContent='누적 실제 비용을 조회하면 표시합니다.';
       copy.append(title,sub);
 
       const amount=document.createElement('div');
-      amount.style.cssText='text-align:right;white-space:nowrap;';
       const strong=document.createElement('strong');
       strong.id='aiCostTotal';
-      strong.style.cssText='display:block;font-size:28px;letter-spacing:-.04em;color:#0b2a55;';
       strong.textContent='-';
       const small=document.createElement('small');
       small.id='aiCostTotalUsd';
-      small.style.cssText='display:block;margin-top:5px;color:#667085;font-size:9px;';
       small.textContent='USD 원본 금액';
       amount.append(strong,small);
       card.append(copy,amount);

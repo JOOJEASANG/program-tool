@@ -4,248 +4,38 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Program Studio · 로그인</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
-      min-height: 100vh;
-      display: flex;
-    }
-
-    /* ── LEFT PANEL ── */
-    .panel-left {
-      flex: 1;
-      background: #0c1526;
-      display: flex;
-      flex-direction: column;
-      padding: 48px 52px;
-      position: relative;
-      overflow: hidden;
-    }
-    .panel-left::before {
-      content: '';
-      position: absolute;
-      width: 420px; height: 420px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(37,99,235,.18) 0%, transparent 70%);
-      top: -80px; right: -80px;
-      pointer-events: none;
-    }
-    .panel-left::after {
-      content: '';
-      position: absolute;
-      width: 280px; height: 280px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(14,165,233,.12) 0%, transparent 70%);
-      bottom: 40px; left: -60px;
-      pointer-events: none;
-    }
-    .left-logo {
-      display: flex; align-items: center; gap: 12px;
-      text-decoration: none; position: relative; z-index: 1;
-    }
-    .logo-mark {
-      width: 40px; height: 40px;
-      background: linear-gradient(135deg, #1e40af, #0ea5e9);
-      border-radius: 11px;
-      display: grid; place-items: center;
-    }
-    .logo-mark svg { width: 24px; height: 24px; }
-    .left-logo h1 { font-size: 17px; font-weight: 900; color: #fff; letter-spacing: -.3px; }
-    .left-body {
-      flex: 1; display: flex; flex-direction: column;
-      justify-content: center; position: relative; z-index: 1;
-      padding: 20px 0;
-    }
-    .left-headline {
-      font-size: 34px; font-weight: 950;
-      color: #fff; line-height: 1.15;
-      letter-spacing: -1px; margin-bottom: 18px;
-    }
-    .left-headline em {
-      font-style: normal;
-      background: linear-gradient(90deg, #60a5fa, #38bdf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .left-desc {
-      font-size: 15px; color: rgba(255,255,255,.55);
-      line-height: 1.7; max-width: 340px;
-    }
-    .left-features {
-      margin-top: 36px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .feature-item {
-      display: flex; align-items: center; gap: 12px;
-      font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7);
-    }
-    .feature-dot {
-      width: 28px; height: 28px;
-      border-radius: 8px; display: grid; place-items: center;
-      font-size: 13px; flex: 0 0 28px;
-    }
-    .left-footer {
-      font-size: 11px; color: rgba(255,255,255,.28);
-      position: relative; z-index: 1;
-    }
-
-    /* ── RIGHT PANEL ── */
-    .panel-right {
-      width: 460px; flex: 0 0 460px;
-      background: #fff;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 48px 44px;
-    }
-    .form-wrap { width: 100%; max-width: 360px; }
-    .form-title { font-size: 22px; font-weight: 950; margin-bottom: 5px; color: #0f172a; }
-    .form-sub { font-size: 13px; color: #64748b; margin-bottom: 28px; line-height: 1.5; }
-
-    .google-btn {
-      width: 100%;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      border: 1.5px solid #e2e8f0; background: #fff;
-      border-radius: 12px; padding: 12px;
-      font-size: 14px; font-weight: 700; color: #1e293b;
-      cursor: pointer; transition: all 0.15s; font-family: inherit;
-      margin-bottom: 18px;
-    }
-    .google-btn:hover { background: #f8fafc; border-color: #94a3b8; }
-    .google-btn:disabled { opacity: 0.65; cursor: wait; }
-    .divider {
-      display: flex; align-items: center; gap: 12px;
-      margin-bottom: 18px; color: #94a3b8; font-size: 12px; font-weight: 700;
-    }
-    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
-
-    .tabs {
-      display: grid; grid-template-columns: 1fr 1fr;
-      background: #f1f5f9; border-radius: 12px; padding: 4px;
-      margin-bottom: 22px;
-    }
-    .tab {
-      border: none; background: transparent;
-      padding: 10px; border-radius: 9px;
-      font-size: 14px; font-weight: 700; color: #64748b;
-      cursor: pointer; transition: all .18s; font-family: inherit;
-    }
-    .tab.active { background: #fff; color: #1e40af; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
-
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 12px; font-weight: 800; color: #374151; margin-bottom: 6px; }
-    .field input {
-      width: 100%; border: 1.5px solid #e2e8f0; border-radius: 10px;
-      padding: 11px 13px; font-size: 14px; font-family: inherit; outline: none;
-      color: #0f172a; transition: border-color .15s, box-shadow .15s; background: #fff;
-    }
-    .field input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
-    .submit-btn {
-      width: 100%; background: #1e40af; color: #fff; border: none;
-      border-radius: 12px; padding: 13px;
-      font-size: 15px; font-weight: 800; cursor: pointer;
-      font-family: inherit; margin-top: 4px; transition: background .15s;
-      letter-spacing: -.2px;
-    }
-    .submit-btn:hover { background: #1d4ed8; }
-    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .error-box {
-      background: #fef2f2; border: 1px solid #fecaca; color: #dc2626;
-      border-radius: 10px; padding: 10px 13px;
-      font-size: 13px; margin-top: 13px; display: none; line-height: 1.5;
-    }
-    .error-box.show { display: block; }
-    .error-box.notice { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-    .reset-link {
-      display: block; margin: 12px auto 0; padding: 6px 10px; border: 0; background: none;
-      color: #2563eb; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .reset-link:hover { text-decoration: underline; }
-    .reset-link:disabled { color: #94a3b8; cursor: default; text-decoration: none; }
-    .spinner {
-      display: inline-block; width: 16px; height: 16px;
-      border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
-      border-radius: 50%; animation: spin .7s linear infinite;
-      vertical-align: middle; margin-right: 6px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #confirmPwField { display: none; }
-
-    .back-link {
-      display: inline-flex; align-items: center; gap: 5px;
-      color: #94a3b8; font-size: 12px; font-weight: 700;
-      text-decoration: none; margin-top: 24px; transition: color .15s;
-    }
-    .back-link:hover { color: #475569; }
-
-    /* ── RESPONSIVE ── */
-    @media (max-width: 860px) {
-      body { flex-direction: column; }
-      .panel-left {
-        padding: 32px 28px 28px;
-        min-height: auto;
-      }
-      .left-features { display: none; }
-      .left-headline { font-size: 24px; margin-bottom: 10px; }
-      .left-desc { font-size: 13px; max-width: none; }
-      .panel-right {
-        width: 100%; flex: 1;
-        padding: 32px 24px;
-      }
-    }
-    @media (max-width: 440px) {
-      .panel-left { padding: 24px 20px 20px; }
-      .panel-right { padding: 28px 20px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/css/site-pages.css?v=20261223-1">
 </head>
 <body>
-  <!-- LEFT: Branding -->
-  <div class="panel-left">
-    <a class="left-logo" href="index.html">
-      <div class="logo-mark">
-        <svg viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M27 2.7 47.8 14.7v24L27 50.7 6.2 38.7v-24L27 2.7Z" fill="rgba(255,255,255,.8)"/>
-          <path d="M17.2 15.3h10.4c6 0 9.7 3.2 9.7 8.3 0 5.3-3.9 8.7-10 8.7h-4.4v6.3h-5.7V15.3Zm5.7 4.8v7.4H27c2.8 0 4.4-1.3 4.4-3.8 0-2.3-1.6-3.6-4.4-3.6h-4.1Z" fill="white"/>
+  <div class="split">
+  <section class="split-intro" aria-label="프로그램 소개">
+    <a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5h7.5v14H3.5zM13 5h7.5v14H13zM1.5 2.5v1.2M22.5 2.5v1.2M1.5 20.3v1.2M22.5 20.3v1.2"/></svg></span><h1>Program Studio</h1></a>
+    <div class="split-body">
+      <div>
+        <h2>표지 디자인부터 <br>인쇄 파일 저장까지</h2>
+        <p>표지 디자인 제작, 인쇄배치, 소책자, PDF 편집과 변환을 브라우저에서 바로 할 수 있습니다.</p>
+      </div>
+        <svg class="split-art" viewBox="0 0 560 300" role="img" aria-label="뒷표지, 책등, 앞표지가 재단선과 함께 펼쳐진 표지 도면">
+          <g stroke="#5b7690" stroke-width="1" fill="none"><path d="M60 12v20M500 12v20M60 268v20M500 268v20M20 40h26M20 260h26M514 40h26M514 260h26"/><path d="M268 22v12M292 22v12M268 266v12M292 266v12" stroke-dasharray="3 3"/></g>
+          <path d="M52 32h456v236H52z" fill="#12726a"/>
+          <path d="M60 40h208v220H60zM292 40h208v220H292z" fill="#0f5f58"/><path d="M268 40h24v220h-24z" fill="#0a4a45"/>
+          <path d="M60 210c60-46 120-52 208-34v84H60zM292 180c70 16 140 8 208-46v126H292z" fill="#e6b45a"/>
+          <path d="M60 236c70-30 140-30 208-16v40H60zM292 224c80 10 150-2 208-36v72H292z" fill="#f6efe2"/>
+          <path d="M318 72h126M318 92h84" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M318 118h70" stroke="#9fd6cd" stroke-width="4" stroke-linecap="round"/>
+          <path d="M86 74h96M86 88h116M86 102h80" stroke="#9fd6cd" stroke-width="4" stroke-linecap="round"/><path d="M280 66v70" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M212 226h34v20h-34z" fill="#fff"/><path d="M217 230v12M221 230v12M224 230v12M229 230v12M233 230v12M236 230v12M241 230v12" stroke="#0c1b2c" stroke-width="1.6"/>
+          <path d="M60 40h440v220H60z" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="6 4" opacity=".7"/>
         </svg>
-      </div>
-      <h1>Program Studio</h1>
-    </a>
-
-    <div class="left-body">
-      <div class="left-headline">
-        인쇄·출력 실무에<br>필요한 모든 것을<br><em>한 곳에서</em>
-      </div>
-      <div class="left-desc">
-        디자인, PDF 편집, 인쇄 전 검사, 문서·이미지 작업까지.<br>
-        목적별로 정리된 전문 프로그램을 바로 사용하세요.
-      </div>
-      <div class="left-features">
-        <div class="feature-item">
-          <div class="feature-dot" style="background:rgba(99,102,241,.2)">✏️</div>
-          표지·포스터·전단지·초대장·리플렛 디자인
-        </div>
-        <div class="feature-item">
-          <div class="feature-dot" style="background:rgba(5,150,105,.2)">📄</div>
-          PDF 편집·인쇄배치·인쇄 전 검사
-        </div>
-        <div class="feature-item">
-          <div class="feature-dot" style="background:rgba(147,51,234,.2)">🖼️</div>
-          문서 작성 · 이미지 편집·변환
-        </div>
-      </div>
     </div>
+    <p class="split-foot">© <span id="footerYear"></span> Program Studio</p>
+  </section>
 
-    <div class="left-footer">
-      © <span id="footerYear"></span> Program Studio. All rights reserved.
-    </div>
-  </div>
-
-  <!-- RIGHT: Form -->
-  <div class="panel-right">
-    <div class="form-wrap">
-      <div class="form-title">시작하기</div>
-      <div class="form-sub">계정에 로그인하거나 새로 만들어 모든 프로그램을 무료로 사용하세요.</div>
+  <main class="split-work">
+    <div class="split-form">
+      <h2>시작하기</h2>
+      <p class="lead">로그인하거나 새 계정을 만드세요. 관리자 승인을 받으면 모든 프로그램을 쓸 수 있습니다.</p>
 
       <button class="google-btn" id="googleBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -257,7 +47,7 @@
         <span id="googleBtnLabel">Google로 계속하기</span>
       </button>
 
-      <div class="divider">또는 이메일로 계속하기</div>
+      <div class="divider">또는 이메일로</div>
 
       <div class="tabs">
         <button class="tab active" id="tabLogin" type="button" onclick="switchTab('login')">로그인</button>
@@ -283,13 +73,12 @@
 
       <div class="error-box" id="errorBox" role="alert" aria-live="polite"></div>
 
-      <div style="text-align:center;">
-        <a class="back-link" href="index.html">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-          홈으로 돌아가기
-        </a>
-      </div>
+      <a class="back-link" href="index.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        홈으로 돌아가기
+      </a>
     </div>
+  </main>
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
