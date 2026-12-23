@@ -203,3 +203,33 @@ test('design project Storage revisions are immutable', async () => {
   await assertSucceeds(uploadString(target, '{"version":1}', 'raw', metadata));
   await assertFails(uploadString(target, '{"version":2}', 'raw', metadata));
 });
+
+test('document IDs with regex characters cannot point saved designs at another member', async () => {
+  await approve('design-attacker');
+  const db = env.authenticatedContext('design-attacker', { email: 'a@example.test' }).firestore();
+  const old = new Date('2001-01-01T00:00:00Z');
+  const project = (id, storagePath) => ({
+    id, name: '프로젝트', presetId: 'cover', width: 210, height: 297, storagePath, size: 10,
+    updatedAt: old, createdAt: old,
+  });
+  const save = (id, storagePath) => setDoc(
+    doc(db, 'users', 'design-attacker', 'design_projects', id), project(id, storagePath),
+  );
+  await assertSucceeds(save('plain_id-1', 'design_projects/design-attacker/plain_id-1/rev.design.json'));
+  await assertFails(save('x|.*', 'design_projects/victim/project/rev.design.json'));
+  await assertFails(save('x|.*|y', 'ai_design_gallery/victim/victimDesign01/background.original'));
+
+  const design = (id, imagePath) => ({
+    id, title: '표지', prompt: '', presetId: 'a', presetName: 'a', coverMode: 'front',
+    qualityMode: 'standard', trimWidth: 210, trimHeight: 297, imagePath, createdAt: old,
+  });
+  await assertFails(setDoc(
+    doc(db, 'users', 'design-attacker', 'ai_design_gallery', 'design|.*|other'),
+    design('design|.*|other', 'ai_design_gallery/victim/victimDesign01/preview.jpg'),
+  ));
+  const { title, ...shared } = design('design|.*|other', 'ai_design_public_gallery/victim/victimDesign01/preview.jpg');
+  await assertFails(setDoc(doc(db, 'ai_design_public_gallery', 'design|.*|other'), {
+    ...shared, ownerUid: 'design-attacker', visualMode: 'auto', colorIntensity: 'refined',
+    designMood: 'auto', primaryColor: '#315c8c', textColor: '#ffffff', promptLanguage: 'ko',
+  }));
+});

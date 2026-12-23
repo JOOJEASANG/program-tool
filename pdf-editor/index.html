@@ -1233,7 +1233,10 @@ async function fetchOwnedSessionPdfInChunks(docId, sourceIndex) {
   let offset = 0;
   let totalSize = null;
   const maxSize = 500 * 1024 * 1024;
-  for (let chunkNumber = 0; chunkNumber < 51; chunkNumber++) {
+  const chunkSize = 4 * 1024 * 1024;
+  // Allow every chunk of the largest saved PDF, plus one spare request.
+  const maxChunks = Math.ceil(maxSize / chunkSize) + 1;
+  for (let chunkNumber = 0; chunkNumber < maxChunks; chunkNumber++) {
     const url = '/api/pdf/session-source?' + new URLSearchParams({
       session: String(docId), index: String(sourceIndex), offset: String(offset),
     });
@@ -1254,7 +1257,7 @@ async function fetchOwnedSessionPdfInChunks(docId, sourceIndex) {
     }
     totalSize = advertisedTotal;
     const bytes = await response.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > 4 * 1024 * 1024 ||
+    if (!bytes.byteLength || bytes.byteLength > chunkSize ||
         bytes.byteLength > totalSize - offset) {
       throw new Error('PDF 분할 다운로드 데이터가 올바르지 않습니다.');
     }

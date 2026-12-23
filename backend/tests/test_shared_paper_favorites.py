@@ -71,7 +71,7 @@ def test_ai_bleed_opt_in_is_separate_from_free_modes():
     assert 'if edge_mode == "ai"' in service
     assert '_insert_ai_border(page, generated, trim, bpt, ai_side)' in service
     router=read("backend/routers/design_bleed.py")
-    assert 'with guard_ai_usage(uid, "image"):' in router
+    assert 'with guard_ai_usage(uid, "image", units=pages):' in router
     assert 'outpaint_bleed(' in router
 
 

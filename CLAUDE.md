@@ -39,6 +39,8 @@ python scripts/validate_static_references.py
 python scripts/validate_runtime_assets.py
 python scripts/validate_route_budgets.py
 python scripts/validate_modular_apps.py
+# CI와 같은 배포용 HTML을 만든 뒤 검사합니다. 바뀐 HTML은 커밋하지 않습니다.
+python scripts/inject_boot_guard.py
 python scripts/validate_release_hygiene.py
 ```
 

@@ -47,6 +47,9 @@ logger = logging.getLogger(__name__)
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 PDF_SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,40}$")
 AI_GALLERY_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
+DESIGN_PROJECT_SOURCE_PATTERN = re.compile(
+    r"^design_projects/[^/]+/[A-Za-z0-9_-]{1,80}/[A-Za-z0-9_-]{1,80}[.]design[.]json$"
+)
 PDF_SESSION_SOURCE_PATTERN = re.compile(
     r"^pdf_sessions/[^/]+/[A-Za-z0-9_-]{8,40}/src_[0-9]{1,2}[.]pdf$"
 )
@@ -239,7 +242,13 @@ def health():
 )
 def api(req: https_fn.Request) -> https_fn.Response:
     with flask_app.request_context(req.environ):
-        return flask_app.full_dispatch_request()
+        try:
+            return flask_app.full_dispatch_request()
+        except Exception as exc:
+            # full_dispatch_request() leaves unhandled errors to wsgi_app(),
+            # which this entry point bypasses. Route them to the same handler
+            # so clients still receive the JSON error with a request ID.
+            return flask_app.make_response(flask_app.handle_exception(exc))
 
 
 def _bucket():
@@ -325,6 +334,17 @@ def _normalize_document_paths(
         paths = [str(raw_paths).strip()]
     else:
         paths = []
+
+    if collection_id == "design_projects":
+        # The document is written by the member, so a stored path is only a
+        # claim. Never let it name an object outside that member's own folder.
+        safe_design_paths: list[str] = []
+        for path in paths:
+            if uid and path.startswith(f"design_projects/{uid}/") and DESIGN_PROJECT_SOURCE_PATTERN.fullmatch(path):
+                safe_design_paths.append(path)
+                continue
+            logger.warning("Ignoring unsafe design project path uid=%s path=%s", uid, path)
+        return safe_design_paths
 
     if collection_id not in PDF_SESSION_COLLECTIONS:
         return paths
@@ -417,9 +437,18 @@ def _trim_firestore_group(db, bucket, collection_id: str, limit: int, timestamp_
             )
             try:
                 if collection_id == "ai_design_gallery":
+                    # The private document ID is chosen by the member and can
+                    # equal another member's public design ID.
+                    public_ref = db.collection("ai_design_public_gallery").document(snapshot.id)
+                    public_snapshot = public_ref.get()
+                    public_owner = (
+                        str((public_snapshot.to_dict() or {}).get("ownerUid") or "").strip()
+                        if public_snapshot.exists else ""
+                    )
                     batch = db.batch()
                     batch.delete(snapshot.reference)
-                    batch.delete(db.collection("ai_design_public_gallery").document(snapshot.id))
+                    if public_owner == uid:
+                        batch.delete(public_ref)
                     batch.commit()
                 else:
                     snapshot.reference.delete()

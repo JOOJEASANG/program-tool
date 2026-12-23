@@ -15,8 +15,11 @@ from typing import Callable
 import fitz
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from services.ai_bleed_outpainting import AI_MAX_PAGES
+
 PT_PER_MM = 72.0 / 25.4
 MAX_PAGES = 80
+AI_PAGE_LIMIT_MESSAGE = f"AI 자연 확장은 호출 비용 보호를 위해 한 번에 {AI_MAX_PAGES}페이지까지만 처리합니다."
 MAX_RASTER_PIXELS = 45_000_000
 BORDER_RENDER_DPI = 300
 MAX_IMAGE_PIXELS = 64_000_000
@@ -184,6 +187,20 @@ def _source_clip(page: fitz.Page, dest: fitz.Rect) -> fitz.Rect:
     return fitz.Rect(src.x0, src.y0 + pad, src.x1, src.y1 - pad)
 
 
+def ai_page_count(source: bytes, filename: str) -> int:
+    """Validate an AI bleed source and return its page count (= paid AI calls)."""
+    pdf, _pixels = _input_pdf(source, filename)
+    try:
+        pages = len(pdf)
+    finally:
+        pdf.close()
+    if pages < 1:
+        raise ValueError("페이지가 없는 파일입니다.")
+    if pages > AI_MAX_PAGES:
+        raise ValueError(AI_PAGE_LIMIT_MESSAGE)
+    return pages
+
+
 def extend_print_bleed(
     source: bytes,
     *,
@@ -219,8 +236,8 @@ def extend_print_bleed(
     try:
         if not 1 <= len(pdf) <= MAX_PAGES:
             raise ValueError(f"한 번에 최대 {MAX_PAGES}페이지까지 처리할 수 있습니다.")
-        if edge_mode == "ai" and len(pdf) > 2:
-            raise ValueError("AI 자연 확장은 호출 비용 보호를 위해 한 번에 2페이지까지만 처리합니다.")
+        if edge_mode == "ai" and len(pdf) > AI_MAX_PAGES:
+            raise ValueError(AI_PAGE_LIMIT_MESSAGE)
         if image_pixels:
             warnings.append("이미지 원본의 실물 크기·유효 DPI는 사용자가 입력한 완성 규격에 따라 달라집니다.")
         if fit_mode == "cover":

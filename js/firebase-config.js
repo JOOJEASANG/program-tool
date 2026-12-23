@@ -197,7 +197,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   if (document.getElementById('programStudioCacheBootstrap')) return;
   const script = document.createElement('script');
   script.id = 'programStudioCacheBootstrap';
-  script.src = '/js/sw-register.js?v=2026.12.14.001';
+  script.src = '/js/sw-register.js?v=2026.12.23.001';
   script.defer = true;
   document.head.appendChild(script);
 })();
@@ -283,6 +283,7 @@ window.ProgramAccess = {
     const cached = this._cacheGet(cacheKey);
     if (cached !== undefined) return cached;
 
+    let profileFailed = false;
     const adminPromise = this.isAdmin(user).catch(() => false);
     const profilePromise = (async () => {
       try {
@@ -293,12 +294,17 @@ window.ProgramAccess = {
           const snapshot = await db.collection('user_permissions').doc(user.uid).get();
           return snapshot.exists ? snapshot.data() : null;
         } catch (_) {
+          profileFailed = true;
           return null;
         }
       }
     })();
 
     const [admin, profile] = await Promise.all([adminPromise, profilePromise]);
+    if (!admin && profileFailed) {
+      // Not the same as "pending". Leave it uncached so a retry reads again.
+      return { loggedIn: true, admin: false, approved: false, status: 'error', profile: null };
+    }
     const status = admin ? 'approved' : String(profile?.status || 'pending');
     return this._cacheSet(cacheKey, {
       loggedIn: true,

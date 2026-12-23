@@ -9,6 +9,7 @@ from pathlib import Path
 import fitz
 from flask import Blueprint, jsonify, request
 
+from services.pdf_blank_pages import is_blank_page
 from utils.auth import require_auth
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
@@ -53,36 +54,6 @@ def _delete_input(path: str) -> None:
         logger.warning("Large utility temp cleanup failed path=%s", path, exc_info=True)
 
 
-def _page_is_blank(page: fitz.Page) -> bool:
-    """Conservatively treat a page as blank only when it has no visible primitives."""
-    try:
-        # Never discard interactive or annotated pages, even if visually empty.
-        if page.first_annot is not None or page.first_widget is not None or page.get_links():
-            return False
-        if (page.get_text("text") or "").strip():
-            return False
-    except Exception:
-        return False
-    try:
-        if page.get_images(full=True):
-            return False
-    except Exception:
-        return False
-    try:
-        drawings = page.get_drawings()
-        if drawings:
-            return False
-    except Exception:
-        return False
-    try:
-        blocks = page.get_text("blocks") or []
-        if any(str(block[4] if len(block) > 4 else "").strip() for block in blocks):
-            return False
-    except Exception:
-        return False
-    return True
-
-
 @pdf_utility_large_tools_bp.route("/remove-blank-storage", methods=["POST"])
 @require_auth
 def remove_blank_storage(uid):
@@ -124,7 +95,7 @@ def remove_blank_storage(uid):
                     return _error(f"빈 페이지 제거는 최대 {MAX_PAGES}페이지까지 처리할 수 있습니다.", 413, "PDF_UTILITY_PAGE_LIMIT")
 
                 for index in range(source.page_count):
-                    if _page_is_blank(source[index]):
+                    if is_blank_page(source[index]):
                         removed.append(index + 1)
                     else:
                         output.insert_pdf(source, from_page=index, to_page=index)

@@ -38,7 +38,7 @@ python -m scripts.sync_admin_claims --verify
 
 WIF 인증이 성공하면 `google-github-actions/auth`가 생성한 Application Default Credentials를 `scripts/firebase_ci.sh`가 우선 사용하며, `FIREBASE_TOKEN`은 해당 명령에서 제거됩니다.
 
-두 WIF secret이 아직 없으면 기존 `FIREBASE_TOKEN`으로 자동 fallback하므로 현재 운영 배포와 PR 미리보기는 계속 동작합니다.
+`FIREBASE_TOKEN` fallback은 제거되었습니다. 두 WIF secret이 없으면 `scripts/firebase_ci.sh`가 배포와 PR 미리보기를 중단합니다.
 
 ## 3. WIF 실제 전환 완료 기준
 

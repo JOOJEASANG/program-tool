@@ -1,8 +1,7 @@
 import fitz
 import pytest
 from routers.pdf_utility_margin_crop import _clean_large_background_crop
-from routers.pdf_utility_large_tools import _page_is_blank
-from routers.pdf_tools import _is_blank
+from services.pdf_blank_pages import is_blank_page
 
 MARGINS = {"top": 0, "bottom": 0, "left": 0, "right": 0}
 
@@ -25,8 +24,8 @@ def test_margin_only_keeps_text_and_size():
         assert output[0].rect == page.rect
         assert not output[0].get_images()
 
-@pytest.mark.parametrize("check", [_page_is_blank, _is_blank])
-def test_blank_detection_preserves_annotations_widgets_and_lines(check):
+def test_blank_detection_preserves_annotations_widgets_and_lines():
+    check = is_blank_page
     with fitz.open() as doc:
         blank = doc.new_page(width=100, height=100)
         assert check(blank)

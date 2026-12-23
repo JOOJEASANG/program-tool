@@ -82,7 +82,7 @@
   function installBulkBar(){
     if($('adminBulkBar'))return true;
     const toolbar=document.querySelector('#members .toolbar');if(!toolbar)return false;
-    const bar=document.createElement('div');bar.id='adminBulkBar';bar.className='admin-bulkbar';bar.innerHTML='<span id="adminBulkCount" class="admin-bulk-count">0명 선택</span><button type="button" data-needs-selection data-bulk-status="approved">선택 승인</button><button type="button" data-needs-selection data-bulk-status="suspended">선택 중지</button><div class="admin-bulk-status">승인된 회원은 횟수 제한 없이 프로그램을 사용할 수 있습니다.</div>';
+    const bar=document.createElement('div');bar.id='adminBulkBar';bar.className='admin-bulkbar';bar.innerHTML='<span id="adminBulkCount" class="admin-bulk-count">0명 선택</span><button type="button" data-needs-selection data-bulk-status="approved">선택 승인</button><button type="button" data-needs-selection data-bulk-status="suspended">선택 중지</button><div class="admin-bulk-status">승인된 회원은 모든 프로그램을 사용할 수 있습니다. 서버 PDF·AI 작업에는 이용 한도가 적용됩니다.</div>';
     toolbar.insertAdjacentElement('afterend',bar);
     bar.querySelectorAll('[data-bulk-status]').forEach(button=>button.addEventListener('click',()=>applyBulk(button.dataset.bulkStatus)));
     return true;

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import tempfile
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from services.preflight_auto_fix import auto_fix_pdf_source
 from utils.auth import require_auth
 
 preflight_auto_fix_bp = Blueprint("preflight_auto_fix", __name__)
+logger = logging.getLogger(__name__)
 
 
 def _params() -> dict:
@@ -62,6 +64,7 @@ def _run(filename: str, source_input):
     except ValueError as exc:
         return _error(str(exc), 400, "PREFLIGHT_PRINT_FIX_INVALID")
     except Exception:
+        logger.exception("Print auto-fix failed request_id=%s", _request_id())
         return _error("인쇄 보정 중 오류가 발생했습니다.", 500, "PREFLIGHT_PRINT_FIX_INTERNAL")
 
     note = (

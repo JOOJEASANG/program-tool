@@ -119,6 +119,8 @@ python scripts/validate_static_references.py
 python scripts/validate_runtime_assets.py
 python scripts/validate_route_budgets.py
 python scripts/validate_modular_apps.py
+# CI와 같은 배포용 HTML을 만든 뒤 검사합니다. 바뀐 HTML은 커밋하지 않습니다.
+python scripts/inject_boot_guard.py
 python scripts/validate_release_hygiene.py
 ```
 
@@ -159,7 +161,7 @@ Hosting 배포 직전 `scripts/prepare_hosting_dist.py`가 `.firebase-hosting/`�
 
 ## AI 표지 제작 서버 설정
 
-AI 표지 제작은 서버의 OpenAI 키를 사용하며 브라우저에 키를 노출하지 않습니다. 기본 이미지 모델은 `gpt-image-2`, 기본 품질은 `high`이며 품질은 `low`, `medium`, `high`, `auto` 중에서 설정할 수 있습니다.
+AI 표지 제작은 서버의 OpenAI 키를 사용하며 브라우저에 키를 노출하지 않습니다. 기본 이미지 모델은 `gpt-image-2`입니다. 품질은 요청마다 정해지며, 사용자가 고품질을 고르면 `high`, 그 외에는 `medium`으로 생성합니다.
 
 비용이 발생하는 AI endpoint는 Firestore transaction 기반 사용자별 보호를 적용합니다. 이미지 생성은 10분에 5회, 레이아웃 생성은 10분에 15회까지 시작할 수 있으며 유형별 동시 실행은 1개로 제한합니다. 이는 승인 회원의 일일 사용량을 제한하는 상품 quota가 아니라 자동화된 과다 호출과 중복 실행을 차단하는 운영 안전장치입니다.
 
@@ -171,7 +173,6 @@ OPENAI_PROJECT_ID=
 # UI supports gpt-image-2, gpt-image-2.5-flare, gpt-image-2.5-sunburst,
 # gpt-image-1.5 and gpt-image-1-mini; project access is required.
 OPENAI_AI_IMAGE_MODEL=gpt-image-2
-OPENAI_AI_IMAGE_QUALITY=high
 ```
 
 관리자 화면의 **AI 비용** 메뉴는 OpenAI의 `/organization/costs`와 `/organization/usage/images` 관리자 API를 서버에서 조회합니다. 실제 청구 집계는 USD로 표시하며, 브라우저에는 OpenAI 키를 노출하지 않습니다.
@@ -197,10 +198,10 @@ OPENAI_AI_IMAGE_QUALITY=high
 ## 운영 보안
 
 - API는 Firebase ID 토큰과 프로그램 접근 상태를 확인합니다.
-- 관리자 권한의 목표 source of truth는 Firebase custom claim `admin: true`입니다.
+- 관리자 권한은 Firebase custom claim `admin: true`만으로 판단합니다.
 - Firestore와 Storage는 허용한 경로 외 default deny 원칙을 사용합니다.
 - Hosting은 allowlist staging과 보안 헤더 검사를 통과한 파일만 배포합니다.
-- GitHub Actions 배포 인증은 WIF/ADC를 우선하며, 구성 상태에 따라 기존 `FIREBASE_TOKEN` fallback을 사용할 수 있습니다.
+- GitHub Actions 배포 인증은 WIF/ADC만 사용합니다. WIF 구성이 없으면 배포가 중단됩니다.
 
 관리자 claim 전환 절차는 `docs/admin-security-migration.md`를 참고합니다.
 
@@ -219,4 +220,4 @@ OPENAI_AI_IMAGE_QUALITY=high
 
 보관함은 새 배경/로고 원본을 개인 경로에 저장하며, 다른 승인 회원에게는 별도 공유 미리보기만 제공합니다. 새 Storage/Firestore Rules와 Functions 정리 코드도 함께 배포해야 합니다. 기존 background.jpg 기록은 계속 읽습니다.
 
-운영자가 `backend/.env.program-tool` 등 배포 환경에 `AI_IMAGE_DAILY_LIMIT`, `AI_IMAGE_MONTHLY_LIMIT`를 양의 정수로 설정하면 서비스 전체 이미지 생성 **시도 횟수**를 서울 시간의 일/월 단위로 제한합니다. 0 또는 미설정은 기존 정책대로 제한을 비활성화합니다. 사용자 제한과 전체 제한은 같은 Firestore 트랜잭션으로 예약하므로 동시 요청으로 초과할 수 없습니다. 실패 요청도 차감하며, 두 별칭 이미지 endpoint에 공통 적용됩니다. 금액 기준 청구 상한이 아니며 실제 비용은 관리자 AI 비용 화면에서 확인합니다. 한도는 실제 사용 규모에 맞춰 운영자가 설정합니다.
+운영자가 `backend/.env.program-tool` 등 배포 환경에 `AI_IMAGE_DAILY_LIMIT`, `AI_IMAGE_MONTHLY_LIMIT`를 양의 정수로 설정하면 서비스 전체 이미지 생성 **시도 횟수**를 서울 시간의 일/월 단위로 제한합니다. 운영 환경에서 설정하지 않으면 기본값(이미지 일 5회·월 50회, 레이아웃 일 30회·월 300회)이 적용되고, 0으로 설정하면 제한 해제가 아니라 AI 요청이 503으로 차단됩니다. 개발 환경에서만 미설정 시 제한이 없습니다. AI 도련은 페이지마다 1회로 계산합니다. 사용자 제한과 전체 제한은 같은 Firestore 트랜잭션으로 예약하므로 동시 요청으로 초과할 수 없습니다. 실패 요청도 차감하며, 두 별칭 이미지 endpoint에 공통 적용됩니다. 금액 기준 청구 상한이 아니며 실제 비용은 관리자 AI 비용 화면에서 확인합니다. 한도는 실제 사용 규모에 맞춰 운영자가 설정합니다.

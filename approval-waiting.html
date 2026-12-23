@@ -119,7 +119,7 @@ body{min-height:100vh;font-family:Pretendard,"Noto Sans KR",sans-serif;color:#0f
     </div>
   </div>
 
-  <p class="left-footer">© 2025 Program Studio</p>
+  <p class="left-footer">© <span id="footerYear"></span> Program Studio</p>
 </div>
 
 <!-- Right status panel -->
@@ -140,10 +140,10 @@ body{min-height:100vh;font-family:Pretendard,"Noto Sans KR",sans-serif;color:#0f
     </div>
 
     <div class="email-card" id="emailCard">
-      <div class="email-card-icon">📧</div>
+      <div class="email-card-icon">🔄</div>
       <div class="email-card-body">
-        <strong>승인 알림 이메일을 발송해 드립니다</strong>
-        계정이 승인되면 가입하신 이메일로 안내 메일을 보내드립니다.
+        <strong>승인되었는지 직접 확인해 주세요</strong>
+        승인 안내 메일은 따로 발송되지 않습니다. 아래 버튼을 누르거나 다시 로그인하면 바로 확인할 수 있습니다.
       </div>
     </div>
 
@@ -175,6 +175,7 @@ const statusText = document.getElementById('statusText');
 const suspendedBanner = document.getElementById('suspendedBanner');
 const emailCard = document.getElementById('emailCard');
 const refreshBtn = document.getElementById('refreshBtn');
+document.getElementById('footerYear').textContent = new Date().getFullYear();
 
 function setRefreshLoading(on) {
   refreshBtn.disabled = on;
@@ -193,7 +194,9 @@ async function checkStatus() {
       location.replace('index.html');
       return;
     }
-    if (access.status === 'suspended') {
+    if (access.status === 'error') {
+      statusText.textContent = '상태 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+    } else if (access.status === 'suspended') {
       mainIcon.textContent = '🚫';
       mainTitle.textContent = '이용이 중지된 계정';
       mainDesc.textContent = '관리자에게 문의하여 이용 상태를 확인해 주세요.';
@@ -212,7 +215,11 @@ async function checkStatus() {
   }
 }
 
-async function handleRefresh() { await checkStatus(); }
+async function handleRefresh() {
+  // An explicit check must read the current status, not the 30-second cache.
+  if (auth.currentUser) ProgramAccess.clearCache(auth.currentUser);
+  await checkStatus();
+}
 
 async function handleLogout() {
   logoutBtn.disabled = true;
