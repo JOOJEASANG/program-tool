@@ -73,6 +73,22 @@ def _shrink_within_trim(image: Image.Image, margin_px: int) -> Image.Image:
     return white
 
 
+def _encode_jpeg(image: Image.Image, convert_cmyk: bool) -> bytes:
+    """Encode a page image, optionally converted with MuPDF's CMYK profile.
+
+    CMYK JPEGs inside a PDF use Adobe's inverted sample order. MuPDF's own
+    encoder writes the marker but not the inversion, so the page came out as a
+    negative. Pillow writes both, which keeps the colours as calculated.
+    """
+    if convert_cmyk:
+        rgb = fitz.Pixmap(fitz.csRGB, image.width, image.height, image.tobytes(), False)
+        cmyk = fitz.Pixmap(fitz.csCMYK, rgb)
+        image = Image.frombytes("CMYK", (cmyk.width, cmyk.height), cmyk.samples)
+    encoded = io.BytesIO()
+    image.save(encoded, "JPEG", quality=94)
+    return encoded.getvalue()
+
+
 def auto_fix_pdf_source(
     source_input: PdfSource,
     *,
@@ -130,9 +146,7 @@ def auto_fix_pdf_source(
             if add_bleed_mm:
                 image = _expand_edge(image, bleed_px)
 
-            as_rgb = fitz.Pixmap(fitz.csRGB, image.width, image.height, image.tobytes(), False)
-            final_pix = fitz.Pixmap(fitz.csCMYK, as_rgb) if convert_cmyk else as_rgb
-            jpeg = final_pix.tobytes("jpg", jpg_quality=94)
+            jpeg = _encode_jpeg(image, convert_cmyk)
             out_page = target.new_page(
                 width=rect.width + 2 * bleed_pt,
                 height=rect.height + 2 * bleed_pt,

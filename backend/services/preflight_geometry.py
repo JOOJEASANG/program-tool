@@ -67,36 +67,36 @@ def check_bleed_boxes(doc: fitz.Document, file_size_bytes: int | None = None) ->
     if insufficient:
         return CheckItem(
             id="bleed",
-            label="도련 영역",
+            label="도련 설정",
             severity=CheckSeverity.warning,
             detail=(
-                f"{len(insufficient)}페이지의 BleedBox가 TrimBox 바깥 3mm를 확보하지 못했습니다. "
-                f"배경·이미지를 도련선까지 연장했는지 확인하세요.{sample_note}"
+                f"{len(insufficient)}쪽은 재단선 바깥 여분(도련)이 3mm보다 좁습니다. "
+                f"배경과 사진이 여분 끝까지 이어지는지 확인하세요.{sample_note}"
             ),
             page_refs=insufficient[:50],
         )
     if missing:
         return CheckItem(
             id="bleed",
-            label="도련 영역",
+            label="도련 설정",
             severity=CheckSeverity.warning,
             detail=(
-                f"{len(missing)}페이지에 명시적인 TrimBox/BleedBox가 없어 도련 3mm를 자동 확인할 수 없습니다. "
-                f"인쇄소 규격에 맞는 페이지 박스를 설정하거나 출력 전 육안 확인하세요.{sample_note}"
+                f"{len(missing)}쪽에 재단·도련 위치(TrimBox/BleedBox)가 적혀 있지 않아 도련이 있는지 자동으로 알 수 없습니다. "
+                f"배경이 완성 크기보다 3mm 크게 만들어졌는지 눈으로 확인하세요.{sample_note}"
             ),
             page_refs=missing[:50],
         )
     if unreadable:
         return CheckItem(
             id="bleed",
-            label="도련 영역",
+            label="도련 설정",
             severity=CheckSeverity.warning,
             detail=f"일부 페이지의 페이지 박스를 읽지 못해 도련 검사를 부분 수행했습니다.{sample_note}",
             page_refs=unreadable[:50],
         )
     return CheckItem(
         id="bleed",
-        label="도련 영역",
+        label="도련 설정",
         severity=CheckSeverity.pass_,
         detail=f"검사한 모든 페이지의 TrimBox/BleedBox에 3mm 이상 도련이 설정되어 있습니다.{sample_note}",
     )
@@ -135,25 +135,25 @@ def check_text_safe_margin(doc: fitz.Document, file_size_bytes: int | None = Non
     if unsafe_pages:
         return CheckItem(
             id="safe_margin",
-            label="텍스트 안전 여백",
+            label="글자와 가장자리 간격",
             severity=CheckSeverity.warning,
             detail=(
-                f"{len(unsafe_pages)}페이지의 텍스트가 재단선 안쪽 3mm 안전 영역을 벗어났습니다. "
-                f"중요 문구가 잘리지 않도록 안쪽으로 이동하세요.{sample_note}"
+                f"{len(unsafe_pages)}쪽의 글자가 자르는 선에서 3mm 안쪽에 있지 않습니다. "
+                f"잘리지 않도록 안쪽으로 옮기세요.{sample_note}"
             ),
             page_refs=unsafe_pages[:50],
         )
     if unreadable:
         return CheckItem(
             id="safe_margin",
-            label="텍스트 안전 여백",
+            label="글자와 가장자리 간격",
             severity=CheckSeverity.warning,
             detail=f"일부 페이지의 텍스트 위치를 읽지 못해 안전 여백 검사를 부분 수행했습니다.{sample_note}",
             page_refs=unreadable[:50],
         )
     return CheckItem(
         id="safe_margin",
-        label="텍스트 안전 여백",
+        label="글자와 가장자리 간격",
         severity=CheckSeverity.pass_,
         detail=f"검사한 모든 텍스트가 재단선 안쪽 3mm 안전 영역에 있습니다.{sample_note}",
     )
