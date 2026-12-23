@@ -1,6 +1,6 @@
 # Program Studio 구조
 
-이 문서는 2026-09-30 기준 운영 `main` 구조를 설명합니다. 과거 디자인/문서/이미지 편집기 실험 구조는 현재 운영 트리에서 제거되어 있으며, 실제 배포 경로와 canonical runtime을 기준으로만 기록합니다.
+이 문서는 2026-12-23 기준 운영 `main` 구조를 설명합니다. 과거 디자인/문서/이미지 편집기 실험 구조는 현재 운영 트리에서 제거되어 있으며, 실제 배포 경로와 canonical runtime을 기준으로만 기록합니다.
 
 ## 1. 운영 화면
 
@@ -16,14 +16,14 @@
 
 홈 런처는 다음 6개 프로그램을 운영합니다.
 
-- `print-checker/index.html`: 인쇄파일 검토
+- `print-checker/index.html`: 인쇄물 검토
 - `ai-design-maker/index.html`: 표지 디자인 제작 (`ai-design-maker/bleed.html`: 완성 파일 도련 추가)
 - `smart-print-layout/index.html`: 스마트 인쇄배치
-- `pdf-editor/index.html`: PDF배치
+- `pdf-editor/index.html`: PDF 배치·소책자
 - `pdf-editor-advanced/index.html`: PDF편집
 - `pdf-suite/index.html`: PDF 유틸리티
 
-`pdf-preflight/index.html`은 PDF 검사·보안·유틸리티 전문 경로로 유지됩니다. 모든 운영 프로그램은 로그인과 관리자 승인 상태를 공통 접근 조건으로 사용합니다.
+예전 `/pdf-preflight`는 `firebase.json`에서 `/pdf-suite?tool=preflight`로 보냅니다. 모든 운영 프로그램은 로그인과 관리자 승인 상태를 공통 접근 조건으로 사용합니다.
 
 ### 호환 진입점
 
@@ -52,23 +52,21 @@ Firebase Hosting은 `/apps/**`를 `apps/index.html`로 연결합니다.
 
 ### PDF 계열
 
-- `/apps/pdf-layout` → 공통 셸 → `/pdf-editor/?embed=1&app=layout`
-- `/apps/booklet` → 공통 셸 → `/pdf-editor/?embed=1&app=booklet`
+- `/apps/pdf-layout` → `/pdf-editor/?app=layout`
+- `/apps/booklet` → `/pdf-editor/?app=booklet`
 
 소유권:
 
-- `apps/index.html`: 공통 화면 셸
-- `js/studio-app-shell.js`: PDF 앱 이름·설명·iframe 연결·access/ready 상태 조정
-- `js/modular-app-access.js`: PDF 앱의 공통 `ProgramAccess.guardTool` 연결
+- `apps/index.html`: 예전 주소를 지금 프로그램으로 보내는 이동 표
 - `js/pdf-editor/standalone-app-profile.js`: layout/booklet 프로필
 - `js/pdf-editor/app-boundary.js`: 앱별 UI 경계
 - `js/pdf-editor/route-runtime.js`: PDF route 보조 모듈 로더
 
 PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical runtime이 소유합니다.
 
-## 3. 인쇄파일 검토와 AI 제작 경계
+## 3. 인쇄물 검토와 AI 제작 경계
 
-### 인쇄파일 검토
+### 인쇄물 검토
 
 주요 파일:
 
@@ -116,16 +114,15 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 
 ## 4. PDF 프런트엔드 소유권
 
-### PDF 편집기
+### PDF 배치·소책자
 
 - `pdf-editor/index.html`: canonical 화면
 - `js/pdf-editor/core-runtime.js`: 핵심 런타임
-- `js/pdf-editor/ui-runtime.js`: UI 런타임
 - `js/pdf-editor/route-runtime.js`: route별 보조 모듈
 - `js/pdf-editor/app-boundary.js`: layout/booklet 전용 경계
 - `js/pdf-editor/standalone-app-profile.js`: 독립 앱 프로필
 
-### PDF 고급 편집기
+### PDF편집
 
 `pdf-editor-advanced`는 기존 N-up/소책자 UI를 끌어오지 않는 독립 편집기이며 문서 인쇄 검토도 이 runtime이 소유합니다.
 
@@ -137,12 +134,15 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/pdf-editor-advanced/api.js`
 - `js/pdf-editor-advanced/workspace-inline-review-v4.js`: 편집 화면 안에서 재단선·안전영역 검토
 
-### PDF 검사·유틸리티
+### PDF 유틸리티
 
-- `pdf-preflight/index.html`
-- `js/pdf-preflight/`
-- `js/pdf-utility.js`, `js/pdf-utility/`
-- `js/pdf-suite/`
+- `pdf-suite/index.html`, `css/pdf-suite.css`
+- `js/pdf-suite/workspace.js`: 도구 목록과 찾기, `?tool=이름` 바로 열기
+- `js/pdf-suite/tool-panel.js`: 모든 도구가 함께 쓰는 작업 카드(파일·설정·진행·결과)
+- `js/pdf-suite/tools.js`: 합치기·나누기·순서 정리·이미지 변환 등. 합치기와 나누기는 120MB까지 브라우저에서 먼저 처리해 서버 하루 한도를 아낌
+- `js/pdf-suite/server-jobs.js`: 압축·암호·인쇄 전 검사처럼 서버가 처리하는 작업
+- `js/pdf-suite/ocr-tools.js`: 글자 인식
+- `js/print-specialists/scan-cleanup.js`, `js/pdf-print-auto-fix.js`, `js/pdf-large-output-tiling.js`: 스캔 정리, 인쇄용 고치기, 대형 출력 나누기
 
 ## 5. 백엔드
 
@@ -170,6 +170,20 @@ Firebase Functions 진입점은 `backend/main.py`이며 Flask router와 PDF 서�
 
 ## 6. 공통 프런트엔드
 
+### 화면 틀
+
+작업 프로그램은 모두 같은 틀을 씁니다. 왼쪽 도구 막대에서 고른 도구 하나의 설정만 옆 칸에 보이고, 가운데가 작업 화면, 위 막대 오른쪽이 저장 단추입니다.
+
+- `css/studio-shell.css`: 도구 막대·설정 칸·위 막대·상태 줄과 단추·입력 칸 모양
+- `js/studio-rail.js`: 화면별 도구 목록(`SCREENS`). `<html data-suite-screen="…">`과 설정 칸의 `data-ps-tool="…"`을 짝지음
+- `css/studio-workspace.css`, `css/site-pages.css`, `css/program-studio-ui-v2.css`: 홈·계정·안내 화면과 빠른 실행
+- `js/program-studio-ui-v2.js`: 빠른 실행(Ctrl+K)과 프로그램 목록
+- `js/program-manuals/`: 프로그램별 사용방법
+
+색과 글꼴은 `--ps-*` 변수로만 정합니다. 네 CSS 파일의 값이 같아야 하며 시험이 이를 확인합니다. 새 도구는 설정 칸에 `data-ps-tool`을 붙이고 `SCREENS`에 한 줄을 더합니다.
+
+### 공통 코드
+
 - `js/firebase-config.js`: Firebase 초기화, 인증, 공통 접근 제어
 - `js/api.js`: 인증 API 호출과 결과 전달
 - `js/app-boot-guard.js`: 화면 초기 부팅 가드
@@ -185,7 +199,7 @@ Firebase Hosting의 `public`은 저장소 루트가 아니라 `.firebase-hosting
 `scripts/prepare_hosting_dist.py`가 다음 원칙으로 배포 디렉터리를 생성합니다.
 
 - 필수 root HTML/정적 파일만 복사
-- `apps`, `css`, `js`, `print-checker`, `ai-design-maker`, `smart-print-layout`, `pdf-editor`, `pdf-editor-advanced`, `pdf-preflight`, `pdf-suite`, `perfect-binding-cover`, `tools`, `legal`, `assets`, `images`, `fonts` 등 허용된 정적 디렉터리만 복사
+- `apps`, `css`, `js`, `print-checker`, `ai-design-maker`, `smart-print-layout`, `pdf-editor`, `pdf-editor-advanced`, `pdf-suite`, `perfect-binding-cover`, `tools`, `legal`, `assets`, `images`, `fonts` 등 허용된 정적 디렉터리만 복사
 - `backend`, `docs`, `tests`, `.github`, Markdown, Python 소스는 Hosting에서 제외
 - 배포 단계에서 필요한 PDF 보조 런타임을 명시적으로 주입
 - 금지 파일이 `.firebase-hosting`으로 누출되면 실패
@@ -204,7 +218,7 @@ Firebase Hosting의 `public`은 저장소 루트가 아니라 `.firebase-hosting
 - 정적 자산 경로
 - runtime asset manifest
 - route bootstrap budget
-- 브라우저 smoke
+- 브라우저 smoke. `scripts/run_studio_workspace_smoke.mjs`는 배포본의 모든 화면을 1440px과 390px로 열어 넘침·글자 크기·도구·설명서를 보고, PDF 유틸리티의 실제 결과까지 확인
 - modular app 경계
 - Firebase Rules emulator
 - Hosting allowlist·보안 헤더·캐시 정책
@@ -222,7 +236,7 @@ Firebase Hosting의 `public`은 저장소 루트가 아니라 `.firebase-hosting
 
 1. 기능 모듈은 하나의 canonical runtime만 소유합니다.
 2. 호환 URL은 기능을 복제하지 않고 canonical 화면으로 연결합니다.
-3. 인쇄파일 검토는 `print-checker`, AI 표지 제작은 `ai-design-maker`가 소유하며 제거된 편집기 런타임을 다시 추가하지 않습니다.
+3. 인쇄물 검토는 `print-checker`, AI 표지 제작은 `ai-design-maker`가 소유하며 제거된 편집기 런타임을 다시 추가하지 않습니다.
 4. 문서 PDF 인쇄 검토는 `pdf-editor-advanced`가 소유하고 `print-checker`에는 호환 리다이렉트만 둡니다.
 5. PDF layout/booklet 독립 앱은 `pdf-editor` 엔진을 재사용합니다.
 6. 독립 고급 PDF 편집기는 N-up/소책자 runtime과 분리합니다.

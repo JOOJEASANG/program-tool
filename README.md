@@ -12,19 +12,19 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 
 | 프로그램 | 운영 경로 | 주요 기능 |
 | --- | --- | --- |
-| 인쇄파일 검토 | `/print-checker` | 표지·전단·리플렛·초대장·안내장 등 완성 인쇄물의 규격, 재단선, 도련, 안전영역, 책등, 접지선 검토 |
+| 인쇄물 검토 | `/print-checker` | 표지·전단·리플렛·초대장·안내장 등 완성 인쇄물의 규격, 재단선, 도련, 안전영역, 책등, 접지선 검토 |
 | 표지 디자인 제작 | `/ai-design-maker` | 앞표지·뒷표지·책등 캔버스 편집, 책등 자동 계산, AI 배경 디자인, 벡터 글자 인쇄용 PDF 출력 |
 | 완성 파일 도련 추가 | `/ai-design-maker/bleed` | 이미 완성된 PDF·이미지 원본을 유지하면서 사방 도련을 이어 주는 도구(표지 디자인 제작에서 연결) |
 | 스마트 인쇄배치 | `/smart-print-layout` | PDF·이미지 실제 크기를 읽어 용지를 자동 배치하고 양면 위치를 맞춘 출력용 PDF 생성 |
-| PDF 올인원 | `/pdf-suite` | PDF 페이지 구성·변환·편집·보안·인쇄·OCR 확장·최적화·검사 기능 허브 |
-| PDF 문서 편집기 | `/pdf-editor` | 페이지 편집, N-up 배치, 소책자 배열, 출력 설정을 담당하는 canonical PDF 편집 엔진 |
-| PDF 고급 편집 | `/pdf-editor-advanced` | 확대/축소·이동·삭제·잘라내기·여백·머리말/꼬리말·페이지 번호와 문서 인쇄 검토를 제공하는 독립 고급 편집기 |
-| PDF 검사 | `/pdf-preflight` | PDF 인쇄 전 검사와 암호 설정·해제 등 보안·유틸리티 |
-| 표지 검토 호환 진입점 | `/perfect-binding-cover` | 기존 무선제본 표지 주소를 현재 인쇄파일 검토 흐름으로 연결 |
+| PDF 유틸리티 | `/pdf-suite` | 합치기·나누기·순서 정리·이미지 변환·압축·암호·인쇄 전 검사·글자 인식 등 PDF 도구 19가지 |
+| PDF 배치 · 소책자 | `/pdf-editor` | 페이지 순서, 한 면에 여러 쪽(N-up) 배치, 소책자 배열, 출력 설정을 담당하는 canonical PDF 배치 엔진 |
+| PDF편집 | `/pdf-editor-advanced` | 회전·크기·위치·자르기·글자와 이미지 넣기·여백·머리말/꼬리말·쪽번호와 문서 인쇄 검토를 제공하는 독립 편집기 |
+| 예전 PDF 검사 주소 | `/pdf-preflight` | PDF 유틸리티의 인쇄 전 검사(`/pdf-suite?tool=preflight`)로 이동 |
+| 표지 검토 호환 진입점 | `/perfect-binding-cover` | 기존 무선제본 표지 주소를 현재 인쇄물 검토 흐름으로 연결 |
 | PDF 편집 호환 진입점 | `/tools/pdf-editor.html` | 기존 PDF 편집 URL을 canonical PDF 편집기로 연결 |
-| 표지 검토 호환 진입점 | `/tools/perfect-binding-cover.html` | 기존 표지 검토 URL을 현재 인쇄파일 검토 흐름으로 연결 |
+| 표지 검토 호환 진입점 | `/tools/perfect-binding-cover.html` | 기존 표지 검토 URL을 현재 인쇄물 검토 흐름으로 연결 |
 
-### 인쇄파일 검토
+### 인쇄물 검토
 
 `/print-checker`는 완성된 인쇄물 파일을 제작 규격과 대조하는 검토 도구입니다.
 
@@ -59,11 +59,11 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 
 ### PDF 도구
 
-- `/pdf-suite`: PDF 올인원 허브
-- `/pdf-editor`: canonical PDF 문서 편집 엔진
-- `/pdf-editor-advanced`: 독립 고급 PDF 편집기 + 문서 인쇄 검토
-- `/pdf-preflight`: PDF 검사·보안·유틸리티
-- `/apps/pdf-layout`, `/apps/booklet`: `/apps/**` 호환 셸을 통한 PDF 작업 진입
+- `/pdf-suite`: PDF 유틸리티. `?tool=이름`으로 원하는 도구를 바로 엽니다(예: `?tool=merge`, `?tool=preflight`)
+- `/pdf-editor`: canonical PDF 배치·소책자 엔진
+- `/pdf-editor-advanced`: 독립 PDF편집 + 문서 인쇄 검토
+- `/pdf-preflight`, `/tools/preflight`: PDF 유틸리티의 인쇄 전 검사로 이동하는 예전 주소
+- `/apps/pdf-layout`, `/apps/booklet`: PDF 배치·소책자 화면으로 바로 이동하는 예전 주소
 - `/perfect-binding-cover`, `/tools/*.html`: 기존 공개 URL 호환 진입점
 
 PDF 검수 결과는 인쇄소의 RIP/프리플라이트 결과를 대체하지 않습니다.
@@ -72,14 +72,15 @@ PDF 검수 결과는 인쇄소의 RIP/프리플라이트 결과를 대체하지 
 
 ## 저장소 구조
 
-- `apps/`: PDF 배치/소책자용 공통 앱 셸과 인쇄파일 검토 호환 리다이렉트
-- `print-checker/`, `js/print-checker/`, `css/print-checker.css`: 인쇄파일 검토
+- `apps/`: 예전 주소를 지금 프로그램으로 보내는 이동 페이지
+- `css/studio-shell.css`, `js/studio-rail.js`: 작업 프로그램이 함께 쓰는 화면 틀(왼쪽 도구 막대·설정 칸·위 막대·상태 줄)
+- `css/studio-workspace.css`, `css/site-pages.css`: 홈·로그인·안내·관리자 화면
+- `print-checker/`, `js/print-checker/`, `css/print-checker.css`: 인쇄물 검토
 - `ai-design-maker/index.html`, `js/cover-studio/`, `css/cover-studio.css`: 표지 디자인 제작
 - `ai-design-maker/bleed.html`, `js/design-bleed-enhancer.js`, `css/design-bleed-enhancer.css`: 완성 파일 도련 추가
-- `pdf-editor/`, `js/pdf-editor/`: canonical PDF 편집 엔진
-- `pdf-editor-advanced/`, `js/pdf-editor-advanced/`: 독립 고급 PDF 편집기와 문서 인쇄 검토
-- `pdf-preflight/`, `js/pdf-preflight/`: PDF 검사·유틸리티
-- `pdf-suite/`, `js/pdf-suite/`: PDF 통합 도구 보조 런타임
+- `pdf-editor/`, `js/pdf-editor/`, `css/pdf-layout-editor.css`: canonical PDF 배치·소책자 엔진
+- `pdf-editor-advanced/`, `js/pdf-editor-advanced/`: 독립 PDF편집과 문서 인쇄 검토
+- `pdf-suite/`, `js/pdf-suite/`, `css/pdf-suite.css`: PDF 유틸리티
 - `smart-print-layout/`, `js/smart-print-layout/`: 인쇄 배치 도구
 - `backend/`: Firebase Functions / Flask API
 - `scripts/`: 배포 준비·정적 검사·브라우저 smoke 실행기
@@ -138,7 +139,7 @@ npx firebase-tools@15.28.1 emulators:exec \
 - JSON 형식
 - 정적 자산 경로와 runtime asset manifest
 - route bootstrap budget
-- 브라우저 smoke
+- 브라우저 smoke(배포본의 모든 화면을 넓은 화면과 휴대전화 폭으로 여는 `scripts/run_studio_workspace_smoke.mjs` 포함)
 - 독립 앱 경계
 - Firebase Firestore/Storage Rules
 - Hosting allowlist, 보안 헤더, 캐시 정책
