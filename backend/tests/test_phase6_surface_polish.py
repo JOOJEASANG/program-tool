@@ -24,6 +24,6 @@ def test_common_loader_routes_auth_approval_and_legal_surfaces():
     assert "'/privacy.html'" in source
     assert "'/guide.html'" in source
     assert "['auth','approval','legal'].includes(surface)" in source
-    assert "/js/surface-polish-v3.js?v=20261223-1" in source
+    assert "/js/surface-polish-v3.js?v=20261224-2" in source
 
 

@@ -41,4 +41,4 @@ def test_divider_layout_waits_for_studio_structure_before_moving_dom():
 def test_route_uses_hotfix_cache_revision():
     route = text("js/pdf-editor/route-runtime.js")
 
-    assert "/js/pdf-editor/divider-modal-layout.js?v=20261223-1" in route
+    assert "/js/pdf-editor/divider-modal-layout.js?v=20261224-2" in route

@@ -14,7 +14,7 @@ def test_only_one_global_selection_toolbar_is_visible():
     productivity = read("js/pdf-editor/page-count-hint.js")
     assert '#pageSidebar #pageProductivityPanelV3 .page-productivity-top{display:none!important}' not in html
     route = read("js/pdf-editor/route-runtime.js")
-    assert "page-selection-preview-focus.js?v=20261223-1',app:'layout'" in route
+    assert "page-selection-preview-focus.js?v=20261224-2',app:'layout'" in route
     assert "panel.classList.toggle('single-selection-ui',unifiedSelection());" in productivity
     assert 'data-selection-action="all" aria-pressed="false"' in selection
     assert '<button type="button" class="page-selection-btn" data-selection-action="clear"' not in selection

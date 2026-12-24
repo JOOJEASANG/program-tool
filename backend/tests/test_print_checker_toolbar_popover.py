@@ -15,7 +15,7 @@ def test_leaflet_page_layout_moves_to_center_toolbar_hover_layer():
     index = text(INDEX)
     popover = text(POPOVER)
 
-    assert "/js/print-checker/leaflet-layout-popover.js?v=20261223-1" in index
+    assert "/js/print-checker/leaflet-layout-popover.js?v=20261224-2" in index
     assert "leafletLayoutPopoverButton" in popover
     assert "쪽 배치 보기" in popover
     assert "leafletLayoutPopoverLayer" in popover

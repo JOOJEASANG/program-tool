@@ -10,7 +10,7 @@ LOADER = ROOT / "js" / "pdf-editor" / "loader.js"
 def test_failure_recovery_loads_once_after_output_recovery():
     register = REGISTER.read_text(encoding="utf-8")
     save = "/js/pdf-editor/output-save-recovery.js?v=20260914-2"
-    recovery = "/js/pdf-editor/save-recovery.js?v=20261223-1"
+    recovery = "/js/pdf-editor/save-recovery.js?v=20261224-2"
     assert register.count("pdfSaveRecoveryScript") == 1
     assert register.count(recovery) == 1
     assert register.index(save) < register.index(recovery)

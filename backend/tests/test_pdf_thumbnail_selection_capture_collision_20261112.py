@@ -48,7 +48,7 @@ def test_browser_renders_conflicting_modules_and_checks_81th_page_selection():
     test=read("tests/browser/pdf-page-select-icons-smoke.html")
     runner=read("scripts/run_pdf_program_shell_smoke.sh")
     assert "editor-interaction-polish.js?v=20261112-1" in test
-    assert "viewport-lazy-preview.js?v=20261223-1" in test
+    assert "viewport-lazy-preview.js?v=20261224-2" in test
     assert "window.__pdfEditorFastMode=true;" in test
     assert "legacy CSS still hides real source thumbnail canvases" in test
     assert "selected-page check badge is not visible" in test

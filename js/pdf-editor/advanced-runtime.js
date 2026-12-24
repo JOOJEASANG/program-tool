@@ -137,7 +137,7 @@
   const loadNupPageAdjust=()=>load('pdfNupPageAdjustScriptV1','/js/pdf-editor/nup-page-adjust.js?v=20260908-1');
   const loadPageTransformEdit=()=>load('pdfPageTransformEditScriptV1','/js/pdf-editor/page-transform-edit.js?v=20260908-1');
   const loadDirectPageEdit=()=>load('pdfDirectPageEditScriptV2','/js/pdf-editor/direct-page-edit-v2.js?v=20260909-2');
-  const loadDragCropAutoFit=()=>load('pdfDragCropAutoFitScriptV1','/js/pdf-editor/drag-crop-autofit.js?v=20261223-1');
+  const loadDragCropAutoFit=()=>load('pdfDragCropAutoFitScriptV1','/js/pdf-editor/drag-crop-autofit.js?v=20261224-2');
   const loadNupDirectPreviewEdit=()=>load('pdfNupDirectPreviewEditScriptV1','/js/pdf-editor/nup-direct-preview-edit.js?v=20260908-1');
   const loadEditorInteractionPolish=()=>load('pdfEditorInteractionPolishScriptV1','/js/pdf-editor/editor-interaction-polish.js?v=20261112-1');
   const loadOrientationScaleRegression=()=>load('pdfOrientationScaleRegressionScriptV1','/js/pdf-editor/orientation-scale-regression-fix.js?v=20260908-1');

@@ -16,7 +16,7 @@ def test_invitation_notice_supports_front_back_pdf_preview():
     core = text(CORE)
     duplex = text(DUPLEX)
 
-    assert "/js/print-checker/invitation-duplex-fold.js?v=20261223-1" in index
+    assert "/js/print-checker/invitation-duplex-fold.js?v=20261224-2" in index
     assert index.index("production-guides-v2.js") < index.index("invitation-duplex-fold.js")
     assert 'data-side="front"' in index and "앞면 · PDF 1쪽" in index
     assert 'data-side="back"' in index and "뒷면 · PDF 2쪽" in index

@@ -11,7 +11,7 @@ function extract(start,end){
   return text.slice(s,e);
 }
 const drawing=extract('function recordActualTrimRect(', '// ── Get canvas for a page');
-const getSource=extract('function getPageSrc(', '// Canonical booklet fold geometry');
+const getSource=extract('function getPageSrc(', '// ── Build one output page');
 function spy(){
   const calls=[];
   const ctx={canvas:{dataset:{}},drawImage(){calls.push('draw');},rotate(){calls.push('rotate');},
@@ -45,11 +45,32 @@ const old={width:200,height:100};
   assert.deepEqual(JSON.parse(b.ctx.canvas.dataset.actualTrimRects)[0],{x:0,y:0,w:80,h:100,widthMm:80,heightMm:100});
 }
 {
+  // 저장 파일과 같이 원본 비율(2:1)을 지켜 100×80 안 가운데에 놓는다. 크기선은 정한 크기 그대로다.
+  const actual=makeDrawer({enabled:true,widthMm:100,heightMm:80});
+  const c=spy();let box;c.ctx.drawImage=(_src,...rest)=>{box=rest;};
+  actual(c.ctx,pdf,10,20,120,100,1);
+  assert.deepEqual(box,[20,45,100,50],'PDF must not be stretched to the chosen size');
+  assert.deepEqual(JSON.parse(c.ctx.canvas.dataset.actualTrimRects)[0],{x:20,y:30,w:100,h:80,widthMm:100,heightMm:80});
+}
+{
   const source=new Function('getSettings','renderDividerCanvas','document',getSource+'\nreturn getPageSrc;')(
     ()=>({pw:210,ph:297}),()=>{}, {createElement(){throw Error('Should not create canvas');}}
   );
   const page={pageType:'pdf',thumbCanvas:{width:200,height:100,dataset:{}},hiCanvas:{width:400,height:200,dataset:{}}};
   assert(source(page,1,false).dataset.pdfAutoFitRotation==='disabled');
   assert(source(page,1,true).dataset.pdfAutoFitRotation==='disabled');
+}
+{
+  // 간지는 용지 방향 그대로 그려 칸에 맞춘다: 가로 용지에서도 글자가 눕지 않고, 정한 한 쪽 크기를 따르지 않는다.
+  const made=[];
+  const helper=extract('function dividerSource(', 'function updateDividerPreview(');
+  const source=new Function('getSettings','renderDividerCanvas',helper+getSource+'\nreturn getPageSrc;')(
+    ()=>({pw:297,ph:210}),(content,width,height)=>{made.push([content.title,width,height]);return {width,height,dataset:{}};});
+  const divider=source({pageType:'divider',dividerContent:{title:'1장'}},2,false);
+  assert.deepEqual(made,[['1장',594,420]]);
+  const d=spy();let box;d.ctx.drawImage=(_src,...rest)=>{box=rest;};
+  makeDrawer({enabled:true,widthMm:20,heightMm:30})(d.ctx,divider,0,0,297,420,1);
+  assert(!d.calls.includes('rotate'),'divider turned sideways');
+  assert.deepEqual(box,[0,105,297,210]);
 }
 console.log('PDF layout upload orientation behavior passed');

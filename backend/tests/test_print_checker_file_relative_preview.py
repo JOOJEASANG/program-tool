@@ -9,8 +9,8 @@ def read(path: str) -> str:
 
 def test_print_checker_loads_layered_file_preview_controls():
     html = read("print-checker/index.html")
-    assert "js/print-checker/file-relative-preview.js?v=20261223-1" in html
-    assert "css/print-checker.css?v=20261223-1" in html
+    assert "js/print-checker/file-relative-preview.js?v=20261224-2" in html
+    assert "css/print-checker.css?v=20261224-2" in html
 
 
 def test_uploaded_artwork_uses_a_separate_canvas_layer():
@@ -87,7 +87,7 @@ def test_browser_smoke_checks_fixed_guides_and_dragging():
 def test_preview_loads_product_wide_live_dimensions_in_toolbar():
     html = read("print-checker/index.html")
     js = read("js/print-checker/spine-live-dimension.js")
-    assert "js/print-checker/spine-live-dimension.js?v=20261223-1" in html
+    assert "js/print-checker/spine-live-dimension.js?v=20261224-2" in html
     assert "PRODUCT_LABELS" in js
     assert "coverLiveDimensions" in js
     assert "제품 실시간 치수" in js

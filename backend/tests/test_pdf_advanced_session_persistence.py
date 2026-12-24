@@ -50,7 +50,7 @@ def test_advanced_top_actions_match_layout_structure_and_load_session_module():
     logout = html.index('id="logoutBtn"')
     assert home < save < load < logout
     assert ">편집저장</button>" in html
-    assert "session-persistence.js?v=20261223-1" in html
+    assert "session-persistence.js?v=20261224-2" in html
 
 
 def test_advanced_session_snapshot_covers_page_and_document_edit_state():

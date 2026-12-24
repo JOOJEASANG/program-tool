@@ -6,27 +6,27 @@
   window.__pdfEditorRouteRuntimeV2=true;
 
   const MODULES=Object.freeze([
-    {id:'pdfEditorSimpleSidebarUiScriptV1',src:'/js/pdf-editor/simple-sidebar-ui.js?v=20261223-1'},
-    {id:'desktopToolMobileNoticeScriptV1',src:'/js/desktop-tool-mobile-notice.js?v=20261223-1'},
-    {id:'pdfLayoutPageSelectionScriptV1',src:'/js/pdf-editor/page-selection-preview-focus.js?v=20261223-1',app:'layout'},
-    {id:'pdfEditorModuleLoaderScript',src:'/js/pdf-editor/loader.js?v=20261223-1'},
-    {id:'pdfEditorTransferLimitGuardScriptV1',src:'/js/pdf-editor/transfer-limit-guard.js?v=20261223-1'},
-    {id:'pdfCropMarksScript',src:'/js/pdf-editor/crop-marks.js?v=20261223-1'},
+    {id:'pdfEditorSimpleSidebarUiScriptV1',src:'/js/pdf-editor/simple-sidebar-ui.js?v=20261224-2'},
+    {id:'desktopToolMobileNoticeScriptV1',src:'/js/desktop-tool-mobile-notice.js?v=20261224-2'},
+    {id:'pdfLayoutPageSelectionScriptV1',src:'/js/pdf-editor/page-selection-preview-focus.js?v=20261224-2',app:'layout'},
+    {id:'pdfEditorModuleLoaderScript',src:'/js/pdf-editor/loader.js?v=20261224-2'},
+    {id:'pdfEditorTransferLimitGuardScriptV1',src:'/js/pdf-editor/transfer-limit-guard.js?v=20261224-2'},
+    {id:'pdfCropMarksScript',src:'/js/pdf-editor/crop-marks.js?v=20261224-2'},
     {id:'pdfOutputSaveRecoveryScriptV1',src:'/js/pdf-editor/output-save-recovery.js?v=20260914-2'},
-    {id:'pdfSaveRecoveryScript',src:'/js/pdf-editor/save-recovery.js?v=20261223-1'},
+    {id:'pdfSaveRecoveryScript',src:'/js/pdf-editor/save-recovery.js?v=20261224-2'},
     {id:'pdfSessionSaveSafetyScriptV1',src:'/js/pdf-editor/session-save-safety.js?v=20261021-5'},
-    {id:'pdfFileContextScopeScript',src:'/js/pdf-editor/file-context-scope.js?v=20261223-1'},
-    {id:'pdfImportTransactionSafetyScriptV1',src:'/js/pdf-editor/import-transaction-safety.js?v=20261223-1'},
-    {id:'pdfViewportLazyPreviewScriptV1',src:'/js/pdf-editor/viewport-lazy-preview.js?v=20261223-1'},
-    {id:'pdfViewportLazyPreviewGuardScriptV1',src:'/js/pdf-editor/viewport-lazy-preview-guard.js?v=20261223-1'},
-    {id:'pdfFileNavigationScriptV1',src:'/js/pdf-editor/file-navigation.js?v=20261223-1'},
-    {id:'pdfLayoutSmoothPreviewScriptV1',src:'/js/pdf-editor/layout-smooth-preview.js?v=20261223-1'},
-    {id:'pdfPreviewInsertPersistenceScriptV1',src:'/js/pdf-editor/preview-insert-persistence.js?v=20261223-1'},
-    {id:'pdfDividerLocalImageUploadScriptV1',src:'/js/pdf-divider-local-image-upload.js?v=20261223-1'},
-    {id:'pdfDividerModalLayoutScriptV1',src:'/js/pdf-editor/divider-modal-layout.js?v=20261223-1'},
-    {id:'pdfEditorFinalCheckScriptV1',src:'/js/pdf-editor-final-check.js?v=20261223-1'},
-    {id:'pdfEditorSpreadSplitScriptV1',src:'/js/pdf-editor/spread-split.js?v=20261223-1'},
-    {id:'pdfBookletSheetPreviewScriptV1',src:'/js/pdf-editor/booklet-sheet-preview.js?v=20261223-1'}
+    {id:'pdfFileContextScopeScript',src:'/js/pdf-editor/file-context-scope.js?v=20261224-2'},
+    {id:'pdfImportTransactionSafetyScriptV1',src:'/js/pdf-editor/import-transaction-safety.js?v=20261224-2'},
+    {id:'pdfViewportLazyPreviewScriptV1',src:'/js/pdf-editor/viewport-lazy-preview.js?v=20261224-2'},
+    {id:'pdfViewportLazyPreviewGuardScriptV1',src:'/js/pdf-editor/viewport-lazy-preview-guard.js?v=20261224-2'},
+    {id:'pdfFileNavigationScriptV1',src:'/js/pdf-editor/file-navigation.js?v=20261224-2'},
+    {id:'pdfLayoutSmoothPreviewScriptV1',src:'/js/pdf-editor/layout-smooth-preview.js?v=20261224-2'},
+    {id:'pdfPreviewInsertPersistenceScriptV1',src:'/js/pdf-editor/preview-insert-persistence.js?v=20261224-2'},
+    {id:'pdfDividerLocalImageUploadScriptV1',src:'/js/pdf-divider-local-image-upload.js?v=20261224-2'},
+    {id:'pdfDividerModalLayoutScriptV1',src:'/js/pdf-editor/divider-modal-layout.js?v=20261224-2'},
+    {id:'pdfEditorFinalCheckScriptV1',src:'/js/pdf-editor-final-check.js?v=20261224-2'},
+    {id:'pdfEditorSpreadSplitScriptV1',src:'/js/pdf-editor/spread-split.js?v=20261224-2'},
+    {id:'pdfBookletSheetPreviewScriptV1',src:'/js/pdf-editor/booklet-sheet-preview.js?v=20261224-2'}
   ]);
 
   const ADVANCED_UNUSED_ROUTE_IDS=new Set([
@@ -65,18 +65,18 @@
   function loadStandaloneBoundary(){
     if(!standaloneApp())return Promise.resolve(true);
     return hostLoadScript('pdfEditorStandaloneAppProfileScriptV1','/js/pdf-editor/standalone-app-profile.js?v=20260831-1')
-      .then(()=>hostLoadScript('pdfEditorAppBoundaryScriptV1','/js/pdf-editor/app-boundary.js?v=20261223-1'));
+      .then(()=>hostLoadScript('pdfEditorAppBoundaryScriptV1','/js/pdf-editor/app-boundary.js?v=20261224-2'));
   }
 
   function loadImageInput(){
-    return hostLoadScript('programImagePdfAdapterScriptV1','/js/image-pdf-adapter.js?v=20261224-1')
-      .then(()=>hostLoadScript('pdfEditorImageInputBridgeScriptV1','/js/pdf-editor/image-input-bridge.js?v=20261223-1'));
+    return hostLoadScript('programImagePdfAdapterScriptV1','/js/image-pdf-adapter.js?v=20261224-2')
+      .then(()=>hostLoadScript('pdfEditorImageInputBridgeScriptV1','/js/pdf-editor/image-input-bridge.js?v=20261224-2'));
   }
 
   function loadLayoutUiRefinements(){
     return hostLoadScript('pdfPreviewZoomPersistenceScriptV2','/js/pdf-editor/preview-zoom-persistence.js?v=20260915-3')
-      .then(()=>hostLoadScript('pdfLayoutUiRefinementsScriptV1','/js/pdf-editor/layout-ui-refinements.js?v=20261223-1'))
-      .then(()=>hostLoadScript('pdfOrientationSidebarCleanupScriptV2','/js/pdf-editor/orientation-sidebar-cleanup.js?v=20261223-1'));
+      .then(()=>hostLoadScript('pdfLayoutUiRefinementsScriptV1','/js/pdf-editor/layout-ui-refinements.js?v=20261224-2'))
+      .then(()=>hostLoadScript('pdfOrientationSidebarCleanupScriptV2','/js/pdf-editor/orientation-sidebar-cleanup.js?v=20261224-2'));
   }
 
   function loadAll(){
@@ -106,7 +106,7 @@
     return Promise.all(pending)
       .then(()=>advanced?true:loadImageInput())
       .then(()=>advanced?true:loadLayoutUiRefinements())
-      .then(()=>advanced?true:hostLoadScript('pdfDividerUiCorrectionsScriptV1','/js/pdf-editor/divider-ui-corrections.js?v=20261223-1'))
+      .then(()=>advanced?true:hostLoadScript('pdfDividerUiCorrectionsScriptV1','/js/pdf-editor/divider-ui-corrections.js?v=20261224-2'))
       .then(()=>{
         document.documentElement.dataset.pdfRouteRuntime='1';
         if(app){

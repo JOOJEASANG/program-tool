@@ -1,6 +1,6 @@
 # Program Studio 구조
 
-이 문서는 2026-12-23 기준 운영 `main` 구조를 설명합니다. 과거 디자인/문서/이미지 편집기 실험 구조는 현재 운영 트리에서 제거되어 있으며, 실제 배포 경로와 canonical runtime을 기준으로만 기록합니다.
+이 문서는 2026-12-24 기준 운영 `main` 구조를 설명합니다. 과거 디자인/문서/이미지 편집기 실험 구조는 현재 운영 트리에서 제거되어 있으며, 실제 배포 경로와 canonical runtime을 기준으로만 기록합니다.
 
 ## 1. 운영 화면
 
@@ -121,6 +121,8 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/pdf-editor/route-runtime.js`: route별 보조 모듈
 - `js/pdf-editor/app-boundary.js`: layout/booklet 전용 경계
 - `js/pdf-editor/standalone-app-profile.js`: 독립 앱 프로필
+- `js/pdf-editor/booklet-geometry.js`: 중철 소책자의 쪽 순서와 자리 계산. 서버의 `backend/services/pdf_booklet.py`와 항상 같은 결과를 내야 하며 `backend/tests/test_booklet_geometry_parity.py`가 확인합니다.
+- `js/pdf-editor/booklet-settings.js`: 소책자 설정, 미리보기 한 면, 저장 요청 값(`window.PdfBooklet`)의 유일한 소유자
 
 ### PDF편집
 
@@ -163,6 +165,7 @@ Firebase Functions 진입점은 `backend/main.py`이며 Flask router와 PDF 서�
 - `backend/services/pdf_ops.py`: 공통 PDF 연산
 - `backend/services/pdf_text_renderer.py`: 워터마크·머리말·꼬리말·페이지 번호
 - `backend/services/pdf_print_marks.py`: 인쇄 표시
+- `backend/services/pdf_booklet.py`: 중철 소책자의 쪽 순서와 자리 계산(mm)
 - `backend/services/pdf_tiling.py`: 대형 출력 타일링
 - `backend/services/preflight_svc.py`: PDF 검사
 - `backend/services/preflight_auto_fix.py`, `preflight_repair.py`: 제한적 자동 수정/복구

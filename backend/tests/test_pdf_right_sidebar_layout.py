@@ -26,7 +26,7 @@ def test_pdf_page_list_has_moved_to_right_of_preview_without_duplication():
     assert 'id="pageSidebarToggle"' in source
     assert 'id="pageSidebarResize"' in source
     assert 'id="pageSidebarBackdrop"' in source
-    assert 'pdf-editor/page-sidebar.js?v=20261223-1' in source
+    assert 'pdf-editor/page-sidebar.js?v=20261224-2' in source
 
 
 def test_right_panel_keeps_existing_thumbnail_editing_dom_hooks():

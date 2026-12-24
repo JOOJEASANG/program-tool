@@ -12,7 +12,7 @@ def test_print_checker_exposes_automatic_content_preflight_surface():
     assert 'id="contentPreflightSection"' in html
     assert 'id="contentPreflightSummary"' in html
     assert 'id="contentPreflightGrid"' in html
-    assert "/js/print-checker/content-preflight.js?v=20261223-1" in html
+    assert "/js/print-checker/content-preflight.js?v=20261224-2" in html
     assert "자동 인쇄 확인" in html
 
 

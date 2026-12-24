@@ -96,7 +96,6 @@
           booklet.dispatchEvent(new Event('change',{bubbles:true}));
         }
       }
-      if (typeof updateBookletPadInfo === 'function') updateBookletPadInfo();
     }
     refreshHint();
     if (schedule && typeof schedulePreview === 'function') schedulePreview(80);

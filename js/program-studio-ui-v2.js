@@ -23,7 +23,7 @@
     {id:'ai-design-maker',name:'표지 디자인 제작',description:'앞표지 · 뒷표지 · 책등 · AI 디자인 · 인쇄용 PDF',icon:'M3.5 5h7.5v14H3.5zM13 5h7.5v14H13zM15.5 9h2.5',url:'/ai-design-maker/'},
     {id:'smart-print-layout',name:'스마트 인쇄배치',description:'명함 · 쿠폰 · 자동배치 · 양면',icon:'M4 4h7v5H4zM13 4h7v5h-7zM4 11h7v5H4zM13 11h7v5h-7zM4 20h16',url:'/smart-print-layout/'},
     {id:'pdf-editor',name:'PDF N-UP 배치',description:'한 면에 여러 페이지 · 반복 배치',icon:'M4 3.5h16v17H4zM7 6.5h4v5H7zM13 6.5h4v5h-4zM7 13h4v5H7zM13 13h4v5h-4z',url:'/pdf-editor/?app=layout'},
-    {id:'pdf-booklet',name:'PDF 소책자·중철 배치',description:'중철 순서 · 중앙 밀착 · 안쪽 잘라내기',icon:'M12 6v14M12 6C9.5 4.5 6.5 4.3 3.5 4.8v13.7c3-.5 6-.3 8.5 1.5 2.5-1.8 5.5-2 8.5-1.5V4.8C17.5 4.3 14.5 4.5 12 6',url:'/pdf-editor/?app=booklet'},
+    {id:'pdf-booklet',name:'PDF 소책자·중철 배치',description:'중철 순서 · 책 크기 · 재단선 · 쪽번호',icon:'M12 6v14M12 6C9.5 4.5 6.5 4.3 3.5 4.8v13.7c3-.5 6-.3 8.5 1.5 2.5-1.8 5.5-2 8.5-1.5V4.8C17.5 4.3 14.5 4.5 12 6',url:'/pdf-editor/?app=booklet'},
     {id:'pdf-editor-advanced',name:'PDF편집',description:'자르기 · 크기 · 회전 · 문서 인쇄 검토',icon:'M7 2.5V17h14.5M2.5 7H17v14.5',url:'/pdf-editor-advanced/'},
     {id:'pdf-suite',name:'PDF 유틸리티',description:'합치기 · 나누기 · 변환 · 검사 · 암호',icon:'M3.5 7.5h13M13 4l3.5 3.5L13 11M20.5 16.5h-13M11 13l-3.5 3.5L11 20',url:'/pdf-suite/'},
     {id:'print-checker',name:'인쇄파일 검토',description:'표지 · 전단 · 도련 · 안전영역 확인',icon:'M5 3.5h14v17H5zM8.5 12.5l2.5 2.5 4.5-5.5',url:'/print-checker/'}
@@ -67,10 +67,10 @@
 
   function loadSurfaceEnhancements(){
     if(['auth','approval','legal'].includes(surface)){
-      loadEnhancement('programStudioPhase6Script','/js/surface-polish-v3.js?v=20261223-1',()=>Boolean(window.__programStudioPhase6),'화면 접근성 개선 기능을 불러오지 못했습니다.');
+      loadEnhancement('programStudioPhase6Script','/js/surface-polish-v3.js?v=20261224-2',()=>Boolean(window.__programStudioPhase6),'화면 접근성 개선 기능을 불러오지 못했습니다.');
     }
     if(surface==='admin'){
-      loadEnhancement('adminWorkflowV2Script','/js/admin-workflow-v2.js?v=20261223-1',()=>Boolean(window.__adminWorkflowApprovedOnlyV1),'관리자 편의 기능을 불러오지 못했습니다.');
+      loadEnhancement('adminWorkflowV2Script','/js/admin-workflow-v2.js?v=20261224-2',()=>Boolean(window.__adminWorkflowApprovedOnlyV1),'관리자 편의 기능을 불러오지 못했습니다.');
     }
   }
 

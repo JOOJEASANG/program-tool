@@ -23,11 +23,16 @@
     return Array.from(files || []).reduce((sum, file) => sum + Number(file?.size || 0), 0);
   }
 
+  // 이미지는 image-input-bridge.js가 한 쪽짜리 PDF로 바꿔 넣으므로 여기서 막지 않는다.
+  function acceptable(file) {
+    return /pdf|^image\/(jpeg|png|webp)$/i.test(file.type || '')
+      || /\.(pdf|jpe?g|png|webp)$/i.test(file.name || '');
+  }
+
   function validate(files, mode = currentMode()) {
     const incoming = Array.from(files || []).filter(Boolean);
     if (!incoming.length) return { ok: true, totalBytes: byteSum(currentFiles()) };
-    const nonPdf = incoming.find((file) => !((file.type || '').includes('pdf') || /\.pdf$/i.test(file.name || '')));
-    if (nonPdf) return { ok: false, message: 'PDF 파일만 업로드할 수 있습니다.' };
+    if (incoming.some((file) => !acceptable(file))) return { ok: false, message: 'PDF, JPG, PNG, WEBP 파일만 올릴 수 있습니다.' };
     const tooLarge = incoming.find((file) => Number(file.size || 0) > MAX_FILE_BYTES);
     if (tooLarge) return { ok: false, message: `“${tooLarge.name}” 파일은 500MB를 초과해 추가할 수 없습니다.` };
     const existing = mode === 'new' ? 0 : byteSum(currentFiles());

@@ -4,7 +4,7 @@ import unittest
 
 import fitz
 
-from models.schemas import HeaderFooterSettings, WatermarkSettings
+from models.schemas import HeaderFooterSettings, PdfProcessRequest, WatermarkSettings
 from services import pdf_divider_renderer
 from services import pdf_engine
 from services import pdf_ops
@@ -147,6 +147,27 @@ class DividerOutputTests(unittest.TestCase):
         self.assertFalse(hasattr(pdf_ops, "_korean_overlay_patch_v1"))
         self.assertFalse(hasattr(pdf_ops, "_divider_renderer_patched_v2"))
         self.assertFalse(hasattr(pdf_ops, "_program_studio_divider_renderer"))
+
+
+    def test_divider_text_scales_with_the_sheet_like_the_editor_preview(self):
+        """편집 화면은 간지 글자를 용지에 비례해 그린다. 저장할 때도 A4가 아니면 같은 비율이어야 한다."""
+        def height(width_mm, height_mm, **page):
+            request = PdfProcessRequest.model_validate({
+                "pages": [{"file_index": 0, "page_index": 0, "page_type": "divider",
+                           "divider_content": json.dumps({"title": "START"}), "divider_style": "simple", **page}],
+                "paper": {"width_mm": width_mm, "height_mm": height_mm}, "nup_default": 1,
+                "margin_h_mm": 0, "margin_v_mm": 0,
+            })
+            with fitz.open() as original:
+                original.new_page()
+                with pdf_engine.build_pdf_document([original], request) as result:
+                    word = result[0].get_text("words")[0]
+            return (word[3] - word[1]) / (height_mm / 25.4 * 72)
+
+        for page in ({"nup_disabled": True}, {"nup_disabled": False}):
+            a4 = height(210, 297, **page)
+            self.assertAlmostEqual(height(297, 420, **page), a4, delta=a4 * 0.02)
+            self.assertAlmostEqual(height(297, 210, **page), a4, delta=a4 * 0.02)
 
 
 if __name__ == "__main__":

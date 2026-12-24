@@ -29,25 +29,16 @@ def test_explicit_mode_switch_wired_to_original_booklet_state():
     assert html.index('id="sb-nup"') < html.index('id="sb-paper"')
     # 작업 방식을 고르는 단추는 하나뿐이다. 예전의 겹치는 단추 파일은 없앴다.
     assert not (ROOT/"js/pdf-editor/print-workflow-focus.js").exists()
-    assert 'id="pdfNormalModeBtn"' in html
-    assert 'id="pdfBookletModeBtn"' in html
-    assert 'id="bookletCheck"' in html
-    assert 'id="bookletSpineOptions"' in html
-    assert 'id="pdfBookletCenterLock"' in html
-    assert 'id="pdfBookletFoldGuide"' in html
-    assert 'id="pdfBookletLandscapeBtn"' in html
-    assert 'id="pdfBookletSheetPreviewOpenBtn"' in html
-    assert 'id="pdfNormalPageOrderField"' in html
-    assert 'id="pdfNormalGapField"' in html
-    assert "pdf-editor/booklet-mode-tabs.js?v=20261223-1" in html
-    assert "pdf-layout-booklet-mode.css?v=20261223-1" in html
+    for element in ("pdfNormalModeBtn", "pdfBookletModeBtn", "bookletCheck", "pdfBookletCenterLock", "pdfBookletFoldGuide",
+                    "pdfBookletLandscapeBtn", "pdfNormalPageOrderField", "pdfNormalGapField"):
+        assert html.count(f'id="{element}"') == 1, element
+    # 소책자 앞·뒷면을 여는 단추는 위쪽 막대에만 있다.
+    assert "pdfBookletSheetPreviewOpenBtn" not in html + controller
     assert "check.dispatchEvent(new Event('change',{bubbles:true}))" in controller
     assert "check.checked=booklet;" in controller
     assert "savedGeneralNup=Number(selected?.dataset?.nup)||2" in controller
     assert 'document.querySelector(\'.nup-btn[data-nup="2"]\')?.click()' in controller
     assert "savedGeneralNup=null;" in controller
-    assert "window.BookletSheetPreview.open()" in controller
-    assert "if($('bookletSpineGather'))$('bookletSpineGather').checked=true;" in controller
     assert "pdf-booklet-workflow-active" in controller
     assert "pdf-booklet-guide-on" in controller
     assert "#pdfNormalPageOrderField" in css
@@ -64,10 +55,33 @@ def test_explicit_mode_switch_wired_to_original_booklet_state():
     assert "저장하는 PDF에는 들어가지 않습니다." in html
 
 
+def test_booklet_tools_show_only_booklet_settings():
+    """소책자 도구 막대: 책 크기, 용지·여백, 재단선, 쪽번호, 제본. 배치에서만 쓰는 칸은 숨긴다."""
+    html=read("pdf-editor/index.html")
+    css=read("css/pdf-layout-booklet-mode.css")
+    rail=read("js/studio-rail.js")
+    for tool in ("book", "folio", "bind"):
+        assert f'data-ps-tool="{tool}" data-booklet-setting' in html
+        assert f'[data-ps-open="{tool}"]' in css
+        assert f"'{tool}'" in rail
+    for hidden in ("#pdfFileMarginsDetails", ".prev-ins-zone", ".prev-ins-zone-v", ".only-layout"):
+        assert hidden in css
+    # 빈 페이지와 간지는 책 순서대로 보이는 페이지 목록에서 넣는다.
+    listing=html.split('id="sb-pages"')[1]
+    assert 'id="bookletInsertBlankBtn"' in listing and 'id="bookletInsertDividerBtn"' in listing
+
+
 def test_booklet_manual_explains_center_join_and_duplex_print():
     manual=read("js/program-manuals/pdf-booklet.js")
-    for text in ("두 쪽이 접는 선에 붙어 있는지", "안쪽 잘라내기", "저장한 PDF에는 들어가지 않습니다", "짧은 쪽으로 넘기기"):
+    for text in ("두 쪽을 접는 선에 붙여 놓습니다", "저장한 PDF에는 들어가지 않습니다", "짧은 쪽 넘김", "긴 쪽 넘김"):
         assert text in manual
+    # 설명서가 말하는 이름은 화면에 그대로 있어야 한다.
+    screen=read("pdf-editor/index.html")+read("js/pdf-editor/crop-marks.js")+read("js/pdf-editor/booklet-sheet-preview.js")
+    for name in ("책 한 쪽 크기", "원본 크기 그대로", "용지 반쪽에 맞춤", "비율이 다를 때", "원본 가장자리", "네 가장자리 모두 잘라내기",
+                 "접는 선 쪽만 잘라내기", "재단선과 도련 넣기", "접는 선 표시 인쇄", "책 쪽마다 번호 넣기", "빈 쪽을 넣을 자리",
+                 "마지막 쪽 앞", "표지 안쪽 앞뒤로 나눠서", "저장할 부분", "밀림 보정", "소책자 앞·뒷면", "추천 용지로 바꾸기"):
+        assert name in manual, name
+        assert name in screen, name
     assert "쪽 사이 간격" in read("js/program-manuals/pdf-editor.js")
 
 
@@ -133,10 +147,11 @@ def test_classic_booklet_single_mode_owner_and_global_lazy_face_mapping():
     tabs=read("js/pdf-editor/booklet-mode-tabs.js")
     sheet=read("js/pdf-editor/booklet-sheet-preview.js")
     lazy=read("js/pdf-editor/viewport-lazy-preview.js")
+    settings=read("js/pdf-editor/booklet-settings.js")
     assert "if(savedGeneralNup!==2)" in tabs
     assert "normalNupBeforeBooklet:" in html
     assert "nup = state.booklet ? 2" in html
-    assert "nup_default: $('bookletCheck')?.checked ? 2 : nup" in html
+    assert "booklet: true, nup_default: 2" in settings
     assert "restore&&!canonicalTabs" in sheet
     assert "canvas?.dataset?.lazyOutputIndex===String(side.index)" in sheet
     assert "canvas.dataset.lazyOutputIndex=String(descriptor.outputIndex)" in lazy

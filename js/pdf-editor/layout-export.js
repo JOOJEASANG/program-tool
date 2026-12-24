@@ -465,19 +465,8 @@
     settings.margin_h_mm = (margins.left + margins.right) / 2;
     settings.margin_v_mm = (margins.top + margins.bottom) / 2;
     settings.gap_mm = num('gap', 5);
-    settings.booklet_spine_align = !!$('bookletCheck')?.checked;
-    const rawInnerShift = Number($('bookletInnerShiftMm')?.value || 0);
-    settings.booklet_inner_shift_mm = settings.booklet_spine_align && Number.isFinite(rawInnerShift)
-      ? Math.max(0, Math.min(20, rawInnerShift)) : 0;
-    settings.booklet_bleed_inner_mm = settings.booklet_spine_align && $('bookletBleedEnabled')?.checked
-      ? (typeof getBookletBleedMm==='function' ? getBookletBleedMm() : 3) : 0;
-    settings.booklet_source_size = settings.booklet_spine_align && !!($('bookletSourceSize')?.checked || settings.booklet_bleed_inner_mm || (typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet()));
-    if(typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet()){
-      settings.booklet=true;settings.nup_default=2;settings.booklet_spine_align=true;
-      settings.booklet_source_size=true;settings.gap_mm=0;settings.repeat_cell_overlays=false;
-    }
-    settings.booklet_source_trim_mm = settings.booklet_source_size && typeof getBookletSourceTrim==='function' ? getBookletSourceTrim() : null;
-    if(settings.booklet_source_size){settings.placement_width_mm=null;settings.placement_height_mm=null;settings.booklet_inner_shift_mm=0;}
+    const booklet = !!window.PdfBooklet?.active();
+    if (booklet) Object.assign(settings, window.PdfBooklet.requestFields());
     settings.facing_pages = facingEnabled();
     settings.page_numbers = settings.page_numbers || {};
     settings.page_numbers.auto_reserve_space = pageNumberAutoReserveEnabled();
@@ -493,12 +482,8 @@
         ? pages.flatMap((page) => Array(page.excluded ? 1 : copies).fill(page))
         : pages;
       settings.pages = settings.pages.map((entry, index) => {
-        // When the preset promises a true 213×303mm leaf on a 305mm sheet,
-        // old manual per-page insets must not silently reduce its height.
-        // Preserve original session overrides; bypass them ONLY for export.
-        const inset = settings.booklet_source_size || settings.booklet_bleed_inner_mm
-          ? {} // null means inherit the current global margin, never override to 0
-          : pageCellMarginOverrides(expandedSources[index]);
+        // 소책자는 책 쪽을 접는 선에 붙여 실제 크기로 놓으므로 파일별 여백을 쓰지 않는다.
+        const inset = booklet ? {} : pageCellMarginOverrides(expandedSources[index]);
         return { ...entry,
           content_margin_left_mm: inset.left ?? null,
           content_margin_right_mm: inset.right ?? null,
@@ -551,22 +536,23 @@
         repeated = false,
         totalOutputPages = 1,
       ) {
-        const { pw, ph, gp } = patchedGetSettings();
         const resolvedOutputIndex = Number.isInteger(outputPageIndex) ? outputPageIndex : pageIdx;
+        if (window.PdfBooklet?.active()) {
+          return window.PdfBooklet.drawFace(groupPages.slice(pageIdx * 2, pageIdx * 2 + 2), resolvedOutputIndex, mm2px, useHi);
+        }
+        const { pw, ph, gp } = patchedGetSettings();
         const numberSpaceRequested = pageNumberAutoReserveEnabled()
           && pageNumberApplies(resolvedOutputIndex);
         let margins = layoutMargins(resolvedOutputIndex);
-        const spine = !!$('bookletCheck')?.checked && !repeated && cols === 2;
         // In repeat mode each cut-out tile is an independent print. Margins
         // apply inside EACH half/quarter rather than only at paper edges.
         let layoutGap = gp;
         if (repeated) layoutGap = 0;
-        if (spine) layoutGap = 0;
         const cutWidth = pw / cols;
         const cutHeight = ph / rows;
         let usableWidth = repeated
           ? cutWidth - margins.left - margins.right
-          : pw - margins.left - margins.right - (spine ? 0 : layoutGap * (cols - 1));
+          : pw - margins.left - margins.right - layoutGap * (cols - 1);
         let usableHeight = repeated
           ? cutHeight - margins.top - margins.bottom
           : ph - margins.top - margins.bottom - layoutGap * (rows - 1);
@@ -581,7 +567,6 @@
             bottom: FALLBACK_MARGIN_MM,
           };
           layoutGap = FALLBACK_GAP_MM;
-          if (spine) layoutGap = 0;
           usableWidth = pw - margins.left - margins.right - layoutGap * (cols - 1);
           usableHeight = ph - margins.top - margins.bottom - layoutGap * (rows - 1);
         }
@@ -617,33 +602,24 @@
           }
           const cutX = column * cutWidth;
           const cutY = row * cutHeight;
-          const foldCell = spine ? window.PdfBookletSpineGeometry?.cell(column, pw, margins) : null;
-          if (spine && !foldCell) throw new Error('소책자 중앙 밀착 좌표를 계산하지 못했습니다.');
-          const slotW = foldCell ? foldCell.width : cellW;
-          const cellX = (foldCell ? foldCell.x
-            : margins.left + (repeated ? cutX : column * (cellW + layoutGap))) * mm2px;
+          const cellX = (margins.left + (repeated ? cutX : column * (cellW + layoutGap))) * mm2px;
           const cellY = (margins.top + (repeated ? cutY : row * (cellH + layoutGap))) * mm2px;
           const sourcePage = groupPages[sourceIndex];
           const source = getPageSrc(sourcePage, mm2px, useHi);
+          if (!repeated && groupPages.length === 1 && sourcePage.pageType === 'divider' && sourcePage.nupDisabled) {
+            // 한 면에 따로 넣은 간지는 저장할 때 여백 없이 용지 전체를 채운다.
+            context.drawImage(source, 0, 0, output.width, output.height);
+            continue;
+          }
           // The base cell already includes sheet margins. Only move each
           // side by the DIFFERENCE between this page's final margin and the
           // existing sheet margin: 10mm global + 0mm override => 0mm final.
-          const baseMargins = foldCell?.baseMargins || margins;
-          const finalMargins = spine && ($('bookletSourceSize')?.checked || $('bookletBleedEnabled')?.checked || (typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet()))
-            ? {...baseMargins}
-            : pageCellMargins(sourcePage, baseMargins);
-          // A booklet has no gutter: the fold-facing edge of either page
-          // must remain exactly on the physical paper centerline. Preserve
-          // the other three per-page margin overrides without adding a gap.
-          if (foldCell) {
-            if (column === 0) finalMargins.right = 0;
-            else finalMargins.left = 0;
-          }
-          const deltaLeft = finalMargins.left - baseMargins.left;
-          const deltaRight = finalMargins.right - baseMargins.right;
-          const deltaTop = finalMargins.top - baseMargins.top;
-          const deltaBottom = finalMargins.bottom - baseMargins.bottom;
-          const innerW = slotW - deltaLeft - deltaRight;
+          const finalMargins = pageCellMargins(sourcePage, margins);
+          const deltaLeft = finalMargins.left - margins.left;
+          const deltaRight = finalMargins.right - margins.right;
+          const deltaTop = finalMargins.top - margins.top;
+          const deltaBottom = finalMargins.bottom - margins.bottom;
+          const innerW = cellW - deltaLeft - deltaRight;
           const innerH = cellH - deltaTop - deltaBottom;
           if (innerW <= 25.4 / 72 || innerH <= 25.4 / 72) {
             throw new Error('페이지 개별 여백이 배치 칸보다 큽니다. 해당 페이지의 여백을 줄여 주세요.');
@@ -652,24 +628,7 @@
           const innerY = cellY + deltaTop * mm2px;
           const innerWidthPx = innerW * mm2px;
           const innerHeightPx = innerH * mm2px;
-          const rawShift = spine && ($('bookletSourceSize')?.checked || $('bookletBleedEnabled')?.checked || (typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet())) ? 0 : Number($('bookletInnerShiftMm')?.value || 0);
-          const insideShiftPx = foldCell && Number.isFinite(rawShift)
-            ? Math.max(0, Math.min(20, rawShift)) * mm2px * (column === 0 ? 1 : -1) : 0;
-          // The source PDF may contain a white strip INSIDE its own page.
-          // Adjust the artwork only; the assigned physical page remains fixed
-          // at the fold, and neither side may paint across into its neighbour.
-          context.save();
-          if (foldCell && !(typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet() && sourcePage?.pageType==='pdf')) {
-            context.beginPath();
-            context.rect(innerX, innerY, innerWidthPx, innerHeightPx);
-            context.clip();
-          }
-          drawPageInCell(context, source,
-            innerX + insideShiftPx, innerY,
-            innerWidthPx, innerHeightPx, mm2px,
-            foldCell?.align || 'center',
-            foldCell?(column===0?'left':'right'):null, insideShiftPx, sourcePage);
-          context.restore();
+          drawPageInCell(context, source, innerX, innerY, innerWidthPx, innerHeightPx, mm2px);
           if (repeated) {
             const overlay = document.createElement('canvas');
             overlay.width = Math.max(1, Math.round(cutWidth * mm2px));

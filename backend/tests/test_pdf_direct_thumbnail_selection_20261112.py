@@ -36,7 +36,7 @@ def test_individual_thumb_click_and_checkbox_never_toggle_pdf_exclusion():
     assert "selectPage(page, {" in selection
     assert "focusPreviewForPage(pageById(primaryId), true)" in selection
     assert "window.PdfEditorPageSelection" in selection
-    assert "getBookletBleedMm" in html  # other PDF modes remain available
+    assert "window.PdfBooklet.install()" in html  # other PDF modes remain available
 
 
 def test_batch_actions_and_file_specific_controls_are_preserved():

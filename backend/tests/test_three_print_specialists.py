@@ -17,12 +17,12 @@ def test_three_print_specialists_are_inside_existing_five_programs():
     tools = read("js/pdf-suite/tools.js")
     assert main.count("id:'") == 6, "six live apps, including the dedicated booklet workspace"
     assert "id:'pdf-booklet'" in main
-    assert "/js/print-specialists/ui.js?v=20261223-1" in smart
-    assert "/js/print-specialists/variable-data.js?v=20261223-1" in smart
+    assert "/js/print-specialists/ui.js?v=20261224-2" in smart
+    assert "/js/print-specialists/variable-data.js?v=20261224-2" in smart
     assert "/js/print-specialists/ui.js" not in advanced
     assert "/js/print-specialists/duplex-align.js" not in advanced
     assert "id: 'scan'" in tools and "name: '스캔 깨끗하게'" in tools
-    assert "/js/print-specialists/scan-cleanup.js?v=20261223-1" in suite
+    assert "/js/print-specialists/scan-cleanup.js?v=20261224-2" in suite
 
 
 def test_variable_data_has_local_csv_excel_and_real_300dpi_pdf_output():

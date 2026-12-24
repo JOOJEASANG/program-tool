@@ -165,7 +165,7 @@ def test_active_runtime_uses_a_single_pdf_owner():
     sw = executable_js(SW_REGISTER)
     app = executable_js(APP_VERSION)
 
-    assert "/js/pdf-editor/route-runtime.js?v=20261223-1" in sw
+    assert "/js/pdf-editor/route-runtime.js?v=20261224-2" in sw
     assert "pdf-editor/transfer-limit-guard.js" not in sw
     assert "pdf-divider-local-image-upload.js" not in sw
     assert "pdfEditorTransferLimitGuardScriptV1" not in app
@@ -192,4 +192,4 @@ def test_retired_admin_catalog_runtime_stays_removed_and_admin_workflow_remains_
     ):
         assert filename not in runtime
         assert not (ROOT / "js" / filename).exists()
-    assert "/js/admin-workflow-v2.js?v=20261223-1" in ui
+    assert "/js/admin-workflow-v2.js?v=20261224-2" in ui

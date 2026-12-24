@@ -87,17 +87,25 @@ def add_print_marks(pdf_bytes: bytes, settings) -> bytes:
         source.close()
 
 
-def apply_print_marks_if_enabled(pdf_bytes: bytes, request) -> bytes:
+def _sheet_mark_settings(request):
+    """용지 바깥에 재단선을 두를 설정. 소책자는 엔진이 책 크기에 맞춰 이미 그렸다."""
     settings = getattr(request, "print_marks", None)
     if not settings or not bool(getattr(settings, "enabled", False)):
-        return pdf_bytes
-    return add_print_marks(pdf_bytes, settings)
+        return None
+    if getattr(request, "booklet", False) and getattr(request, "booklet_source_size", False):
+        return None
+    return settings
+
+
+def apply_print_marks_if_enabled(pdf_bytes: bytes, request) -> bytes:
+    settings = _sheet_mark_settings(request)
+    return add_print_marks(pdf_bytes, settings) if settings else pdf_bytes
 
 
 def rewrite_path_with_print_marks(path: str | Path, request) -> Path:
     destination = Path(path)
-    settings = getattr(request, "print_marks", None)
-    if not settings or not bool(getattr(settings, "enabled", False)):
+    settings = _sheet_mark_settings(request)
+    if not settings:
         return destination
     marked = add_print_marks(destination.read_bytes(), settings)
     destination.write_bytes(marked)

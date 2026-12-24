@@ -1,6 +1,6 @@
 import { advancedState, clearHistory, emitStateChange } from './state.js';
 // Match the exact module URL in index.html so app.js initializes only once.
-import { loadPdfFiles, syncAdditionalOverlayControls } from './app.js?v=20261223-1';
+import { loadPdfFiles, syncAdditionalOverlayControls } from './app.js?v=20261224-2';
 
 const $ = id => document.getElementById(id);
 const MAX_SESSIONS = 10;

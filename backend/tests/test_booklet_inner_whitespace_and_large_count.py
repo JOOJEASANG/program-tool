@@ -95,16 +95,12 @@ def test_inner_shift_is_rejected_above_20mm_and_keeps_legacy_default():
     assert request.booklet_inner_shift_mm == 0
 
 
-def test_booklet_source_shift_is_independent_of_print_sheet_and_one_side_size():
+def test_old_inner_white_space_setting_becomes_an_inner_crop():
+    """예전 작업의 ‘안쪽 흰 여백 보정’은 화면에서 사라졌고, 결과가 같은 안쪽 잘라내기로 열린다."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     html = (root / "pdf-editor/index.html").read_text(encoding="utf-8")
-    layout = (root / "js/pdf-editor/layout-export.js").read_text(encoding="utf-8")
-    backend = (root / "backend/services/pdf_engine.py").read_text(encoding="utf-8")
-    assert 'id="bookletInnerShiftMm"' in html
-    assert "booklet_inner_shift_mm: getBookletInnerShiftMm()" in html
-    assert "booklet_inner_shift_mm = settings.booklet_spine_align" in layout
-    assert "context.clip();" in layout
-    assert "fold_inner_shift_pt=fold_inner_shift_pt" in backend
-    assert "fold_inner_shift_pt: float = 0.0" in backend
-    assert "painted_target = fitz.Rect(" in backend
+    settings = (root / "js/pdf-editor/booklet-settings.js").read_text(encoding="utf-8")
+    assert "bookletInnerShiftMm" not in html
+    assert "booklet_inner_shift_mm: 0" in settings
+    assert "state?.bookletInnerShiftMm" in settings

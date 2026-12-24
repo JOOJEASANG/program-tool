@@ -132,24 +132,6 @@ def test_a4_bleed_rejects_incorrect_imposition(field,bad):
         PdfProcessRequest.model_validate(payload)
 
 
-def test_browser_preview_and_export_share_the_same_imposed_side_crop():
-    from pathlib import Path
-    root=Path(__file__).resolve().parents[2]
-    html=(root/"pdf-editor/index.html").read_text(encoding="utf-8")
-    layout=(root/"js/pdf-editor/layout-export.js").read_text(encoding="utf-8")
-    engine=(root/"backend/services/pdf_engine.py").read_text(encoding="utf-8")
-    assert 'id="bookletA4BleedPresetBtn"' in html
-    assert 'id="bookletBleedEnabled"' in html
-    assert "ctx.drawImage(src,cropX,0,src.width-bleedPx,src.height,dx,dy,dw,dh)" in html
-    assert "bookletSide==='right'?bleedPx:0" in html
-    assert "booklet_bleed_inner_mm: getBookletBleedMm()" in html
-    assert "foldCell?(column===0?'left':'right'):null" in layout
-    assert "settings.booklet_bleed_inner_mm =" in layout
-    assert "? {} // null means inherit the current global margin" in layout
-    assert "inner_edge_is_right = (booklet_fold_side == \"left\")" in engine
-    assert "clip_rect.x0 += crop" in engine
-
-
 def test_no_crop_preserves_original_216mm_and_center_contact():
     src=source_document()
     job=request()
@@ -171,15 +153,16 @@ def test_no_crop_preserves_original_216mm_and_center_contact():
         src.close()
 
 
-def test_a4_preset_buttons_switch_crop_and_width_together():
+def test_original_edges_are_cropped_from_one_place():
+    """자르는 칸은 하나다. 도련이 붙은 규격 원본이면 그 크기를 알려 주고 한 번에 자른다."""
     from pathlib import Path
     html=(Path(__file__).resolve().parents[2]/"pdf-editor/index.html").read_text(encoding="utf-8")
-    assert 'id="bookletA4OriginalPresetBtn"' in html
-    assert "applyA4BookletBleedPreset(true)" in html
-    assert "applyA4BookletBleedPreset(false)" in html
-    assert "booklet_source_size: bookletSourceSizeEnabled()" in html
-    assert "const bleedPx=src.width*crop/size.widthMm" in html
-    assert "bookletPageSizeMm(sourcePage)" in html
+    assert html.count('id="bookletCropMode"') == 1
+    for value in ("none", "inner", "all"):
+        assert f'<option value="{value}"' in html.split('id="bookletCropMode"')[1].split("</select>")[0]
+    assert 'id="bookletBleedApplyBtn"' in html
+    for removed in ("bookletA4BleedPresetBtn","bookletA4OriginalPresetBtn","bookletBleedEnabled","bookletTrimEnabled","bookletSourceSize\""):
+        assert f'id="{removed.rstrip(chr(34))}"' not in html
 
 
 def test_actual_browser_draw_uses_opposite_crop_edges_and_exact_fold():

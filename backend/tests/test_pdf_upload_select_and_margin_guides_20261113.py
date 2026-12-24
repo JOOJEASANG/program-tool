@@ -27,7 +27,7 @@ def test_sheet_and_margin_guides_are_screen_only_and_use_real_mm():
     route=read("js/pdf-editor/route-runtime.js")
     browser=read("tests/browser/pdf-preview-margin-guides-smoke.html")
     runner=read("scripts/run_pdf_program_shell_smoke.sh")
-    assert "page-selection-preview-focus.js?v=20261223-1" in route
+    assert "page-selection-preview-focus.js?v=20261224-2" in route
     assert 'id="previewGuidesToggle"' in html
     assert "wrap.dataset.previewPaperWidthMm" in html
     assert "canvas.dataset['margin'+edge+'Mm']" in html
@@ -42,7 +42,7 @@ def test_sheet_and_margin_guides_are_screen_only_and_use_real_mm():
     assert "lazy preview replacement lost guides" in browser
     assert "pdf-preview-margin-guides-smoke.html" in runner
     crop=read("js/pdf-editor/crop-marks.js")
-    assert "crop-marks.js?v=20261223-1" in route
+    assert "crop-marks.js?v=20261224-2" in route
     assert "output.dataset.paperWidthMm = String(output.width / pxPerMm)" in crop
     assert "output.dataset['margin'+edge+'Mm']" in crop
     assert "addMarks(canvas, mm2px, index)" in crop

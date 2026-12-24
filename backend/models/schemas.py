@@ -65,7 +65,7 @@ class PageInfo(BaseModel):
     content_margin_bottom_mm: Optional[float] = Field(default=None, ge=0.0, le=80.0)
     # Allows 30 bounded extra text layers plus their compact metadata.
     divider_content: Optional[str] = Field(default=None, max_length=50_000)
-    divider_style: Optional[Literal["simple", "lines", "band"]] = "simple"
+    divider_style: Optional[Literal["simple", "lines", "band", "frame", "corner", "modern"]] = "simple"
 
     @model_validator(mode="after")
     def validate_crop_region(self):
@@ -159,6 +159,8 @@ class PrintMarkSettings(BaseModel):
     mark_length_mm: float = Field(default=5.0, ge=2.0, le=15.0)
     mark_offset_mm: float = Field(default=2.0, ge=0.0, le=10.0)
     edge_padding_mm: float = Field(default=2.0, ge=0.0, le=10.0)
+    # 소책자에서만 쓴다. 접는 자리를 펼친 면의 위아래에 짧은 점선으로 찍는다.
+    fold_line: bool = False
 
 
 class PaperSize(BaseModel):
@@ -171,6 +173,18 @@ class BookletSourceTrim(BaseModel):
     right: float = Field(default=0, ge=0, le=80)
     top: float = Field(default=0, ge=0, le=80)
     bottom: float = Field(default=0, ge=0, le=80)
+
+
+class BookletPageNumbers(BaseModel):
+    """책 쪽마다 바깥쪽 아래나 가운데 아래에 찍는 쪽번호."""
+
+    enabled: bool = False
+    # all: 모든 쪽, no_covers: 앞·뒤표지 빼고, no_cover_sheet: 표지 네 쪽 빼고
+    pages: Literal["all", "no_covers", "no_cover_sheet"] = "no_covers"
+    start: int = Field(default=2, ge=1, le=9999)
+    position: Literal["outer", "center"] = "outer"
+    font_size: float = Field(default=9.0, ge=5.0, le=36.0)
+    margin_mm: float = Field(default=10.0, ge=2.0, le=60.0)
 
 
 class PdfProcessRequest(BaseModel):
@@ -208,6 +222,17 @@ class PdfProcessRequest(BaseModel):
     # Derive every leaf's physical size from its own PDF page, after crop.
     booklet_source_size: bool = False
     booklet_source_trim_mm: Optional[BookletSourceTrim] = None
+    # 다 만든 책 한 쪽의 크기. 비워 두면 원본 크기(잘라 낸 뒤)를 그대로 쓴다.
+    booklet_page_width_mm: Optional[float] = Field(default=None, ge=20.0, le=1000.0)
+    booklet_page_height_mm: Optional[float] = Field(default=None, ge=20.0, le=1000.0)
+    booklet_page_fit: Literal["fit", "fill"] = "fit"
+    # 쪽수를 4의 배수로 맞추려고 넣는 빈 쪽의 자리.
+    booklet_blank_position: Literal["end", "before_last", "inside_covers"] = "end"
+    # 밀림 보정: 종이 한 장의 두께. 안쪽 종이일수록 접는 선 쪽으로 더 옮긴다.
+    booklet_creep_mm_per_sheet: float = Field(default=0.0, ge=0.0, le=1.0)
+    booklet_page_numbers: BookletPageNumbers = Field(default_factory=BookletPageNumbers)
+    # 책 전체, 가장 바깥 종이(표지)만, 나머지(내지)만.
+    booklet_output_part: Literal["all", "cover", "inner"] = "all"
     repeat_cell_overlays: bool = False
 
     @model_validator(mode="after")
@@ -236,6 +261,16 @@ class PdfProcessRequest(BaseModel):
                 raise ValueError("원본 크기 중철은 중앙 밀착 2-up 소책자가 필요합니다")
             if self.placement_width_mm is not None:
                 raise ValueError("원본 크기 중철과 사용자 지정 크기는 동시에 적용할 수 없습니다")
+        if (self.booklet_page_width_mm is None) != (self.booklet_page_height_mm is None):
+            raise ValueError("책 크기는 가로와 세로를 함께 입력해야 합니다")
+        if not self.booklet_source_size and (
+            self.booklet_page_width_mm is not None
+            or self.booklet_blank_position != "end"
+            or self.booklet_creep_mm_per_sheet
+            or self.booklet_page_numbers.enabled
+            or self.booklet_output_part != "all"
+        ):
+            raise ValueError("책 크기·빈 쪽 자리·밀림 보정·책 쪽번호·표지와 내지 나누기는 중철 소책자에서만 사용할 수 있습니다")
         if self.booklet_bleed_inner_mm and not self.booklet_source_size:
             if not (self.booklet and self.nup_default == NupValue.two
                     and self.booklet_spine_align

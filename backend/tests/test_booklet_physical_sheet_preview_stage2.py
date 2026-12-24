@@ -48,13 +48,13 @@ def test_frontend_booklet_is_classic_two_page_mode_only_and_owned_by_pdf_runtime
     for marker in (
         "classic-booklet-only-v2", "const BOOKLET_NUP=2", "bookletReorderPreview(active,BOOKLET_NUP)",
         "nup_default:BOOKLET_NUP", 
-        "소책자 · 좌/우 2쪽 · 앞/뒤 한 장", "소책자 전용", "실제 소책자 용지 앞·뒷면",
+        "용지마다 앞면과 뒷면", "같은 카드의 앞면과 뒷면이 종이 한 장입니다.", "bookletFlipName",
         "for(let i=0;i<sides.length;i+=2)", "clonePreviewCanvas(previews[side.index])",
     ):
         assert marker in source
     for value in (1, 2, 4, 6, 8, 9):
         assert f'data-nup="{value}"' in editor
     assert "pdfBookletSheetPreviewScriptV1" in runtime
-    assert "/js/pdf-editor/booklet-sheet-preview.js?v=20261223-1" in runtime
+    assert "/js/pdf-editor/booklet-sheet-preview.js?v=20261224-2" in runtime
     executable_app = app_version.split("/*", 1)[0] + app_version.rsplit("*/", 1)[-1]
     assert "/js/pdf-editor/booklet-sheet-preview.js" not in executable_app

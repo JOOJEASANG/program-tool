@@ -672,6 +672,11 @@
     if (!page || page.excluded) return -1;
     try {
       const pages = previewPagesInOrder();
+      if (window.PdfBooklet?.active()) {
+        // 소책자는 빈 쪽이나 간지가 끼어도 언제나 한 면에 두 쪽이다.
+        const position = pages.findIndex((entry) => entry === page || pageId(entry) === pageId(page));
+        return position < 0 ? -1 : Math.floor(position / 2);
+      }
       const groups = groupByNup(pages);
       let outputIndex = 0;
       for (const group of groups) {

@@ -12,7 +12,7 @@ const context = {
   nup:2, parsedPages:[{excluded:false},{excluded:false},{excluded:false},{excluded:false}],
   previewCanvases:[], landscape:false, BOOKLET_STRIPS:{2:1,4:2},
   $:id=>elements[id], document:{getElementById:id=>elements[id]},
-  showStatus(){}, hideStatus(){}, updateBookletPadInfo(){},
+  showStatus(){}, hideStatus(){}, PdfBooklet:{refresh(){}},
   showPreviewError(stage,error){throw error;},
   setTimeout(callback){queueMicrotask(callback);},
   workPreviewPixelsPerMm(){return 1;},
