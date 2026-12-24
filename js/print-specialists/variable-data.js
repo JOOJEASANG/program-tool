@@ -77,9 +77,7 @@ function install(){
             if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(buffer);
             sheet=parseCsv(decoded.replace(/^\uFEFF/,''));
           }else{
-            await ctx.library('xlsx');
-            const book=window.XLSX.read(await file.arrayBuffer(),{type:'array'});
-            sheet=window.XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1,defval:''});
+            sheet=await ctx.readSheet(file);
           }
           head=(sheet.shift()||[]).map(x=>String(x));rows=sheet.filter(row=>row.some(cell=>String(cell??'').trim()!=='')).slice(0,1001);
           if(rows.length>1000)throw Error('1회 1,000명까지만 지원합니다. 명단을 나눠주세요.');

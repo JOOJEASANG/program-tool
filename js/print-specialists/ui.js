@@ -4,24 +4,38 @@
   if(window.PrintSpecialistUi)return;
   const modules=new Map();
   const $=id=>document.getElementById(id);
-  function loadScript(src,check){
+  function loadScript(src,check,integrity=''){
     if(check())return Promise.resolve();
     return new Promise((resolve,reject)=>{
       let script=[...document.scripts].find(item=>item.src===new URL(src,location.href).href);
       const done=()=>check()?resolve():reject(new Error('필요한 처리 라이브러리를 불러오지 못했습니다.'));
       if(script){script.addEventListener('load',done,{once:true});script.addEventListener('error',reject,{once:true});return;}
       script=document.createElement('script');script.src=src;script.async=true;script.onload=done;
-      script.onerror=()=>reject(new Error('라이브러리 연결에 실패했습니다. 인터넷 연결을 확인하세요.'));
+      if(integrity){script.integrity=integrity;script.crossOrigin='anonymous';}
+      // 실패한 태그를 남기면 다시 눌렀을 때 끝나지 않는 대기에 빠진다.
+      script.onerror=()=>{script.remove();reject(new Error('라이브러리 연결에 실패했습니다. 인터넷 연결을 확인하세요.'));};
       document.head.appendChild(script);
     });
   }
   function library(name){
     if(name==='pdf')return loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',()=>!!window.PDFLib);
-    if(name==='xlsx')return loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',()=>!!window.XLSX);
+    // SheetJS는 npm에 0.18.5까지만 올렸다. 그 뒤 보안 수정판을 그대로 옮겨 올린 꾸러미를 파일 지문과 함께 쓴다.
+    if(name==='xlsx')return loadScript('https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js',()=>!!window.XLSX,'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT');
     if(name==='qr')return loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',()=>typeof window.QRCode==='function');
     if(name==='pdfjs')return loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',()=>!!window.pdfjsLib)
       .then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';});
     return Promise.reject(new Error('지원하지 않는 라이브러리'));
+  }
+  // 엑셀 명단의 첫 시트를 화면에 보이는 글자 그대로 읽는다. 날짜는 숫자로, 긴 번호는 1.23E+12로 바뀌지 않게 한다.
+  async function readSheet(file){
+    await library('xlsx');
+    const book=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+    const sheet=book.Sheets[book.SheetNames[0]];
+    Object.keys(sheet).forEach(key=>{
+      const cell=sheet[key];
+      if(cell?.t==='n'&&Number.isInteger(cell.v)&&/E\+/i.test(cell.w||''))cell.w=String(cell.v);
+    });
+    return window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
   }
   function installStyles(){
     if($('printSpecialistStyle'))return;
@@ -61,7 +75,7 @@
     const overlay=mount();$('psTitle').textContent=tool.title;$('psSub').textContent=tool.description;
     $('psBody').innerHTML=tool.markup;$('psBody').scrollTop=0;
     overlay.dataset.activeTool=id;overlay.classList.add('open');
-    tool.bind($('psBody'),{library,download,setStatus,close,mm:mm=>mm*72/25.4});
+    tool.bind($('psBody'),{library,readSheet,download,setStatus,close,mm:mm=>mm*72/25.4});
     $('psClose').focus();
   }
   function setStatus(body,message,error=false){const status=body.querySelector('.ps-status');if(status){status.textContent=message;status.classList.toggle('error',error);}}
@@ -73,5 +87,5 @@
   function register(id,tool){modules.set(id,tool);}
   // 창을 처음 열 때 꾸밈이 늦게 붙어 깜빡이지 않도록 미리 넣어 둔다.
   installStyles();
-  window.PrintSpecialistUi=Object.freeze({register,open,close,library,download,setStatus,mm:mm=>mm*72/25.4});
+  window.PrintSpecialistUi=Object.freeze({register,open,close,library,readSheet,download,setStatus,mm:mm=>mm*72/25.4});
 })();

@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 import subprocess
 
@@ -28,7 +29,7 @@ def test_variable_data_has_local_csv_excel_and_real_300dpi_pdf_output():
     src = read("js/print-specialists/variable-data.js")
     for marker in (
         "ui.register('variable'", ".xlsx,.xls,.csv", "parseCsv(raw)",
-        "window.XLSX.read(", "sheet_to_json(", "rows.length>1000",
+        "ctx.readSheet(file)", "rows.length>1000",
         "total>100", "ctx.library('pdf')", "pdf.embedJpg(",
         "pdf.addPage([ctx.mm(w),ctx.mm(h)])", "render(k,300)",
         "QR 주소 열", "id=\"pvMarks\"", "line(c,x,y,w,h,scale)",
@@ -37,6 +38,25 @@ def test_variable_data_has_local_csv_excel_and_real_300dpi_pdf_output():
         if marker == "프린터":
             continue
         assert marker in src
+
+
+def test_excel_and_pdf_libraries_use_patched_versions_with_fingerprints():
+    sources = {
+        name: read(name)
+        for name in ("js/print-specialists/ui.js", "js/image-pdf-adapter.js", "pdf-editor/index.html")
+    }
+    joined = "\n".join(sources.values())
+    assert "xlsx@0.18.5" not in joined and "jspdf@2.5.1" not in joined
+    assert "/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" in sources["js/print-specialists/ui.js"]
+    fingerprint = re.compile(r"sha384-[A-Za-z0-9+/]{64}")
+    assert len(fingerprint.findall(sources["js/print-specialists/ui.js"])) == 1
+    pdf = [set(fingerprint.findall(sources[name])) for name in ("js/image-pdf-adapter.js", "pdf-editor/index.html")]
+    assert len(pdf[0]) == 1 and pdf[0] == pdf[1]
+    for name in ("js/image-pdf-adapter.js", "pdf-editor/index.html"):
+        assert "/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" in sources[name]
+    # 세 가지 명단 인쇄가 날짜와 긴 번호를 똑같이 읽도록 한 곳에서만 엑셀을 연다.
+    readers = [path.name for path in (ROOT / "js").rglob("*.js") if "XLSX.read(" in path.read_text(encoding="utf-8")]
+    assert readers == ["ui.js"]
 
 
 def test_scan_cleanup_is_real_image_processing_not_ocr_claim():

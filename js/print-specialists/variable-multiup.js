@@ -213,9 +213,7 @@ function install(){
             if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(bytes);
             rows=csv(decoded.replace(/^\uFEFF/,''));
           }else if(/\.xlsx?$/i.test(file.name)){
-            await ctx.library('xlsx');
-            const wb=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-            rows=window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+            rows=await ctx.readSheet(file);
           }else throw Error('엑셀·CSV 형식만 지원합니다.');
           useRoster(rows);
         }catch(error){records=[];status(error.message,true);preview();}

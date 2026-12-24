@@ -1,4 +1,4 @@
-// 모든 화면을 실제 Chrome에서 열어 배치·도구·설명서와 PDF 유틸리티의 실제 결과를 확인합니다.
+// 모든 화면을 실제 Chrome에서 열어 배치·도구·설명서와 PDF 유틸리티·엑셀 명단·이미지 변환의 실제 결과를 확인합니다.
 // 로그인 확인 같은 공통 코드는 배포본을 만들 때 들어가므로, 원본이 아니라 배포본을 엽니다.
 // 사용: node scripts/run_studio_workspace_smoke.mjs [배포본 폴더]
 import assert from 'node:assert/strict';
@@ -253,7 +253,39 @@ async function pdfTools() {
   await close();
 }
 
-const jobs = [['사이트 화면 1440', () => sitePages(1440)], ['사이트 화면 390', () => sitePages(390)], ['홈', home], ['로그인', login], ['이용약관', legal], ['PDF 유틸리티 처리', pdfTools],
+// 인터넷에서 받는 엑셀·PDF 라이브러리: 적어 둔 파일 지문이 맞아야 열리고, 결과도 맞아야 합니다.
+async function sheetsAndImages() {
+  const {page, close} = await open('/smart-print-layout/');
+  await ready(page);
+  await page.waitForFunction(() => window.PrintSpecialistUi && window.SmartPrintLayoutImageInput);
+  const made = await page.evaluate(async () => {
+    await PrintSpecialistUi.library('xlsx');
+    const sheet = XLSX.utils.aoa_to_sheet([['이름', '생년월일', '번호', '주소'], ['홍길동', {t: 'n', v: 32933, z: 'yyyy-mm-dd'}, 1234567890123, ''], ['김철수', {t: 'n', v: 46380, z: 'yyyy-mm-dd'}, '0012', 'https://example.test/2']]);
+    const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, sheet, '명단');
+    const rows = await PrintSpecialistUi.readSheet(new File([XLSX.write(book, {type: 'array', bookType: 'xlsx'})], '명단.xlsx'));
+    const canvas = document.createElement('canvas'); canvas.width = 1063; canvas.height = 591; canvas.getContext('2d').fillRect(40, 40, 400, 300);
+    return {rows, xlsx: XLSX.write(book, {type: 'base64', bookType: 'xlsx'}), png: canvas.toDataURL('image/png').split(',')[1]};
+  });
+  assert.deepEqual(made.rows, [['이름', '생년월일', '번호', '주소'], ['홍길동', '1990-03-01', '1234567890123', ''], ['김철수', '2026-12-24', '0012', 'https://example.test/2']], '엑셀 명단 글자');
+  await page.evaluate(() => PrintSpecialistUi.open('variable'));
+  await page.setInputFiles('#pvFile', {name: '명단.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(made.xlsx, 'base64')});
+  await page.waitForFunction(() => /2명 불러왔습니다/.test(document.querySelector('#psBody .ps-status')?.textContent));
+  await page.selectOption('#pvSub', '1');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#pvRun')]);
+  assert.equal(fs.readFileSync(await download.path()).subarray(0, 5).toString(), '%PDF-', '명단 PDF');
+  await page.evaluate(() => PrintSpecialistUi.close());
+  await page.setInputFiles('#fileInput', {name: '명함.png', mimeType: 'image/png', buffer: Buffer.from(made.png, 'base64')});
+  await page.waitForFunction(() => window.SmartPrintLayout.state.items.length === 1 && window.SmartPrintLayout.state.plan);
+  const placed = await page.evaluate(() => { const [item] = SmartPrintLayout.state.items; return {type: item.file.type, size: [item.widthMm, item.heightMm].map(Math.round), pdf: jspdf.jsPDF.version}; });
+  assert.deepEqual(placed, {type: 'application/pdf', size: [90, 50], pdf: '4.2.1'}, '이미지를 300dpi PDF로');
+  await close();
+  const editor = await open('/pdf-editor/');
+  await ready(editor.page);
+  assert.equal(await editor.page.evaluate(() => jspdf.jsPDF.version), '4.2.1', 'PDF 배치의 PDF 라이브러리');
+  await editor.close();
+}
+
+const jobs = [['사이트 화면 1440', () => sitePages(1440)], ['사이트 화면 390', () => sitePages(390)], ['홈', home], ['로그인', login], ['이용약관', legal], ['PDF 유틸리티 처리', pdfTools], ['엑셀 명단과 이미지', sheetsAndImages],
   ...PROGRAMS.flatMap(item => [1440, 390].map(width => [`${item[0]} ${width}`, () => program(item, width)]))];
 const failed = [];
 await Promise.all(Array.from({length: 4}, async () => {

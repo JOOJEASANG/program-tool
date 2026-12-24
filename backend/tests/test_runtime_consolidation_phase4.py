@@ -57,7 +57,7 @@ def test_pdf_route_manifest_owns_route_helpers_without_editor_state_takeover():
     assert "Promise.all(pending)" in route
     assert "programUsageOutputGuardScriptV1" not in route
     assert "/js/program-usage-output-guard.js" not in route
-    assert "/js/image-pdf-adapter.js?v=20260915-1" in route
+    assert "/js/image-pdf-adapter.js?v=20261224-1" in route
     assert "/js/pdf-editor/image-input-bridge.js?v=20261223-1" in route
 
     for forbidden in (

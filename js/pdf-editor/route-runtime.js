@@ -69,7 +69,7 @@
   }
 
   function loadImageInput(){
-    return hostLoadScript('programImagePdfAdapterScriptV1','/js/image-pdf-adapter.js?v=20260915-1')
+    return hostLoadScript('programImagePdfAdapterScriptV1','/js/image-pdf-adapter.js?v=20261224-1')
       .then(()=>hostLoadScript('pdfEditorImageInputBridgeScriptV1','/js/pdf-editor/image-input-bridge.js?v=20261223-1'));
   }
 

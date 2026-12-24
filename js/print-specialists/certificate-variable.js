@@ -185,9 +185,7 @@
               if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(bytes);
               grid=parseCsv(decoded.replace(/^\uFEFF/,''));
             }else if(/\.xlsx?$/i.test(file.name)){
-              await ctx.library('xlsx');
-              const workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-              grid=window.XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,defval:'',raw:false});
+              grid=await ctx.readSheet(file);
             }else throw Error('엑셀 또는 CSV 파일을 선택하세요.');
             parseRoster(grid);
           }catch(error){records=[];status(error.message,true);preview();}
