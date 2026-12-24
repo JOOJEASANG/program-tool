@@ -4,7 +4,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "app")
+MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "app")
 
 
 def read(path):
@@ -23,7 +23,7 @@ def test_geometry_checks_ai_request_and_old_gallery_behavior():
 
 
 def test_every_control_used_by_the_app_exists_once():
-    page, app = read("ai-design-maker/index.html"), read("js/cover-studio/app.js")
+    page, app = read("ai-design-maker/index.html"), read("js/cover-studio/app.js") + read("js/cover-studio/prompts.js")
     ids = re.findall(r'\bid="([^"]+)"', page)
     assert len(ids) == len(set(ids))
     used = set(re.findall(r"\$\('([A-Za-z]+)'\)", app))
@@ -67,6 +67,20 @@ def test_saved_projects_match_storage_and_firestore_rules():
     assert limit == 8
 
 
+def test_saved_prompts_match_firestore_rules():
+    store, rules = read("js/cover-studio/store.js"), read("firestore.rules")
+    assert int(re.search(r"PROMPT_COUNT = (\d+)", store).group(1)) == 30
+    assert "match /users/{uid}/cover_prompts/{promptId}" in rules
+    block = rules[rules.index("function validCoverPrompt"):rules.index("function validAiDesignGalleryMetadata")]
+    # p00~p29만 허용하므로 화면을 거치지 않아도 한 사람이 30개를 넘지 못합니다.
+    assert "matches('^p[0-2][0-9]$')" in block
+    thumb_limit = int(re.search(r"THUMB_LIMIT = (\d+)", read("js/cover-studio/assets.js")).group(1))
+    assert f"thumb.size() <= {thumb_limit}" in block
+    fields = re.search(r"hasOnly\(\[([^\]]*)\]\)", block).group(1)
+    assert set(re.findall(r"'(\w+)'", fields)) == {
+        "id", "name", "preset", "request", "title", "quality", "thumb", "updatedAt", "createdAt"}
+
+
 def test_ai_goes_to_the_long_running_address_and_warns_about_cost():
     ai, app = read("js/cover-studio/ai.js"), read("js/cover-studio/app.js")
     assert "/api/preflight/ai-design-maker/cover-background" in ai
@@ -87,5 +101,5 @@ def test_bleed_tool_is_protected_like_the_cover_program():
 def test_manual_describes_the_new_program():
     manual = read("js/program-manuals/ai-design-maker.js")
     for marker in ("name:'표지 디자인 제작'", "앞표지와 뒷표지를 따로 작업하기", "책등", "색이 전송됩니다",
-                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다"):
+                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다", "label:'내 프롬프트'", "30개까지 보관"):
         assert marker in manual

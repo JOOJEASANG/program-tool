@@ -129,11 +129,24 @@
     return [...bins.values()].sort((a, b) => b[0] - a[0]).slice(0, count).map(b => hex(b[1] / b[0], b[2] / b[0], b[3] / b[0]));
   }
 
+  /* 목록에 보여 줄 작은 그림. 글자로 바꿔 계정 기록 안에 함께 저장합니다. */
+  const THUMB = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/, THUMB_LIMIT = 60000;
+  const isThumb = value => typeof value === 'string' && value.length <= THUMB_LIMIT && THUMB.test(value);
+  async function thumb(url) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const k = Math.min(1, 240 / Math.max(image.naturalWidth, image.naturalHeight)), canvas = paint(image, image.naturalWidth * k, image.naturalHeight * k);
+    const pen = canvas.getContext('2d');
+    pen.globalCompositeOperation = 'destination-over'; pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+    return [.74, .4].map(quality => canvas.toDataURL('image/jpeg', quality)).find(isThumb) || '';
+  }
+
   /* 그림에 많이 쓰인 색 가운데 가장 짙은 색. 책등 바탕으로 씁니다. */
   async function deepColor(asset) {
     const light = hex => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [.3, .59, .11][n], 0);
     return (await palette(asset, 6)).sort((a, b) => light(a) - light(b))[0];
   }
 
-  CS.assets = {store, get: id => store.get(id), add, drop, openPdf, renderPage, toBlob, paint, loadImage, palette, deepColor};
+  CS.assets = {store, get: id => store.get(id), add, drop, openPdf, renderPage, toBlob, paint, loadImage, palette, deepColor, thumb, isThumb};
 })();

@@ -46,6 +46,7 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 - 배경과 요소를 면마다 따로 저장. AI 배경은 앞표지만, 뒷표지만, 전체 중 선택(`gpt-image-2`)
 - 화면과 PDF가 같은 글자 윤곽선을 사용. TrimBox·BleedBox·재단선 표시, 펼침 한 장 또는 면별 PDF, PNG 출력(색상은 RGB)
 - 브라우저 자동 저장, 계정 저장(8개), 백업 파일, 예전 AI 표지 보관함 가져오기
+- 잘 나온 AI 요청을 내 프롬프트에 저장(30개)하고 다른 표지에서 불러오기, 만든 디자인의 프롬프트 다시 쓰기
 
 `/ai-design-maker/bleed`는 완성된 고객 파일의 도련만 이어 주는 별도 화면입니다.
 

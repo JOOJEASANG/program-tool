@@ -120,6 +120,13 @@
     });
     return item;
   }
+  /* 프롬프트: AI에 다시 맡길 때 필요한 네 가지. 어느 면을 채울지는 넣지 않습니다. */
+  function normalizePrompt(raw) {
+    return {
+      preset: safeId(raw?.preset) ? String(raw.preset) : 'report', request: String(raw?.request || '').slice(0, 2000),
+      title: oneOf(raw?.title, ['auto', 'top', 'middle', 'bottom'], 'auto'), quality: raw?.quality === 'high' ? 'high' : 'standard'
+    };
+  }
   /* 저장본·불러온 파일은 믿을 수 없는 값으로 보고 허용한 항목만 다시 만듭니다. */
   function normalizeDoc(raw) {
     const doc = newDoc();
@@ -140,14 +147,12 @@
       return true;
     });
     doc.made = (Array.isArray(raw.made) ? raw.made : []).slice(0, 12).filter(m => m && safeId(m.asset)).map(m => ({
-      asset: String(m.asset), target: oneOf(m.target, ['front', 'back', 'spread'], 'front'), request: String(m.request || '').slice(0, 2000)
+      asset: String(m.asset), target: oneOf(m.target, ['front', 'back', 'spread'], 'front'),
+      // 종류를 함께 남기기 전에 만든 디자인은 요청 문구만 압니다.
+      ...(safeId(m.preset) ? normalizePrompt(m) : {request: normalizePrompt(m).request})
     }));
     const ai = raw.ai || {};
-    doc.ai = {
-      preset: safeId(ai.preset) ? String(ai.preset) : 'report', target: oneOf(ai.target, ['front', 'back', 'spread'], 'front'),
-      request: String(ai.request || '').slice(0, 2000), title: oneOf(ai.title, ['auto', 'top', 'middle', 'bottom'], 'auto'),
-      quality: ai.quality === 'high' ? 'high' : 'standard', match: ai.match !== false
-    };
+    doc.ai = {...normalizePrompt(ai), target: oneOf(ai.target, ['front', 'back', 'spread'], 'front'), match: ai.match !== false};
     return doc;
   }
   function usedAssets(doc, includeMade = true) {
@@ -279,7 +284,7 @@
 
   CS.model = {
     PT, FACES, FACE_NAMES, SIZES, MAX_ITEMS, clamp, color, uid, safeId, round, normalizeSpec, spineWidth, geometry, viewRegion, faceRegion,
-    facesInView, faceAt, placeArt, newDoc, normalizeDoc, normalizeItem, usedAssets, rotate, absRect, bounds, resize,
+    facesInView, faceAt, placeArt, newDoc, normalizeDoc, normalizeItem, normalizePrompt, usedAssets, rotate, absRect, bounds, resize,
     snapTargets, snap, shapePath, inkBounds, check, itemLabel
   };
 })();
