@@ -511,7 +511,9 @@
       return result;
     })().catch((error) => {
       console.error('[lazy-preview] render failed', error);
-      if (typeof showStatus === 'function') showStatus(`작업 미리보기 오류: ${error?.message || error}`, 'error');
+      // 책이 용지에 들어가지 않으면 예전 그림을 남기지 않고, 그 자리에서 용지를 바꿀 수 있게 한다.
+      if (window.PdfBooklet?.active() && typeof showPreviewError === 'function') showPreviewError('lazy-preview', error);
+      else if (typeof showStatus === 'function') showStatus(`작업 미리보기 오류: ${error?.message || error}`, 'error');
       return false;
     }).finally(() => { renderPromise = null; });
     return renderPromise;

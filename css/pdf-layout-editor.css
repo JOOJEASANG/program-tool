@@ -53,8 +53,7 @@ html[data-suite-screen] .ps-panel button.nup-btn{flex-direction:column;gap:1px;m
 .repeat-copy .hint{margin:0}
 .repeat-counts{display:flex;gap:6px}
 html[data-suite-screen] .repeat-counts button{min-height:32px;padding:4px 14px}
-.orient-row,.pdf-booklet-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.pdf-booklet-quick-actions{margin-bottom:12px}
+.orient-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .orient-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pdf-legacy-paired-margin{display:none!important}
 .pdf-margin-panel-v2{margin-bottom:4px}
@@ -147,7 +146,9 @@ html[data-pdf-layout-focused-preview="true"] #livePreviewHint,.ps-statusbar>span
 html.pdf-actual-trim-hidden .pdf-actual-trim-guide{display:none}
 :is(.lazy-preview-face-label,.pdf-lazy-global-label){position:absolute;z-index:9;top:5px;right:5px;padding:1px 8px;border-radius:5px;background:rgba(12,27,44,.85);color:#fff;font-size:12px;font-weight:600;pointer-events:none}
 .lazy-preview-source-note{position:absolute;z-index:3;left:5px;bottom:5px;max-width:calc(100% - 10px);padding:1px 6px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.92);color:var(--ps-muted);font-size:12px;pointer-events:none}
-#previewScroll .pdf-output-source-label{padding:6px;border-top:1px solid var(--ps-line);background:#fff;color:var(--ps-muted);font-size:12px;font-weight:600;line-height:1.45;text-align:center;word-break:keep-all}
+/* 이름표는 용지 아래에 따로 둔다. 용지 안에 두면 안내선의 자리가 밀린다. */
+#previewScroll:not([data-lazy-preview="true"]) .page-preview:has(>.pdf-output-source-label){margin-bottom:44px}
+#previewScroll .pdf-output-source-label{position:absolute;top:100%;left:0;right:0;padding:5px 0 0;color:var(--ps-muted);font-size:12px;font-weight:600;line-height:1.45;text-align:center;word-break:keep-all}
 #previewScroll .pdf-output-source-label strong{color:var(--ps-teal-dark)}
 #previewScroll[data-lazy-preview="true"] .pdf-output-source-label{display:none}
 html[data-pdf-layout-focused-preview="true"] #thumbArea .thumb-item{contain:layout style paint}
@@ -275,25 +276,21 @@ html[data-suite-screen] .ps-dock button.pdf-file-delete-btn{color:var(--ps-red)}
 .nup-popup button.active{border-color:var(--ps-teal);background:var(--ps-teal);color:#fff}
 
 /* 소책자 */
-.classic-booklet-note{display:none}
-html.pdf-classic-booklet-active #nupGrid{display:none!important}
-#bookletPadInfo{color:var(--ps-teal-dark);font-size:12.5px;font-weight:600}
 .pdf-booklet-center-lock{display:grid;gap:3px;margin-bottom:12px;padding:11px 12px;border-radius:10px;background:var(--ps-teal-soft)}
 .pdf-booklet-center-lock strong{font-size:13px;font-weight:700;color:var(--ps-teal-dark)}
-.pdf-booklet-center-lock span{font-size:12px;color:#365e56;line-height:1.5}
-.pdf-booklet-fold-diagram{position:relative;display:grid;grid-template-columns:1fr 1fr;height:92px;margin-bottom:12px;border:1px solid var(--ps-field);border-radius:10px;overflow:hidden}
-.pdf-booklet-half{display:grid;place-items:center;font-size:12px;color:var(--ps-muted)}
-.pdf-booklet-half.left{border-right:1.5px dashed var(--ps-teal)}
-.pdf-booklet-fold-seam{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);padding:1px 7px;border-radius:5px;background:var(--ps-teal);color:#fff;font-size:12px;font-weight:600}
-.booklet-print-guide-v2{display:none;margin:12px 0 0;padding-top:14px;border-top:1px solid var(--ps-line-soft)}
-.booklet-print-guide-v2.open{display:block}
-.booklet-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:13.5px;font-weight:700}
-.booklet-guide-count{color:var(--ps-teal-dark);font-size:12px;font-weight:600}
-.booklet-guide-flip{display:grid;gap:5px;margin-bottom:10px}
-.booklet-guide-steps{display:grid;gap:7px;font-size:12.5px;line-height:1.55}
-.booklet-guide-step{display:flex;gap:8px}
-.booklet-guide-step b{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--ps-navy);color:#fff;font-size:12px}
-.booklet-guide-note{margin-top:9px;color:var(--ps-muted);font-size:12px;line-height:1.6}
+#bookSummary{font-size:12.5px;line-height:1.55;color:#365e56;word-break:keep-all}
+#bookSummary[data-tone="error"]{color:var(--ps-red);font-weight:600}
+.pdf-booklet-quick-actions{display:grid;gap:7px}
+.pdf-booklet-quick-actions:has(button:not([hidden])){margin-bottom:12px}
+#bookletBleedHint button{width:100%;margin-top:8px}
+.hint:empty,.note:empty{display:none}
+.booklet-guide-count{margin:0 0 8px;color:var(--ps-teal-dark);font-size:12.5px;font-weight:600}
+.booklet-guide-steps{display:grid;gap:6px;margin:0;padding-left:20px;font-size:12.5px;line-height:1.55}
+.booklet-insert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.booklet-insert button{min-height:34px;border:1px solid var(--ps-field);border-radius:9px;background:#fff;color:var(--ps-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.booklet-insert button:hover{border-color:var(--ps-teal);color:var(--ps-teal-dark)}
+.booklet-insert p{grid-column:1/-1;margin:0;color:var(--ps-muted);font-size:12px}
+.empty-state>button.ps-go{min-height:40px;margin-top:14px;padding:8px 18px;border-radius:9px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .booklet-sheet-preview-panel{flex:none;max-height:48vh;overflow:auto;padding:14px 16px;background:#fff;border-bottom:1px solid var(--ps-line)}
 .booklet-sheet-panel-head,.booklet-sheet-card-head,.booklet-sheet-side-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .booklet-sheet-title{font-size:15px;font-weight:700}

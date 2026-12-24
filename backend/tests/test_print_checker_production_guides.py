@@ -23,7 +23,7 @@ def test_print_checker_uses_distinct_transparent_production_guide_layers():
     source = text(GUIDES)
     css = text(GUIDE_CSS)
 
-    assert "/js/print-checker/production-guides-v2.js?v=20261223-1" in index
+    assert "/js/print-checker/production-guides-v2.js?v=20261224-2" in index
     assert "v5-panel-safe-guides" in source
     assert "const THIN_DOTTED = Object.freeze({ width: 1.2, dash: [4, 4] });" in source
     assert "drawCoverGuides" in source
@@ -84,7 +84,7 @@ def test_preview_canvas_starts_fit_to_screen_and_keeps_manual_zoom_controls():
     zoom = text(ZOOM)
     css = text(GUIDE_CSS)
 
-    assert "/js/print-checker/preview-zoom.js?v=20261223-1" in index
+    assert "/js/print-checker/preview-zoom.js?v=20261224-2" in index
     for control_id in ("previewZoomOut", "previewZoomLabel", "previewZoomIn", "previewZoomReset"):
         assert f'id="{control_id}"' in index
 
@@ -108,7 +108,7 @@ def test_all_product_live_dimensions_are_outside_canvas_at_toolbar_left():
     source = text(SPINE_LIVE)
     css = text(GUIDE_CSS)
 
-    assert "/js/print-checker/spine-live-dimension.js?v=20261223-1" in index
+    assert "/js/print-checker/spine-live-dimension.js?v=20261224-2" in index
     assert "coverLiveDimensions" in source
     assert "제품 실시간 치수" in source
     for label in ("표지", "리플렛", "전단지/포스터", "초대장/안내장", "소책자"):
@@ -150,7 +150,7 @@ def test_top_guide_box_removed_and_large_front_back_layout_is_connected():
     assert 'id="canvasHeader"' not in index
     assert "PRINT SPEC CHECKER" not in index
     assert 'class="canvas-tips"' not in index
-    assert "/js/print-checker/page-layout-v2.js?v=20261223-1" in index
+    assert "/js/print-checker/page-layout-v2.js?v=20261224-2" in index
     assert "pc-layout-columns" in layout
     assert "앞면 배치" in layout
     assert "뒷면 배치" in layout

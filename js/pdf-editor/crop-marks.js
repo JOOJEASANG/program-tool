@@ -24,10 +24,15 @@
       mark_length_mm: numberValue('cropMarkLengthMm', 5, 2, 15),
       mark_offset_mm: numberValue('cropMarkOffsetMm', 2, 0, 10),
       edge_padding_mm: 2,
+      fold_line: booklet() && !!$('foldLineEnabled')?.checked,
     };
   }
 
+  // 소책자의 재단선과 접는 선은 책 크기에 맞춰 소책자 미리보기가 직접 그린다.
+  function booklet() { return !!window.PdfBooklet?.active(); }
+
   function requestPreview() {
+    window.dispatchEvent(new Event('pdf-print-marks-change'));
     try {
       if (window.PdfLivePreview?.request) window.PdfLivePreview.request(180, false);
       else if (typeof schedulePreview === 'function') schedulePreview(180);
@@ -156,7 +161,7 @@
       panel.innerHTML = `
         <label class="checkline">
           <input type="checkbox" id="cropMarksEnabled">
-          <span>재단선과 도련 넣기<small>완성 크기 바깥에 재단선을 그리고 도련 자리를 둡니다.</small></span>
+          <span>재단선과 도련 넣기<small class="only-layout">완성 크기 바깥에 재단선을 그리고 도련 자리를 둡니다.</small><small class="only-booklet">책을 펼친 크기에 맞춰 그립니다. 용지 크기는 바뀌지 않습니다.</small></span>
         </label>
         <div id="cropMarksSettings" style="display:none">
           <div class="field"><label for="printBleedMm">도련 mm</label><input id="printBleedMm" type="number" value="3" min="0" max="15" step="0.5"></div>
@@ -164,8 +169,14 @@
             <div class="field"><label for="cropMarkLengthMm">재단선 길이 mm</label><input id="cropMarkLengthMm" type="number" value="5" min="2" max="15" step="0.5"></div>
             <div class="field"><label for="cropMarkOffsetMm">도련과의 간격 mm</label><input id="cropMarkOffsetMm" type="number" value="2" min="0" max="10" step="0.5"></div>
           </div>
-          <p class="note">자리만 비워 둡니다. 원본에 도련 그림이 없으면 그 자리는 흰색으로 남습니다.</p>
-        </div>`;
+          <p class="note only-layout">자리만 비워 둡니다. 원본에 도련 그림이 없으면 그 자리는 흰색으로 남습니다.</p>
+          <p class="hint only-booklet">‘책 크기’에서 네 가장자리를 잘라내면, 잘라 낸 그림을 이 길이만큼 재단선 바깥에 남겨 인쇄합니다.</p>
+        </div>
+        <label class="checkline only-booklet">
+          <input type="checkbox" id="foldLineEnabled">
+          <span>접는 선 표시 인쇄<small>책 위아래 바깥의 접는 자리에 짧은 점선을 찍습니다.</small></span>
+        </label>
+        <p class="note only-booklet" id="bookletMarkStatus" role="status" hidden></p>`;
       trimBody.appendChild(panel);
     }
     const toggle = $('cropMarksEnabled');
@@ -176,7 +187,7 @@
         requestPreview();
       });
     }
-    ['printBleedMm', 'cropMarkLengthMm', 'cropMarkOffsetMm'].forEach((id) => {
+    ['printBleedMm', 'cropMarkLengthMm', 'cropMarkOffsetMm', 'foldLineEnabled'].forEach((id) => {
       const input = $(id);
       if (!input || input.dataset.bound) return;
       input.dataset.bound = '1';
@@ -187,7 +198,7 @@
   }
 
   function addMarks(source, mm2px, outputIndex = 0) {
-    if (!enabled()) return source;
+    if (!enabled() || booklet()) return source;
     const config = settings();
     const bleed = config.bleed_mm * mm2px;
     const length = config.mark_length_mm * mm2px;
@@ -280,6 +291,7 @@
         if (Number.isFinite(Number(config.mark_length_mm))) $('cropMarkLengthMm').value = String(config.mark_length_mm);
         if (Number.isFinite(Number(config.mark_offset_mm))) $('cropMarkOffsetMm').value = String(config.mark_offset_mm);
         $('cropMarksSettings').style.display = config.enabled ? 'block' : 'none';
+        $('foldLineEnabled').checked = !!config.fold_line;
       } catch (_) {}
       syncMarginFacingControl();
       requestPreview();

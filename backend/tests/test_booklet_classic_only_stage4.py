@@ -23,10 +23,9 @@ def test_classic_booklet_keeps_normal_nup_and_hides_it_only_while_active():
 
     assert "const BOOKLET_NUP=2" in booklet
     assert "pdf-classic-booklet-active" in booklet
-    assert "html.pdf-classic-booklet-active #nupGrid{display:none!important}" in read("css/pdf-layout-editor.css")
+    assert "html.pdf-booklet-workflow-active :is(#pdfNormalPageOrderField,#pdfNormalGapField,#sb-nup>.field,.only-layout){display:none!important}" in read("css/pdf-layout-booklet-mode.css")
     assert "previousNormalNup" in booklet
     assert "clickNup(restoreNup)" in booklet
-    assert "nup_default:BOOKLET_NUP" in booklet
 
     for value in (1, 2, 4, 6, 8, 9):
         assert f'data-nup="{value}"' in editor

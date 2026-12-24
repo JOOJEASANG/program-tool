@@ -136,32 +136,11 @@
     } catch (_) {}
   }
 
+  // 용지는 가져오기가 모두 끝난 뒤에 바꾼다. 여기서는 첫 쪽 크기만 적어 둔다.
   function detectFirstPageSettings(pdfPage) {
     if (!byId('autoDetectSize')?.checked || !pdfPage) return null;
-    const viewport = pdfPage.getViewport({ scale: 1 });
-    const widthMm = Math.round(viewport.width * 25.4 / 72);
-    const heightMm = Math.round(viewport.height * 25.4 / 72);
-    const detected = detectPaperSizeMm(widthMm, heightMm);
-    return {
-      name: detected.name,
-      widthMm,
-      heightMm,
-      landscape: viewport.width > viewport.height,
-    };
-  }
-
-  function applyDetectedSettings(detected) {
-    if (!detected) return;
-    if (byId('paperSize')) byId('paperSize').value = detected.name;
-    if (byId('customSizeRow')) byId('customSizeRow').style.display = detected.name === 'custom' ? 'grid' : 'none';
-    if (detected.name === 'custom') {
-      if (byId('customW')) byId('customW').value = Math.min(detected.widthMm, detected.heightMm);
-      if (byId('customH')) byId('customH').value = Math.max(detected.widthMm, detected.heightMm);
-    }
-    landscape = detected.landscape;
-    byId('orientLand')?.classList.toggle('active', detected.landscape);
-    byId('orientPort')?.classList.toggle('active', !detected.landscape);
-    try { updateNupBadges?.(); } catch (_) {}
+    const { width, height } = pdfPage.getViewport({ scale: 1 });
+    return { width, height };
   }
 
   function chooseImportPlan(total, fileSize, requestedMode) {
@@ -396,7 +375,7 @@
         clearNupSessionState();
         previewCanvases = [];
         fileNupMap = {};
-        applyDetectedSettings(stage.detected);
+        if (stage.detected) applyDetectedPaper(stage.detected);
       }
 
       renderThumbs();

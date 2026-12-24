@@ -33,7 +33,7 @@ def test_print_checker_skips_upload_only_if_its_source_is_identical():
     assert "if (!committed && storage && !reused) await cleanupStoragePaths([storagePath], storage)" in source
     assert "await db.runTransaction(async transaction" in source
     assert "loadedSession = {uid:window.auth.currentUser.uid,docId" in source
-    assert "/js/print-checker/session-persistence.js?v=20261223-1" in read("print-checker/index.html")
+    assert "/js/print-checker/session-persistence.js?v=20261224-2" in read("print-checker/index.html")
 
 def test_smart_final_export_reuses_inputs_and_authorizes_saved_sources():
     client = read("js/smart-print-layout/app.js")

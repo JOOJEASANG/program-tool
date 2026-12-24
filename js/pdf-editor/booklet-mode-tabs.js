@@ -40,6 +40,13 @@
     ensureFoldOverlays();
     root.classList.toggle('pdf-booklet-guide-on',isBooklet()&&!!$('pdfBookletFoldGuide')?.checked);
   }
+  // 소책자를 끄면 소책자 도구를 볼 수 없으므로 배치 도구로 돌아간다. 소책자 전용 화면에는 배치 도구가 없다.
+  function syncRail(booklet){
+    const rail=window.StudioRail;
+    if(!rail)return;
+    if(!booklet&&['book','folio','bind'].includes(rail.active))rail.show('nup');
+    if(root.dataset.pdfDedicatedApp==='booklet'&&rail.active==='nup')rail.show('book');
+  }
   function sync(){
     if(!$('pdfLayoutModeTabs')||!$('bookletCheck'))return false;
     const dedicated=root.dataset.pdfDedicatedApp;
@@ -56,26 +63,17 @@
     const desc=$('pdfLayoutModeDescription');
     if(desc){
       desc.textContent=booklet
-        ? '한 면에 두 쪽씩 놓고 접어서 책이 되는 순서로 자동 정렬합니다. 쪽수는 4의 배수가 되도록 빈 쪽을 채웁니다.'
+        ? '한 면에 두 쪽씩 놓고 접어서 책이 되는 순서로 정렬합니다. 자세한 설정은 왼쪽의 책 크기·쪽번호·제본에 있습니다.'
         : '용지 한 면에 넣을 페이지 수를 고릅니다.';
     }
-    const notice=$('pdfBookletGapNote');
-    if(notice)notice.hidden=!booklet;
-    const lock=$('pdfBookletCenterLock');
-    if(lock){
-      const span=lock.querySelector('span');
-      const paper=paperCenter();
-      if(span)span.textContent=paper&&booklet
-        ? '용지 '+Number(paper.width.toFixed(1))+'×'+Number(paper.height.toFixed(1))+
-          'mm · 중앙 '+Number(paper.fold.toFixed(1))+'mm · 좌우 페이지 간격 0mm'
-        : '용지 가운데 접지선 기준 · 좌우 페이지 간격 0mm';
-    }
+    const paper=paperCenter();
+    const turn=$('pdfBookletLandscapeBtn');
+    if(turn)turn.hidden=!paper||paper.width>=paper.height;
     if(booklet){
       // The visible tabs own the mode and enforce fixed 2-up even after a legacy restore.
       if(activeNup()!==2)document.querySelector('.nup-btn[data-nup="2"]')?.click();
-      if($('bookletSpineGather'))$('bookletSpineGather').checked=true;
     }
-    if($('bookletSpineOptions'))$('bookletSpineOptions').style.display=booklet?'':'none';
+    syncRail(booklet);
     alignGuide();
     return true;
   }
@@ -114,21 +112,6 @@
     sync();
   }
 
-  function showSheetPreview(){
-    if(!isBooklet())return;
-    if(typeof parsedPages!=='undefined' && !parsedPages.some(page=>!page?.excluded)){
-      if(typeof showStatus==='function')
-        showStatus('PDF 페이지를 업로드한 다음 소책자 앞·뒷면을 확인하세요.','info');
-      return;
-    }
-    if(typeof window.BookletSheetPreview?.open==='function'){
-      window.BookletSheetPreview.open();
-      return;
-    }
-    const button=$('bookletSheetPreviewButton');
-    if(button)button.click();
-  }
-
   function install(){
     if(initialized)return true;
     const normal=$('pdfNormalModeBtn'),booklet=$('pdfBookletModeBtn');
@@ -144,7 +127,6 @@
       if(target&&!target.classList.contains('active'))target.click();
       sync();
     });
-    $('pdfBookletSheetPreviewOpenBtn')?.addEventListener('click',showSheetPreview);
     // Old reset intentionally clears all pages. New workflow also resets the
     // operation mode to normal, without changing the user's paper preset.
     $('resetBtn')?.addEventListener('click',()=>{
@@ -174,7 +156,7 @@
     return true;
   }
 
-  window.PdfLayoutBookletTabs={sync,choose,isBooklet,paperCenter,showSheetPreview,restoreSession,getGeneralNup:()=>savedGeneralNup};
+  window.PdfLayoutBookletTabs={sync,choose,isBooklet,paperCenter,restoreSession,getGeneralNup:()=>savedGeneralNup};
   if(document.readyState==='loading'){
     document.addEventListener('DOMContentLoaded',install,{once:true});
   }else if(!install()){

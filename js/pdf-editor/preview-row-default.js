@@ -1,10 +1,9 @@
 // PDF editor preview row default helper.
-// Keeps the preview toolbar compact and protects late booklet-session state.
+// Keeps the preview toolbar compact and the fast-mode insertion controls available.
 (function () {
   if (window.__pdfEditorPreviewRowDefaultV3) return;
   window.__pdfEditorPreviewRowDefaultV3 = true;
 
-  const BOOKLET_FLIP_STORAGE_KEY = 'programToolPdfBookletFlipV2';
   let fastInsertObserver = null;
 
   function applyToolbarStyle() {
@@ -92,7 +91,6 @@
     try { count = Array.isArray(parsedPages) ? parsedPages.length : 0; } catch (_) {}
     const pages = document.getElementById('previewPages');
     if (pages) pages.textContent = count ? `총 ${count}페이지` : '';
-    try { window.PdfBookletPrintGuide?.updateGuide?.(); } catch (_) {}
   }
 
   function appendFastBlankPage() {
@@ -170,67 +168,10 @@
     return true;
   }
 
-  function readStoredBookletFlip() {
-    try {
-      return localStorage.getItem(BOOKLET_FLIP_STORAGE_KEY);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function restoreStoredBookletFlip(value) {
-    try {
-      if (value === null) localStorage.removeItem(BOOKLET_FLIP_STORAGE_KEY);
-      else localStorage.setItem(BOOKLET_FLIP_STORAGE_KEY, value);
-    } catch (_) {}
-  }
-
-  function installBookletSessionResultGuard(attempt = 0) {
-    if (window.__pdfBookletSessionResultGuardV1) return true;
-    if (typeof loadEditorSession !== 'function' || !loadEditorSession.__bookletGuideStateV2) {
-      if (attempt < 12) setTimeout(() => installBookletSessionResultGuard(attempt + 1), 140 + attempt * 50);
-      return false;
-    }
-
-    const currentLoad = loadEditorSession;
-    const guardedLoad = async function guardedBookletSessionLoad() {
-      const select = document.getElementById('bookletFlipSelectV2');
-      const previousValue = select?.value || '';
-      const previousUserSelected = select?.dataset.userSelected;
-      const previousStoredValue = readStoredBookletFlip();
-      const modal = document.getElementById('sessionListModal');
-      const modalWasOpen = Boolean(modal && getComputedStyle(modal).display !== 'none');
-
-      const result = await currentLoad.apply(this, arguments);
-      const modalStillOpen = Boolean(modal && getComputedStyle(modal).display !== 'none');
-      const statusText = document.getElementById('statusBar')?.textContent || '';
-      const sessionApplied = !(modalWasOpen && modalStillOpen) && statusText.includes('불러오기 완료!');
-
-      if (!sessionApplied) {
-        if (select && previousValue) select.value = previousValue;
-        if (select) {
-          if (previousUserSelected === undefined) delete select.dataset.userSelected;
-          else select.dataset.userSelected = previousUserSelected;
-        }
-        restoreStoredBookletFlip(previousStoredValue);
-        window.PdfBookletPrintGuide?.updateGuide?.();
-      }
-      return result;
-    };
-
-    guardedLoad.__bookletGuideStateV2 = true;
-    guardedLoad.__bookletSessionResultGuardV1 = true;
-    loadEditorSession = guardedLoad;
-    window.loadEditorSession = guardedLoad;
-    window.__pdfBookletSessionResultGuardV1 = true;
-    return true;
-  }
-
   function boot(attempt = 0) {
     applyToolbarStyle();
     setDefaultPerRow();
     ensurePageListQuickAdd();
-    installBookletSessionResultGuard(0);
     installFastInsertActions();
     if ((!document.querySelector('.preview-zoom') || !document.getElementById('perRowSelect') || !document.getElementById('previewScroll') || !document.getElementById('thumbArea')) && attempt < 8) {
       setTimeout(() => boot(attempt + 1), 140 + attempt * 60);

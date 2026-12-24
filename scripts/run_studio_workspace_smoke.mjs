@@ -151,7 +151,7 @@ async function login() {
 
 const PROGRAMS = [
   ['/print-checker/', 3], ['/smart-print-layout/', 6], ['/ai-design-maker/bleed', 3], ['/pdf-editor/', 7],
-  ['/pdf-editor/?app=booklet', 4], ['/pdf-editor-advanced/', 8], ['/pdf-suite/', 5]
+  ['/pdf-editor/?app=booklet', 6], ['/pdf-editor-advanced/', 8], ['/pdf-suite/', 5]
 ];
 
 async function program([url, count], width) {

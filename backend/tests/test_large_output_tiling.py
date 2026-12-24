@@ -159,7 +159,7 @@ def test_pdf_utility_menu_and_crop_mark_controls_are_connected():
     tiling=(ROOT/"js/pdf-large-output-tiling.js").read_text(encoding="utf-8")
     router=(ROOT/"backend/routers/pdf_utility_tiling.py").read_text(encoding="utf-8")
     assert "id: 'tile'" in tools and "name: '크게 나눠 찍기'" in tools
-    assert '/js/pdf-large-output-tiling.js?v=20261223-1' in page
+    assert '/js/pdf-large-output-tiling.js?v=20261224-2' in page
     assert 'data-opt="marks" type="checkbox" checked' in tiling
     assert "[1, '1mm'], [2, '2mm (권장)', true]" in tiling
     assert "add_crop_marks: panel.value('marks')" in tiling

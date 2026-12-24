@@ -1,5 +1,6 @@
 // Ordinary PDF layout editor: preserve the PDF's visible orientation, never auto-rotate for fit,
 // and keep the page sidebar compact. User-requested rotation stays a separate delta.
+// 그리기는 편집기의 drawPageInCell이 맡는다. 여기서는 원본 캔버스에 '자동 회전 안 함' 표시만 남긴다.
 (function(){
   'use strict';
   if(window.__pdfOrientationSidebarCleanupV2)return;
@@ -13,7 +14,6 @@
   let renderWrapper=null;
   let safetyWrapper=null;
   let safetyOwner=null;
-  let drawWrapper=null;
   let apiWrapper=null;
   let observer=null;
   let syncQueued=false;
@@ -128,50 +128,6 @@
     return true;
   }
 
-  function drawPdfSourceWithoutAutoRotation(ctx,src,cellX,cellY,cellW,cellH){
-    const pw=Math.max(1,Number(src?.width)||1);
-    const ph=Math.max(1,Number(src?.height)||1);
-    const scale=Math.min(cellW/pw,cellH/ph);
-    const dw=pw*scale;
-    const dh=ph*scale;
-    const dx=cellX+(cellW-dw)/2;
-    const dy=cellY+(cellH-dh)/2;
-    ctx.drawImage(src,dx,dy,dw,dh);
-    let border=false;
-    try{border=!!showBorder;}catch(_){}
-    if(border){
-      ctx.strokeStyle='rgba(0,0,0,0.15)';
-      ctx.lineWidth=Math.max(.4,cellW*.002);
-      ctx.strokeRect(dx,dy,dw,dh);
-    }
-    return{rotated:false,dx,dy,dw,dh};
-  }
-
-  function installDrawWrapper(){
-    let current=null;
-    try{current=window.drawPageInCell||drawPageInCell;}catch(_){current=window.drawPageInCell;}
-    if(typeof current!=='function')return false;
-    if(current===drawWrapper||current.__pdfNoAutoFitRotationV2){
-      drawWrapper=current;
-      return true;
-    }
-    const original=current;
-    const wrapped=function noAutoFitQuarterTurn(ctx,src,cellX,cellY,cellW,cellH){
-      // Only PDF canvases rendered by this helper are affected. Blank/divider
-      // pages and any unrelated custom source keep their existing behavior.
-      if(src?.dataset?.pdfAutoFitRotation==='disabled'){
-        return drawPdfSourceWithoutAutoRotation(ctx,src,cellX,cellY,cellW,cellH);
-      }
-      return original.apply(this,arguments);
-    };
-    wrapped.__pdfNoAutoFitRotationV2=true;
-    wrapped.__pdfNoAutoFitRotationOriginal=original;
-    window.drawPageInCell=wrapped;
-    try{drawPageInCell=wrapped;}catch(_){}
-    drawWrapper=wrapped;
-    return true;
-  }
-
   function enrichOutputSettings(settings){
     if(!settings||typeof settings!=='object'||!Array.isArray(settings.pages))return settings;
     const sourcePages=editorPages();
@@ -231,7 +187,6 @@
 
     installRenderWrapper();
     installSafetyWrapper();
-    installDrawWrapper();
     installApiWrapper();
     markSidebarState();
   }

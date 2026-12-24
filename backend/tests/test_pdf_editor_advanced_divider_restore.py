@@ -25,8 +25,8 @@ def test_advanced_divider_studio_is_single_initialized_without_polling():
     assert "__pdfDividerStudioV2" in studio
     assert "__pdfDividerInteractionStabilityV2" in interactions
     assert "data-divider-studio" in helper
-    assert "divider-studio.js?v=20261223-1" in helper
-    assert "divider-interaction-stability.js?v=20261223-1" in helper
+    assert "divider-studio.js?v=20261224-2" in helper
+    assert "divider-interaction-stability.js?v=20261224-2" in helper
     assert "setInterval(" not in helper
     assert "setInterval(" not in studio
     assert "setInterval(" not in interactions
@@ -90,9 +90,9 @@ def test_divider_runtime_cache_chain_points_to_current_helper():
     loader = source(LOADER)
     core = source(CORE_RUNTIME)
     helper = source(HELPER)
-    assert 'core-runtime.js?v=20261223-1' in loader
-    assert 'divider-helper.js?v=20261223-1' in core
-    assert 'divider-interaction-stability.js?v=20261223-1' in helper
+    assert 'core-runtime.js?v=20261224-2' in loader
+    assert 'divider-helper.js?v=20261224-2' in core
+    assert 'divider-interaction-stability.js?v=20261224-2' in helper
 
 
 def test_divider_background_and_styles_are_not_forced_to_white():

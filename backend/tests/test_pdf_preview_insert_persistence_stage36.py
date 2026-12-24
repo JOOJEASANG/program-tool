@@ -50,7 +50,7 @@ def test_route_and_browser_gate_include_insert_persistence_regression():
     runner = RUNNER.read_text(encoding="utf-8")
     smoke = SMOKE.read_text(encoding="utf-8")
 
-    assert "/js/pdf-editor/preview-insert-persistence.js?v=20261223-1" in route
+    assert "/js/pdf-editor/preview-insert-persistence.js?v=20261224-2" in route
     assert "pdf-preview-insert-persistence-smoke.html" in runner
     assert "blank-page and divider controls remain visible and mutate the real page model after preview rerenders" in smoke
     assert "parsedPages.length===4" in smoke

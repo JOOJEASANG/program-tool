@@ -13,7 +13,7 @@ def text(path: Path) -> str:
 def test_canvas_dimension_cleanup_loads_before_core_renderer():
     index = text(INDEX)
     cleanup_path = "/js/print-checker/canvas-dimension-cleanup.js?v=20260911-1"
-    core_path = "/js/print-checker/print-checker.js?v=20261223-1"
+    core_path = "/js/print-checker/print-checker.js?v=20261224-2"
     assert cleanup_path in index
     assert core_path in index
     assert index.index(cleanup_path) < index.index(core_path)

@@ -49,12 +49,12 @@
 
   <!-- Load the layout before the studio and let the local panel appear first.
        This reproduces the dangerous ordering that previously detached the modal. -->
-  <script src="/js/pdf-editor/divider-modal-layout.js?v=20261223-1"></script>
-  <script src="/js/pdf-divider-local-image-upload.js?v=20261223-1"></script>
+  <script src="/js/pdf-editor/divider-modal-layout.js?v=20261224-2"></script>
+  <script src="/js/pdf-divider-local-image-upload.js?v=20261224-2"></script>
   <script>
     window.setTimeout(()=>{
       const helper=document.createElement('script');
-      helper.src='/js/pdf-editor/divider-helper.js?v=20261223-1';
+      helper.src='/js/pdf-editor/divider-helper.js?v=20261224-2';
       helper.async=false;
       document.head.appendChild(helper);
     },1100);

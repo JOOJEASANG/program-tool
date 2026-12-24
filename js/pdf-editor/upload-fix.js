@@ -236,25 +236,7 @@
   function applyDetectedPaperSize(pdfPage) {
     if (!pdfPage || !document.getElementById('autoDetectSize')?.checked) return;
     try {
-      const viewport = pdfPage.getViewport({ scale: 1 });
-      const widthMm = Math.round(viewport.width * 25.4 / 72);
-      const heightMm = Math.round(viewport.height * 25.4 / 72);
-      const detected = typeof detectPaperSizeMm === 'function'
-        ? detectPaperSizeMm(widthMm, heightMm)
-        : { name: 'custom' };
-      const paper = document.getElementById('paperSize');
-      const customRow = document.getElementById('customSizeRow');
-      if (paper) paper.value = detected.name;
-      if (customRow) customRow.style.display = detected.name === 'custom' ? 'grid' : 'none';
-      if (detected.name === 'custom') {
-        if (document.getElementById('customW')) document.getElementById('customW').value = String(Math.min(widthMm, heightMm));
-        if (document.getElementById('customH')) document.getElementById('customH').value = String(Math.max(widthMm, heightMm));
-      }
-      const isLandscape = viewport.width > viewport.height;
-      try { landscape = isLandscape; } catch (_) {}
-      document.getElementById('orientLand')?.classList.toggle('active', isLandscape);
-      document.getElementById('orientPort')?.classList.toggle('active', !isLandscape);
-      try { if (typeof updateNupBadges === 'function') updateNupBadges(); } catch (_) {}
+      applyDetectedPaper(pdfPage.getViewport({ scale: 1 }));
     } catch (error) {
       console.warn('[pdf-upload] paper auto-detection failed', error);
     }
@@ -264,27 +246,22 @@
     const active = parsedPages.filter((page) => !page.excluded);
     if (!active.length) return;
     const ticket = typeof beginPdfLayoutPreview === 'function' ? beginPdfLayoutPreview() : null;
-    if (typeof bookletSourceSizeEnabled==='function' && bookletSourceSizeEnabled()) {
+    if (window.PdfBooklet?.active()) {
       // Placeholder dimensions are not PDF dimensions. Use real-page hydration.
       if(window.PdfViewportLazyPreview?.requestRender) return window.PdfViewportLazyPreview.requestRender(0);
       throw new Error('원본 크기 미리보기 준비가 완료되지 않았습니다. 다시 미리보기를 실행하세요.');
     }
-    let arranged = active;
-    try {
-      if (document.getElementById('bookletCheck')?.checked && typeof bookletReorderPreview === 'function') arranged = bookletReorderPreview(active, nup);
-    } catch (_) {}
     const output = [];
-    const booklet = !!document.getElementById('bookletCheck')?.checked;
-    const groups = booklet ? [{n:2,pages:arranged}] : groupByNup(arranged);
+    const groups = groupByNup(active);
     for (const group of groups) {
-      const { cols, rows } = booklet ? {cols:2,rows:1} : getLayout(group.n);
+      const { cols, rows } = getLayout(group.n);
       const perPage = Math.max(1, cols * rows);
       for (let pageIndex = 0; pageIndex < Math.ceil(group.pages.length / perPage); pageIndex += 1) {
         if (output.length >= EXTREME_PREVIEW_OUTPUT_LIMIT) break;
         const canvas = buildOutputPage.__pdfIndependentMarginOutputV3
           ? buildOutputPage(group.pages,pageIndex,cols,rows,96/25.4,false,output.length,!!group.repeated)
           : buildOutputPage(group.pages,pageIndex,cols,rows,96/25.4,false,!!group.repeated,output.length);
-        try { applyDocEdits(canvas, output.length, Math.min(EXTREME_PREVIEW_OUTPUT_LIMIT, Math.ceil(arranged.length / perPage)), 96 / 25.4); } catch (_) {}
+        try { applyDocEdits(canvas, output.length, Math.min(EXTREME_PREVIEW_OUTPUT_LIMIT, Math.ceil(active.length / perPage)), 96 / 25.4); } catch (_) {}
         output.push(canvas);
         await new Promise((resolve) => setTimeout(resolve, 0));
       }

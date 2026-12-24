@@ -96,21 +96,17 @@ def test_eight_page_booklet_touching_fold_and_preserving_full_paper(
 def test_booklet_browser_preview_and_export_share_zero_gutter_rules():
     root = Path(__file__).resolve().parents[2]
     html = (root / "pdf-editor/index.html").read_text(encoding="utf-8")
-    layout = (root / "js/pdf-editor/layout-export.js").read_text(encoding="utf-8")
-    controller = (root / "js/pdf-editor/booklet-sheet-preview.js").read_text(encoding="utf-8")
+    settings = (root / "js/pdf-editor/booklet-settings.js").read_text(encoding="utf-8")
     backend = (root / "backend/services/pdf_engine.py").read_text(encoding="utf-8")
 
+    # 페이지를 여러 쪽 배치할 때의 실제 크기 칸은 그대로 있고, 소책자는 책 크기를 따로 고른다.
     assert "<summary>한 쪽의 실제 크기 정하기</summary>" in html
     assert 'id="actualWidthMm"' in html and 'id="actualHeightMm"' in html
-    assert 'id="bookletPageSizeHint"' in html
-    assert "const spine = isBookletLayoutActive(nup);" in html
-    assert "return isBookletLayoutActive(nup);" in html
-    assert "booklet_spine_align: !!$('bookletCheck')?.checked" in html
-    assert "용지 크기와 남는 여백 그대로 저장" in html
-    assert "settings.booklet_spine_align = !!$('bookletCheck')?.checked;" in layout
-    assert "if (column === 0) finalMargins.right = 0;" in layout
-    assert "else finalMargins.left = 0;" in layout
+    for choice in ("source", "half", "a5", "b5", "a4", "custom"):
+        assert f'<option value="{choice}"' in html.split('id="bookSize"')[1].split("</select>")[0]
+    # 두 쪽 사이에는 간격을 두지 않고, 접는 선은 용지의 한가운데다.
+    assert "booklet_spine_align: true, booklet_source_size: true" in settings
+    assert "gap_mm: 0" in settings
+    assert "fold: pw / 2" in settings
     assert "fold_inner_edge:" in backend
     assert "if name == fold_inner_edge:" in backend
-    assert "sizeDetails.open=true;" in controller
-    assert "booklet_spine_align:true" in controller

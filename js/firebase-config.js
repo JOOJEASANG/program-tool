@@ -141,7 +141,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
 
 
 (() => {
-  const UI_VERSION = '20261223-1';
+  const UI_VERSION = '20261224-2';
   const existingUiStyles = document.getElementById('programStudioUiV2Styles')
     || document.querySelector('link[data-program-studio-ui]');
   if (existingUiStyles) {
@@ -181,7 +181,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   if (document.getElementById('programStudioCacheBootstrap')) return;
   const script = document.createElement('script');
   script.id = 'programStudioCacheBootstrap';
-  script.src = '/js/sw-register.js?v=2026.12.23.002';
+  script.src = '/js/sw-register.js?v=2026.12.24.001';
   script.defer = true;
   document.head.appendChild(script);
 })();

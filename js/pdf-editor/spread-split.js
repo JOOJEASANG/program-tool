@@ -184,7 +184,6 @@
     try{parsedPages=next;}catch(error){originalPages=null;setStatus('페이지 목록을 갱신하지 못했습니다.','warn');console.error(error);return;}
     splitActive=splitCount>0;
     try{renderThumbs();}catch(error){console.warn('Spread split thumb refresh failed',error);}
-    try{updateBookletPadInfo?.();}catch(_){}
     try{schedulePreview?.(80);}catch(_){}
     setStatus(`펼침면 ${splitCount}장을 좌우로 나눴습니다. 현재 ${next.filter(isPdfPage).length}쪽입니다. 이제 소책자 배치를 켜면 이 순서가 그대로 사용됩니다.`,'ok');
     syncUi();
@@ -196,7 +195,6 @@
     originalPages=null;
     splitActive=false;
     try{renderThumbs();}catch(_){}
-    try{updateBookletPadInfo?.();}catch(_){}
     try{schedulePreview?.(80);}catch(_){}
     if(!silent)setStatus('분할 전 상태로 되돌렸습니다. 다시 업로드하지 않고 계속 작업할 수 있습니다.','ok');
     syncUi();

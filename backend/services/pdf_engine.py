@@ -15,7 +15,7 @@ import fitz
 
 from models.schemas import PdfProcessRequest
 import services.pdf_ops as pdf_ops
-from services import pdf_divider_renderer, pdf_text_renderer
+from services import pdf_booklet, pdf_divider_renderer, pdf_text_renderer
 from services.pdf_print_marks import (
     apply_print_marks_if_enabled,
     rewrite_path_with_print_marks,
@@ -587,8 +587,6 @@ def _render_source_page(
     fold_inner_shift_pt: float = 0.0,
     booklet_bleed_inner_mm: float = 0.0,
     booklet_fold_side: str | None = None,
-    booklet_source_size: bool = False,
-    booklet_source_trim_mm=None,
 ) -> None:
     src_doc = src_docs[page_info.file_index]
     src_page = src_doc[page_info.page_index]
@@ -605,50 +603,6 @@ def _render_source_page(
     render_page_index = 0 if erased_doc is not None else page_info.page_index
     try:
         clip_rect = _page_clip_rect(src_page.rect, page_info)
-        if booklet_source_size:
-            # Physical page geometry after any split/crop; the browser rotates
-            # clockwise, whereas PyMuPDF's positive rotate is counterclockwise.
-            clockwise = (float(getattr(page_info, "rotation", 0) or 0)
-                         + float(getattr(page_info, "fine_rotation_deg", 0) or 0)) % 360
-            if clockwise not in (0, 90, 180, 270):
-                raise ValueError("원본 크기 중철은 90도 단위 회전을 지원합니다.")
-            crop = booklet_bleed_inner_mm * pdf_ops.MM_TO_PT
-            if booklet_fold_side not in ("left", "right"):
-                raise ValueError("중철 배치 방향을 확인하세요.")
-            if booklet_source_trim_mm is not None:
-                trim = booklet_source_trim_mm
-                displayed = (trim.left, trim.top, trim.right, trim.bottom)
-                order = {0:(0,1,2,3),90:(1,2,3,0),180:(2,3,0,1),270:(3,0,1,2)}[clockwise]
-                l,t,r,b = (displayed[i] * pdf_ops.MM_TO_PT for i in order)
-                clip_rect = fitz.Rect(clip_rect.x0+l,clip_rect.y0+t,clip_rect.x1-r,clip_rect.y1-b)
-                if clip_rect.is_empty:
-                    raise ValueError("사방 잘라낼 여백 합계가 원본 페이지 크기 이상입니다.")
-            if crop:
-                # The right edge of a clockwise-rotated page comes from
-                # source right, top, left, bottom respectively.
-                edge = {0:"right",90:"top",180:"left",270:"bottom"}[clockwise]
-                if booklet_fold_side == "right":
-                    edge = {"right":"left","left":"right","top":"bottom","bottom":"top"}[edge]
-                if edge=="right": clip_rect.x1-=crop
-                elif edge=="left": clip_rect.x0+=crop
-                elif edge=="top": clip_rect.y0+=crop
-                else: clip_rect.y1-=crop
-            if clip_rect.is_empty or clip_rect.width <= 0 or clip_rect.height <= 0:
-                raise ValueError(f"잘라낼 {booklet_bleed_inner_mm:g}mm보다 원본 페이지가 작습니다.")
-            rotation = -clockwise
-            w,h = (clip_rect.height,clip_rect.width) if clockwise in (90,270) else (clip_rect.width,clip_rect.height)
-            if w>cell_rect.width+0.15 or h>cell_rect.height+0.15:
-                raise ValueError(f"원본 크기 중철: {w/pdf_ops.MM_TO_PT:.2f}×{h/pdf_ops.MM_TO_PT:.2f}mm가 배치 칸에 들어가지 않습니다. 용지 크기 또는 여백을 조정하세요.")
-            x=cell_rect.x1-w if booklet_fold_side=="left" else cell_rect.x0
-            y=cell_rect.y0+(cell_rect.height-h)/2
-            target=fitz.Rect(x,y,x+w,y+h)
-            _show_source_page(out_page,target,render_doc,render_page_index,rotation,clip_rect)
-            if add_border:
-                shape=out_page.new_shape()
-                shape.draw_rect(target)
-                shape.finish(color=(0.6,0.6,0.6),width=0.5)
-                shape.commit()
-            return
         if booklet_bleed_inner_mm:
             # Work from the *imposed* side, never source page parity: back
             # sheets change their ordering. Remove the 3mm bleed facing the
@@ -753,6 +707,23 @@ def _render_source_page(
             erased_doc.close()
 
 
+def _divider_document(page_info, width_pt: float, height_pt: float) -> tuple[fitz.Document, float]:
+    """간지 한 장을 그린 문서와 실제 크기에 대한 배율을 돌려준다.
+
+    간지 글자는 A4에 맞춘 고정 크기다. A4만 하게 그려 두고 넣을 때 줄이거나 키워야 편집 화면과 비율이 같다.
+    """
+    scale = 1 / min(width_pt / (210 * pdf_ops.MM_TO_PT), height_pt / (297 * pdf_ops.MM_TO_PT))
+    doc = fitz.open()
+    pdf_divider_renderer.render_divider_page(
+        doc,
+        page_info.divider_content or "",
+        page_info.divider_style or "simple",
+        width_pt * scale,
+        height_pt * scale,
+    )
+    return doc, scale
+
+
 def _render_divider_in_cell(
     out_page: fitz.Page,
     page_info,
@@ -760,15 +731,8 @@ def _render_divider_in_cell(
     paper_w_pt: float,
     paper_h_pt: float,
 ) -> None:
-    temp_doc = fitz.open()
+    temp_doc, _scale = _divider_document(page_info, paper_w_pt, paper_h_pt)
     try:
-        pdf_divider_renderer.render_divider_page(
-            temp_doc,
-            page_info.divider_content or "",
-            page_info.divider_style or "simple",
-            paper_w_pt,
-            paper_h_pt,
-        )
         out_page.show_pdf_page(cell_rect, temp_doc, 0, keep_proportion=True)
     finally:
         temp_doc.close()
@@ -780,6 +744,198 @@ def _booklet_groups(active_pages: list, nup: int) -> list[list]:
         imposed[index:index + nup]
         for index in range(0, len(imposed), nup)
     ]
+
+
+def _displayed_rotation(page_info) -> int:
+    """소책자 원본의 시계 방향 회전. 90도 단위만 받는다."""
+    clockwise = (
+        float(getattr(page_info, "rotation", 0) or 0)
+        + float(getattr(page_info, "fine_rotation_deg", 0) or 0)
+    ) % 360
+    if clockwise not in (0, 90, 180, 270):
+        raise ValueError("소책자는 90도 단위 회전만 지원합니다.")
+    return int(clockwise)
+
+
+# 돌리기 전 원본의 (왼쪽, 위, 오른쪽, 아래) 변이 화면에서는 어느 변으로 보이는지.
+_SOURCE_EDGE_ON_SCREEN = {0: (0, 1, 2, 3), 90: (1, 2, 3, 0), 180: (2, 3, 0, 1), 270: (3, 0, 1, 2)}
+
+
+class _BookletRenderer:
+    """중철 소책자의 출력면을 그린다. 자리 계산은 services.pdf_booklet이 맡는다."""
+
+    def __init__(self, sources: list[fitz.Document], request: PdfProcessRequest, pages: list):
+        self.sources = sources
+        self.request = request
+        self.pages = pages
+        self.paper_w = request.paper.width_mm
+        self.paper_h = request.paper.height_mm
+        self.fold = self.paper_w / 2
+        self.order = pdf_booklet.book_order(len(pages), request.booklet_blank_position)
+        self.faces = pdf_booklet.output_faces(len(self.order), request.booklet_output_part)
+        self.book = (
+            (request.booklet_page_width_mm, request.booklet_page_height_mm)
+            if request.booklet_page_width_mm is not None else None
+        )
+        marks = request.print_marks
+        self.bleed = marks.bleed_mm if marks.enabled else 0.0
+        self._reference: tuple[float, float] | None = None
+
+    def _page_size(self, page_info) -> tuple[fitz.Rect, int, float, float]:
+        """원본에서 쓸 영역과 화면에 보이는 방향의 가로·세로(mm)."""
+        source = self.sources[page_info.file_index]
+        page = source[page_info.page_index]
+        # 원본의 /Rotate 값은 편집기가 rotation에 이미 더해 보낸다.
+        if int(getattr(page, "rotation", 0) or 0) % 360:
+            page.set_rotation(0)
+        clip = _page_clip_rect(page.rect, page_info)
+        clockwise = _displayed_rotation(page_info)
+        width, height = clip.width / pdf_ops.MM_TO_PT, clip.height / pdf_ops.MM_TO_PT
+        if clockwise in (90, 270):
+            width, height = height, width
+        return clip, clockwise, width, height
+
+    def _trim(self, side: str) -> tuple[float, float, float, float]:
+        trim = self.request.booklet_source_trim_mm
+        if trim is not None:
+            return trim.left, trim.top, trim.right, trim.bottom
+        inner = self.request.booklet_bleed_inner_mm
+        return (0.0, 0.0, inner, 0.0) if side == "left" else (inner, 0.0, 0.0, 0.0)
+
+    def reference_size(self) -> tuple[float, float]:
+        """빈 쪽과 간지에 쓰는 책 쪽 크기. 책 크기를 정하지 않았으면 첫 원본을 따른다."""
+        if self._reference is None:
+            first = next((page for page in self.pages if page.page_type == "normal"), None)
+            if self.book:
+                self._reference = self.book
+            elif first is not None:
+                _, _, width, height = self._page_size(first)
+                self._reference = pdf_booklet.finished_size(width, height, self._trim("left"))
+            else:
+                self._reference = (self.fold, self.paper_h)
+        return self._reference
+
+    def draw(self, out_page: fitz.Page, face: pdf_booklet.Face, margins) -> None:
+        left, right, top, bottom = (value / pdf_ops.MM_TO_PT for value in margins)
+        cell_height = self.paper_h - top - bottom
+        widths = {"left": self.fold - left, "right": self.fold - right}
+        if min(widths.values()) <= 1 or cell_height <= 1:
+            raise ValueError("용지 여백이 커서 책 쪽이 들어갈 자리가 없습니다. 여백을 줄여 주세요.")
+        shift = face.sheet * self.request.booklet_creep_mm_per_sheet
+        leaves = {}
+        for side, slot in (("left", face.left), ("right", face.right)):
+            index = self.order[slot]
+            page_info = self.pages[index] if index is not None else None
+            leaves[side] = self._draw_side(
+                out_page, page_info, side, shift, top, widths[side], cell_height
+            )
+            if page_info is not None and page_info.page_type == "normal":
+                self._draw_number(out_page, leaves[side], side, slot)
+        self._draw_marks(out_page, leaves["left"], leaves["right"])
+
+    def _draw_side(self, out_page, page_info, side, shift, top, cell_width, cell_height):
+        unit = pdf_ops.MM_TO_PT
+        if page_info is None or page_info.page_type != "normal":
+            width, height = self.reference_size()
+            leaf = pdf_booklet.leaf_box(side, self.fold, top, cell_height, width, height, shift)
+            if page_info is not None and page_info.page_type == "divider":
+                placed = pdf_booklet.place_page(
+                    side=side, fold=self.fold, cell_top=top, cell_width=cell_width,
+                    cell_height=cell_height, page_w=width, page_h=height, shift=shift,
+                )
+                self._draw_divider(out_page, page_info, placed, width, height)
+            return leaf
+
+        clip, clockwise, width, height = self._page_size(page_info)
+        placed = pdf_booklet.place_page(
+            side=side, fold=self.fold, cell_top=top, cell_width=cell_width,
+            cell_height=cell_height, page_w=width, page_h=height, trim=self._trim(side),
+            book=self.book, fit=self.request.booklet_page_fit, shift=shift, bleed=self.bleed,
+        )
+        cut = [placed.cut[shown] * unit for shown in _SOURCE_EDGE_ON_SCREEN[clockwise]]
+        clip = fitz.Rect(clip.x0 + cut[0], clip.y0 + cut[1], clip.x1 - cut[2], clip.y1 - cut[3])
+        source = self.sources[page_info.file_index]
+        erased = _build_erased_source_document(source, page_info.page_index, page_info)
+        try:
+            _show_source_page(
+                out_page, _box_rect(placed.visible), erased or source,
+                0 if erased is not None else page_info.page_index, -clockwise, clip,
+            )
+        finally:
+            if erased is not None:
+                erased.close()
+        if self.request.add_border:
+            shape = out_page.new_shape()
+            shape.draw_rect(_box_rect(placed.leaf))
+            shape.finish(color=(0.6, 0.6, 0.6), width=0.5)
+            shape.commit()
+        return placed.leaf
+
+    def _draw_divider(self, out_page, page_info, placed, width, height) -> None:
+        temp_doc, scale = _divider_document(page_info, width * pdf_ops.MM_TO_PT, height * pdf_ops.MM_TO_PT)
+        unit = pdf_ops.MM_TO_PT * scale
+        try:
+            clip = fitz.Rect(
+                placed.cut[0] * unit, placed.cut[1] * unit,
+                (width - placed.cut[2]) * unit, (height - placed.cut[3]) * unit,
+            )
+            out_page.show_pdf_page(_box_rect(placed.visible), temp_doc, 0, clip=clip)
+        finally:
+            temp_doc.close()
+
+    def _draw_number(self, out_page, leaf: pdf_booklet.Box, side: str, slot: int) -> None:
+        settings = self.request.booklet_page_numbers
+        if not settings.enabled:
+            return
+        number = pdf_booklet.printed_page_number(slot, len(self.order), settings.pages, settings.start)
+        if number is None:
+            return
+        rect = _box_rect(leaf)
+        margin = settings.margin_mm * pdf_ops.MM_TO_PT
+        text = str(number)
+        text_width = fitz.get_text_length(text, fontname="helv", fontsize=settings.font_size)
+        if settings.position == "center":
+            x = (rect.x0 + rect.x1 - text_width) / 2
+        else:
+            x = rect.x0 + margin if side == "left" else rect.x1 - margin - text_width
+        out_page.insert_text(
+            fitz.Point(x, rect.y1 - margin), text,
+            fontname="helv", fontsize=settings.font_size, color=(0,),
+        )
+
+    def _draw_marks(self, out_page, left: pdf_booklet.Box, right: pdf_booklet.Box) -> None:
+        settings = self.request.print_marks
+        if not (settings.enabled or settings.fold_line):
+            return
+        marks = pdf_booklet.print_marks(
+            self.paper_w, self.paper_h, left, right,
+            bleed=self.bleed, offset=settings.mark_offset_mm, length=settings.mark_length_mm,
+            crop=settings.enabled, fold=settings.fold_line,
+        )
+        unit = pdf_ops.MM_TO_PT
+        for lines, dashes in ((marks.crop, None), (marks.fold, "[2 1.5] 0")):
+            if not lines:
+                continue
+            shape = out_page.new_shape()
+            for x0, y0, x1, y1 in lines:
+                shape.draw_line(fitz.Point(x0 * unit, y0 * unit), fitz.Point(x1 * unit, y1 * unit))
+            shape.finish(color=(0,), width=0.35, dashes=dashes, closePath=False)
+            shape.commit()
+        if settings.enabled:
+            trim = _box_rect(pdf_booklet.Box(
+                left.x0, min(left.y0, right.y0), right.x1, max(left.y1, right.y1)
+            ))
+            grown = self.bleed * unit
+            bleed_box = fitz.Rect(
+                trim.x0 - grown, trim.y0 - grown, trim.x1 + grown, trim.y1 + grown
+            ) & out_page.rect
+            out_page.set_bleedbox(bleed_box)
+            out_page.set_trimbox(trim)
+
+
+def _box_rect(box: pdf_booklet.Box) -> fitz.Rect:
+    unit = pdf_ops.MM_TO_PT
+    return fitz.Rect(box.x0 * unit, box.y0 * unit, box.x1 * unit, box.y1 * unit)
 
 
 def _layout_cache_key(
@@ -857,7 +1013,13 @@ def build_pdf_document(
         bool(getattr(request, "booklet", False))
         and request.nup_default in pdf_ops.BOOKLET_STRIPS
     )
-    if booklet_enabled:
+    booklet = (
+        _BookletRenderer(sources, request, active_pages)
+        if booklet_enabled and bool(getattr(request, "booklet_source_size", False)) else None
+    )
+    if booklet is not None:
+        groups = booklet.faces
+    elif booklet_enabled:
         groups = _booklet_groups(active_pages, int(request.nup_default))
     else:
         groups = pdf_ops._group_by_nup(active_pages, request.nup_default)
@@ -872,25 +1034,22 @@ def build_pdf_document(
         for output_page_idx, group in enumerate(groups):
             if not group:
                 continue
-            first = group[0]
             paper_margins = _base_layout_margins(request, output_page_idx)
             content_margins = _resolve_layout_margins(request, output_page_idx)
-            standalone_special = (
+            first = None if booklet is not None else group[0]
+            standalone_special = first is not None and (
                 len(group) == 1 and bool(getattr(first, "nup_disabled", False))
             )
 
-            if first.page_type == "blank" and standalone_special:
+            if booklet is not None:
+                out_page = out_doc.new_page(width=paper_w_pt, height=paper_h_pt)
+                booklet.draw(out_page, group, content_margins)
+            elif first.page_type == "blank" and standalone_special:
                 pdf_ops._render_blank_page(out_doc, paper_w_pt, paper_h_pt)
                 out_page = out_doc[-1]
             elif first.page_type == "divider" and standalone_special:
-                pdf_divider_renderer.render_divider_page(
-                    out_doc,
-                    first.divider_content or "",
-                    first.divider_style or "simple",
-                    paper_w_pt,
-                    paper_h_pt,
-                )
-                out_page = out_doc[-1]
+                out_page = out_doc.new_page(width=paper_w_pt, height=paper_h_pt)
+                _render_divider_in_cell(out_page, first, out_page.rect, paper_w_pt, paper_h_pt)
             else:
                 effective_nup = (
                     int(request.nup_default)
@@ -952,13 +1111,12 @@ def build_pdf_document(
                             0.0 if align == "right" else content_margins[1],
                             content_margins[2], content_margins[3],
                         )
-                    content_rect = (cell_rect if spine and getattr(request,"booklet_source_size",False)
-                                    else _page_content_inset_rect(
+                    content_rect = _page_content_inset_rect(
                         cell_rect,
                         page_info,
                         inherited,
                         fold_inner_edge=("right" if align == "right" else "left") if spine else None,
-                    ))
+                    )
                     inner_shift = float(getattr(request, "booklet_inner_shift_mm", 0.0) or 0.0)
                     fold_inner_shift_pt = (
                         inner_shift * pdf_ops.MM_TO_PT * (1 if align == "right" else -1)
@@ -977,8 +1135,6 @@ def build_pdf_document(
                         fold_inner_shift_pt=fold_inner_shift_pt,
                         booklet_bleed_inner_mm=float(getattr(request, "booklet_bleed_inner_mm", 0.0) or 0.0) if spine else 0.0,
                         booklet_fold_side=("left" if align == "right" else "right") if spine else None,
-                        booklet_source_size=spine and bool(getattr(request,"booklet_source_size",False)),
-                        booklet_source_trim_mm=getattr(request,"booklet_source_trim_mm",None) if spine else None,
                     )
 
             if bool(getattr(request, "repeat_cell_overlays", False)) and not booklet_enabled:

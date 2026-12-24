@@ -6,6 +6,7 @@ LOADER = ROOT / "js" / "pdf-editor" / "loader.js"
 NUP_HELPER = ROOT / "js" / "pdf-editor" / "nup-helper.js"
 PREVIEW_ROW = ROOT / "js" / "pdf-editor" / "preview-row-default.js"
 EDITOR = ROOT / "pdf-editor" / "index.html"
+SETTINGS = ROOT / "js" / "pdf-editor" / "booklet-settings.js"
 LEGACY = ROOT / "tools" / "pdf-editor.html"
 
 
@@ -27,20 +28,20 @@ def test_booklet_guide_is_integrated_without_adding_runtime_modules():
     assert "location.search+location.hash" in legacy
 
 
-def test_duplex_flip_guide_has_long_and_short_edge_options():
-    text = source()
-    assert "짧은쪽 넘김" in text
-    assert "긴쪽 넘김" in text
-    assert "paperIsLandscape() ? 'short' : 'long'" in text
-    assert "첫 용지 한 장" in text
-    assert "실제 크기 또는 100%" in text
-    assert "소책자 양면 인쇄 안내" in text
+def test_duplex_flip_guide_is_visible_and_follows_the_sheet_direction():
+    html = EDITOR.read_text(encoding="utf-8")
+    guide = html.split('id="bookletPrintGuide"')[1].split("</section>")[0]
+    assert "양면 인쇄 방법" in guide
+    assert "실제 크기(100%)" in guide
+    assert "한 장만 먼저 찍어" in guide
+    assert 'id="bookletFlipName"' in guide
+    assert "paper.width >= paper.height ? '짧은 쪽 넘김' : '긴 쪽 넘김'" in SETTINGS.read_text(encoding="utf-8")
 
 
 def test_preview_labels_include_sheet_side_and_source_pages():
     text = source()
     assert "pdf-output-source-label" in text
-    assert "Math.floor(index / 2) + 1" in text
+    assert "Math.floor((index + first) / 2) + 1" in text
     assert "index % 2 === 1" in text
     assert "원본 ${sourceText}" in text
     assert "pageDetail" in text
@@ -50,25 +51,16 @@ def test_preview_labels_include_sheet_side_and_source_pages():
 def test_print_guide_counts_output_faces_and_physical_sheets():
     text = source()
     assert "function outputPageGroups()" in text
-    assert "Math.ceil(outputCount / 2)" in text
-    assert "${outputCount}면 · 용지 ${physicalSheets}장" in text
-    assert "bookletReorderPreview(active, currentNup())" in text
-    assert "groupByNup(pages)" in text
+    assert "const pages = bookletReorderPreview(active);" in text
+    assert "groupByNup(active)" in text
+    assert "`용지 ${faces.length / 2}장 · 출력면 ${faces.length}면`" in SETTINGS.read_text(encoding="utf-8")
 
 
-def test_booklet_flip_is_preserved_in_browser_and_successful_editor_sessions():
-    text = source()
-    guard = PREVIEW_ROW.read_text(encoding="utf-8")
-    assert "state.bookletFlip" in text
-    assert "collectWithBookletGuide" in text
-    assert "loadWithBookletGuide" in text
-    assert "localStorage.setItem(STORAGE_KEY, value)" in text
-    assert "__bookletGuideStateV2" in text
-    assert "installBookletSessionResultGuard" in guard
-    assert "modalWasOpen && modalStillOpen" in guard
-    assert "statusText.includes('불러오기 완료!')" in guard
-    assert "if (!sessionApplied)" in guard
-    assert "restoreStoredBookletFlip(previousStoredValue)" in guard
+def test_flip_direction_is_calculated_instead_of_remembered():
+    """넘기는 방향은 용지 방향으로 정해지므로 따로 고르거나 저장하지 않는다."""
+    text = source() + PREVIEW_ROW.read_text(encoding="utf-8")
+    for removed in ("bookletFlip", "collectWithBookletGuide", "loadWithBookletGuide", "installBookletSessionResultGuard"):
+        assert removed not in text
 
 
 def test_preview_annotation_uses_observer_without_render_function_wrapping():

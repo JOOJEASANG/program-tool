@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko" data-suite-screen="pdf-layout" data-pdf-preview-zoom-persistence-host="1" data-pdf-orientation-sidebar-cleanup-host="1">
 <head><meta charset="utf-8"><title>PDF layout sidebar and workflow smoke</title>
-<link rel="stylesheet" href="/css/program-studio-ui-v2.css?v=20261223-1">
-<link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
-<link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261223-1">
+<link rel="stylesheet" href="/css/program-studio-ui-v2.css?v=20261224-2">
+<link rel="stylesheet" href="/css/studio-shell.css?v=20261224-2">
+<link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261224-2">
 </head>
 <body data-program-kind="pdf-editor">
   <div class="app">
@@ -65,13 +65,11 @@
     let lastAutoFit=null;
     let lastRawRotation=null;
     let lastSafetyRotation=null;
-    let originalDrawCalls=0;
     let lastOutputSettings=null;
     function displayPreview(pages,autoFit=false){lastAutoFit=!!autoFit;if(autoFit)_previewZoom=2;document.getElementById('zoomLabel').textContent=Math.round(_previewZoom*100)+'%';}
     async function renderPdfPage(pdfPage,scale,rotation){lastRawRotation=rotation;const canvas=document.createElement('canvas');canvas.width=700;canvas.height=990;return canvas;}
     window.PdfImportTransactionSafety={safeRenderPdfPage:async function(pdfPage,scale,rotation){lastSafetyRotation=rotation;const canvas=document.createElement('canvas');canvas.width=700;canvas.height=990;return canvas;}};
     function drawPageInCell(ctx,src,cellX,cellY,cellW,cellH){
-      originalDrawCalls++;
       const s0=Math.min(cellW/src.width,cellH/src.height);
       const s90=Math.min(cellW/src.height,cellH/src.width);
       const rot=s90>s0*1.10;
@@ -97,6 +95,7 @@
       const fail=message=>{document.documentElement.dataset.pdfLayoutSidebarTitleSmoke='fail';result.textContent='FAIL: '+message;throw new Error(message);};
       const runtime=window.PdfEditorRouteRuntime;
       if(!runtime)return fail('route runtime missing');
+      const editorDraw=window.drawPageInCell;
       await runtime.loadAll();
       await wait(80);
       const zoomApi=window.PdfPreviewZoomPersistence;
@@ -128,11 +127,9 @@
       await window.renderPdfPage(rotatedPdf,.9,90);
       if(lastRawRotation!==180)return fail('explicit user rotation was not added to intrinsic PDF orientation');
 
-      originalDrawCalls=0;
-      const out=document.createElement('canvas');out.width=1000;out.height=500;
-      const drawResult=window.drawPageInCell(out.getContext('2d'),sourceCanvas,0,0,1000,500);
-      if(originalDrawCalls!==0)return fail('fit-based legacy draw path still auto-rotates PDF preview');
-      if(drawResult?.rotated!==false)return fail('PDF preview source was rotated automatically for fit');
+      // 자동 회전은 편집기의 drawPageInCell이 이 표시를 보고 막는다(test_pdf_layout_upload_orientation_behavior.cjs).
+      if(sourceCanvas.dataset.pdfAutoFitRotation!=='disabled'||safetyCanvas.dataset.pdfAutoFitRotation!=='disabled')return fail('PDF source canvas is not protected from fit-based auto rotation');
+      if(window.drawPageInCell!==editorDraw)return fail('the editor draw path must not be replaced');
       if(document.documentElement.dataset.pdfAutoFitRotation!=='disabled')return fail('auto-fit rotation policy marker missing');
 
       parsedPages[0].rotation=0;

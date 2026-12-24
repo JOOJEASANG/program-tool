@@ -7,18 +7,18 @@ html[data-suite-screen].pdf-booklet-dual-mode .ps-panel button.pdf-layout-mode-b
 .pdf-layout-mode-btn strong{font-size:13.5px;font-weight:700}
 .pdf-layout-mode-btn span{color:var(--ps-muted);font-size:12px;font-weight:400}
 /* 저장된 작업과 배치 계산은 이 체크상자를 기준으로 삼고, 화면에서는 위의 두 단추가 대신한다. */
-html.pdf-booklet-dual-mode #sb-nup :is(#bookletRow,.classic-booklet-note){display:none!important}
-html.pdf-booklet-dual-mode.pdf-booklet-workflow-active :is(#pdfNormalPageOrderField,#pdfNormalGapField,#nupGrid,#nupRepeatRow){display:none!important}
-html.pdf-booklet-dual-mode:not(.pdf-booklet-workflow-active) #bookletSpineOptions{display:none!important}
-html.pdf-booklet-dual-mode #pdfBookletGapNote[hidden]{display:none!important}
+#bookletRow{display:none!important}
+html.pdf-booklet-workflow-active :is(#pdfNormalPageOrderField,#pdfNormalGapField,#sb-nup>.field,.only-layout){display:none!important}
+html:not(.pdf-booklet-workflow-active) :is(.only-booklet,.ps-rail :is([data-ps-open="book"],[data-ps-open="folio"],[data-ps-open="bind"])){display:none!important}
+/* 소책자는 책 쪽을 접는 선에 붙여 놓으므로 파일별 여백을 쓰지 않고, 면 사이 삽입은 책 순서와 맞지 않아 페이지 목록에서만 한다. */
+html.pdf-booklet-workflow-active :is(#pdfFileMarginsDetails,#pdfMarginFacingNoteV2,#marginFacingPagesRowV2,.prev-ins-zone,.prev-ins-zone-v,.pdf-fast-insert-actions){display:none!important}
 html.pdf-booklet-dual-mode #previewScroll .page-preview{position:relative}
 html.pdf-booklet-dual-mode #previewScroll .pdf-booklet-fold-guide-overlay{display:none;position:absolute;inset:0;z-index:5;pointer-events:none}
 html.pdf-booklet-dual-mode.pdf-booklet-workflow-active.pdf-booklet-guide-on #previewScroll .pdf-booklet-fold-guide-overlay{display:block}
 html.pdf-booklet-dual-mode #previewScroll .pdf-booklet-fold-guide-overlay::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(15,118,110,.9);transform:translateX(-.5px)}
-html.pdf-booklet-dual-mode #previewScroll .pdf-booklet-fold-guide-overlay span{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);padding:0 6px;border-radius:4px;background:var(--ps-teal);color:#fff;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
+html.pdf-booklet-dual-mode #previewScroll .pdf-booklet-fold-guide-overlay span{position:absolute;z-index:1;bottom:4px;left:50%;transform:translateX(-50%);padding:0 6px;border-radius:4px;background:var(--ps-teal);color:#fff;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
 
 /* 배치 전용·소책자 전용 주소에서는 방식을 바꾸지 않는다. */
 html[data-pdf-dedicated-app] #pdfLayoutModeTabs{display:none!important}
-html[data-pdf-dedicated-app="layout"] :is(#bookletSpineOptions,#bookletRow){display:none!important}
-html[data-pdf-dedicated-app="booklet"] :is(#nupGrid,#pdfActualSizeDisclosure,#pdfNormalGapField,#pdfNormalPageOrderField,#nupQuickGuide,#bookletInnerShiftMm,label[for="bookletInnerShiftMm"],#bookletInnerShiftHelp,#bookletRow){display:none!important}
-html[data-pdf-dedicated-app="booklet"] #sb-nup>.field>label:first-child{display:none!important}
+html[data-pdf-dedicated-app="layout"] #bookletRow{display:none!important}
+html[data-pdf-dedicated-app="booklet"] .ps-rail [data-ps-open="nup"]{display:none}

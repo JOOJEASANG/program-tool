@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PDF 배치 · Program Studio</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
-  <link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261223-1">
-  <link rel="stylesheet" href="/css/pdf-layout-booklet-mode.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261224-2">
+  <link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261224-2">
+  <link rel="stylesheet" href="/css/pdf-layout-booklet-mode.css?v=20261224-2">
 </head>
 <body data-program-kind="pdf-editor">
 
@@ -64,7 +64,6 @@
                 <input type="checkbox" id="actualSizeCheck">
                 <span>아래에서 정한 크기로 배치</span>
               </label>
-              <p id="bookletPageSizeHint" class="note" hidden></p>
               <div class="field">
                 <label for="actualSizePreset">한 쪽 크기</label>
                 <select id="actualSizePreset">
@@ -95,60 +94,6 @@
               <input type="checkbox" id="bookletCheck">
               <span>소책자 배치</span>
             </label>
-            <div id="bookletPadInfo" style="display:none"></div>
-          </div>
-          <div id="bookletSpineOptions" style="display:none">
-            <div class="pdf-booklet-center-lock" id="pdfBookletCenterLock" role="status">
-              <strong>가운데 접는 선에 맞춤</strong>
-              <span>용지 가운데 접지선 기준 · 좌우 페이지 간격 <b>0mm</b></span>
-            </div>
-            <div class="pdf-booklet-fold-diagram" role="img" aria-label="왼쪽 페이지 오른쪽 끝과 오른쪽 페이지 왼쪽 끝이 용지 중심 접지선에 틈 없이 닿는 중철 배치">
-              <div class="pdf-booklet-half left">왼쪽 페이지</div>
-              <div class="pdf-booklet-fold-seam" aria-hidden="true"><span>접는 선</span></div>
-              <div class="pdf-booklet-half right">오른쪽 페이지</div>
-            </div>
-            <label class="checkline">
-              <input type="checkbox" id="pdfBookletFoldGuide" checked>
-              <span>미리보기에 접는 선 표시<small>저장하는 PDF에는 들어가지 않습니다.</small></span>
-            </label>
-            <div class="pdf-booklet-quick-actions">
-              <button type="button" id="pdfBookletLandscapeBtn">용지를 가로로</button>
-              <button type="button" id="pdfBookletSheetPreviewOpenBtn">앞·뒷면 보기</button>
-            </div>
-            <input id="bookletSpineGather" type="checkbox" checked hidden aria-hidden="true" tabindex="-1">
-            <div class="field">
-              <label for="bookletInnerShiftMm">원본 안쪽 흰 여백 보정 mm</label>
-              <input id="bookletInnerShiftMm" type="number" min="0" max="20" step="0.5" value="0" inputmode="decimal" aria-describedby="bookletInnerShiftHelp">
-            </div>
-            <small id="bookletInnerShiftHelp" class="hint">원본 안쪽에 흰 띠가 있을 때만 씁니다. 안쪽 잘라내기를 쓰면 0mm로 두세요.</small>
-
-            <h3 class="group-title">안쪽 잘라내기</h3>
-            <p class="hint">두 쪽이 맞닿는 안쪽의 도련을 잘라냅니다. 고른 용지와 원본 배율 100%는 그대로입니다.</p>
-            <div class="pdf-booklet-quick-actions">
-              <button id="bookletA4BleedPresetBtn" type="button">안쪽 잘라내기</button>
-              <button id="bookletA4OriginalPresetBtn" type="button">잘라내지 않기</button>
-            </div>
-            <label class="checkline">
-              <input type="checkbox" id="bookletBleedEnabled">
-              <span>안쪽 잘라내기 사용</span>
-            </label>
-            <div class="field"><label for="bookletBleedMm">안쪽에서 잘라낼 크기 (쪽마다 mm)</label><input type="number" id="bookletBleedMm" min="0" max="20" step="0.1" value="3" inputmode="decimal" required aria-describedby="bookletBleedStatus"></div>
-
-            <h3 class="group-title">사방 잘라내기</h3>
-            <label class="checkline"><input type="checkbox" id="bookletTrimEnabled"><span>원본 네 가장자리를 잘라 완성 크기로 배치</span></label>
-            <div id="bookletTrimControls" hidden>
-              <div class="field"><label for="bookletTrimMode">잘라내는 방법</label><select id="bookletTrimMode"><option value="equal">네 가장자리 같게</option><option value="individual">위·아래·왼쪽·오른쪽 따로</option></select></div>
-              <div class="field" id="bookletTrimEqualRow"><label for="bookletTrimEqual">가장자리마다 mm</label><input id="bookletTrimEqual" type="number" min="0" max="80" step="0.1" value="2"></div>
-              <div id="bookletTrimIndividualRow" class="grid2" hidden>
-                <div class="field"><label for="bookletTrimTop">위 mm</label><input id="bookletTrimTop" type="number" min="0" max="80" step="0.1" value="0"></div>
-                <div class="field"><label for="bookletTrimBottom">아래 mm</label><input id="bookletTrimBottom" type="number" min="0" max="80" step="0.1" value="0"></div>
-                <div class="field"><label for="bookletTrimLeft">왼쪽 mm</label><input id="bookletTrimLeft" type="number" min="0" max="80" step="0.1" value="0"></div>
-                <div class="field"><label for="bookletTrimRight">오른쪽 mm</label><input id="bookletTrimRight" type="number" min="0" max="80" step="0.1" value="0"></div>
-              </div>
-              <small class="hint">예: 186×261mm 원본에서 2mm씩 자르면 182×257mm가 됩니다. 출력 용지는 그대로입니다.</small>
-            </div>
-            <label class="checkline"><input type="checkbox" id="bookletSourceSize"><span>원본을 실제 크기(100%)로 유지</span></label>
-            <p id="bookletBleedStatus" class="hint" role="status" aria-live="polite">입력한 mm만큼 왼쪽 쪽의 오른쪽 끝, 오른쪽 쪽의 왼쪽 끝만 잘라냅니다. 용지가 작으면 더 큰 용지를 고르세요.</p>
           </div>
         </div>
         <div class="field" id="pdfNormalPageOrderField">
@@ -164,6 +109,72 @@
             </button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 소책자: 책 크기 -->
+    <section class="sec" data-ps-tool="book" data-booklet-setting>
+      <div class="sec-body" id="sb-book">
+        <div class="pdf-booklet-center-lock" id="pdfBookletCenterLock">
+          <strong>두 쪽이 가운데 접는 선에 붙습니다</strong>
+          <span id="bookSummary" role="status" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="bookSize">책 한 쪽 크기</label>
+          <select id="bookSize">
+            <option value="source">원본 크기 그대로</option>
+            <option value="half">용지 반쪽에 맞춤</option>
+            <option value="a5">A5 · 148 × 210mm</option>
+            <option value="b5">B5 · 182 × 257mm</option>
+            <option value="a4">A4 · 210 × 297mm</option>
+            <option value="custom">직접 입력</option>
+          </select>
+        </div>
+        <div class="grid2" id="bookCustomSize" hidden>
+          <div class="field"><label for="bookWidthMm">가로 mm</label><input id="bookWidthMm" type="number" min="20" max="1000" step="0.1" value="148" inputmode="decimal"></div>
+          <div class="field"><label for="bookHeightMm">세로 mm</label><input id="bookHeightMm" type="number" min="20" max="1000" step="0.1" value="210" inputmode="decimal"></div>
+        </div>
+        <div class="field" id="bookFitRow" hidden>
+          <label for="bookFit">비율이 다를 때</label>
+          <select id="bookFit">
+            <option value="fit">전체가 보이게 (흰 여백이 생김)</option>
+            <option value="fill">빈틈없이 채우기 (가장자리가 잘림)</option>
+          </select>
+        </div>
+        <div class="pdf-booklet-quick-actions">
+          <button type="button" id="bookPaperBtn" hidden>추천 용지로 바꾸기</button>
+          <button type="button" id="pdfBookletLandscapeBtn" hidden>용지를 가로로</button>
+        </div>
+        <div class="field">
+          <label for="bookletCropMode">원본 가장자리</label>
+          <select id="bookletCropMode">
+            <option value="none">잘라내지 않기</option>
+            <option value="inner">접는 선 쪽만 잘라내기</option>
+            <option value="all">네 가장자리 모두 잘라내기</option>
+          </select>
+        </div>
+        <div class="note" id="bookletBleedHint" hidden>
+          <span id="bookletBleedHintText"></span>
+          <button type="button" id="bookletBleedApplyBtn"></button>
+        </div>
+        <div class="field" id="bookletInnerRow" hidden>
+          <label for="bookletBleedMm">쪽마다 잘라낼 길이 mm</label>
+          <input type="number" id="bookletBleedMm" min="0" max="20" step="0.1" value="3" inputmode="decimal">
+        </div>
+        <div id="bookletTrimControls" hidden>
+          <div class="field"><label for="bookletTrimMode">잘라내는 방법</label><select id="bookletTrimMode"><option value="equal">네 가장자리 같게</option><option value="individual">위·아래·왼쪽·오른쪽 따로</option></select></div>
+          <div class="field" id="bookletTrimEqualRow"><label for="bookletTrimEqual">가장자리마다 mm</label><input id="bookletTrimEqual" type="number" min="0" max="80" step="0.1" value="3" inputmode="decimal"></div>
+          <div id="bookletTrimIndividualRow" class="grid2" hidden>
+            <div class="field"><label for="bookletTrimTop">위 mm</label><input id="bookletTrimTop" type="number" min="0" max="80" step="0.1" value="0" inputmode="decimal"></div>
+            <div class="field"><label for="bookletTrimBottom">아래 mm</label><input id="bookletTrimBottom" type="number" min="0" max="80" step="0.1" value="0" inputmode="decimal"></div>
+            <div class="field"><label for="bookletTrimLeft">왼쪽 mm</label><input id="bookletTrimLeft" type="number" min="0" max="80" step="0.1" value="0" inputmode="decimal"></div>
+            <div class="field"><label for="bookletTrimRight">오른쪽 mm</label><input id="bookletTrimRight" type="number" min="0" max="80" step="0.1" value="0" inputmode="decimal"></div>
+          </div>
+        </div>
+        <label class="checkline">
+          <input type="checkbox" id="pdfBookletFoldGuide" checked>
+          <span>미리보기에 접는 선 표시<small>저장하는 PDF에는 들어가지 않습니다.</small></span>
+        </label>
       </div>
     </section>
 
@@ -203,14 +214,13 @@
           <div class="field"><label for="marginV">상하 여백 mm</label><input id="marginV" type="number" value="10" min="0" max="50"></div>
           <div class="field" id="pdfNormalGapField"><label for="gap">페이지 사이 간격 mm</label><input id="gap" type="number" value="5" min="0" max="30"></div>
         </div>
-        <p class="pdf-booklet-gap-note note" id="pdfBookletGapNote" hidden>소책자는 두 쪽이 가운데 접는 선에서 맞닿으므로 페이지 사이 간격을 쓰지 않습니다.</p>
         <label class="checkline">
           <input type="checkbox" id="showBorder" checked>
           <span>페이지마다 테두리 그리기</span>
         </label>
         <label class="checkline">
           <input type="checkbox" id="autoDetectSize">
-          <span>올린 파일의 크기에 용지를 맞춤</span>
+          <span>올린 파일의 크기에 용지를 맞춤<small class="only-booklet">두 쪽을 펼친 크기로 맞춥니다.</small></span>
         </label>
       </div>
     </section>
@@ -218,6 +228,83 @@
     <!-- 재단선 -->
     <section class="sec" data-ps-tool="trim">
       <div class="sec-body" id="sb-trim"></div>
+    </section>
+
+    <!-- 소책자: 쪽번호 -->
+    <section class="sec" data-ps-tool="folio" data-booklet-setting>
+      <div class="sec-body" id="sb-folio">
+        <label class="checkline">
+          <input type="checkbox" id="bookNumberEnabled">
+          <span>책 쪽마다 번호 넣기<small>빈 쪽과 간지는 세기만 하고 번호를 찍지 않습니다.</small></span>
+        </label>
+        <div id="bookNumberSettings" hidden>
+          <div class="field">
+            <label for="bookNumberPages">번호를 넣을 쪽</label>
+            <select id="bookNumberPages">
+              <option value="no_covers">앞·뒤표지만 빼고</option>
+              <option value="no_cover_sheet">표지 네 쪽 빼고</option>
+              <option value="all">모든 쪽</option>
+            </select>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="bookNumberStart">시작 번호</label><input id="bookNumberStart" type="number" min="1" max="9999" step="1" value="2" inputmode="numeric"></div>
+            <div class="field">
+              <label for="bookNumberPosition">자리</label>
+              <select id="bookNumberPosition"><option value="outer">바깥쪽 아래</option><option value="center">가운데 아래</option></select>
+            </div>
+            <div class="field"><label for="bookNumberSize">글자 크기 pt</label><input id="bookNumberSize" type="number" min="5" max="36" step="0.5" value="9" inputmode="decimal"></div>
+            <div class="field"><label for="bookNumberMargin">책 끝에서 mm</label><input id="bookNumberMargin" type="number" min="2" max="60" step="0.5" value="10" inputmode="decimal"></div>
+          </div>
+          <p class="note" id="bookNumberHint" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 소책자: 제본 -->
+    <section class="sec" data-ps-tool="bind" data-booklet-setting>
+      <div class="sec-body" id="sb-bind">
+        <div class="field">
+          <label for="bookletBlankPosition">빈 쪽을 넣을 자리</label>
+          <select id="bookletBlankPosition" aria-describedby="bookletBlankHint">
+            <option value="end">책 맨 끝</option>
+            <option value="before_last">마지막 쪽 앞 (마지막 쪽을 뒤표지로)</option>
+            <option value="inside_covers">표지 안쪽 앞뒤로 나눠서</option>
+          </select>
+        </div>
+        <p class="hint" id="bookletBlankHint" role="status"></p>
+        <div class="field">
+          <label for="bookletPart">저장할 부분</label>
+          <select id="bookletPart">
+            <option value="all">책 전체</option>
+            <option value="cover">표지만 (가장 바깥 종이 한 장)</option>
+            <option value="inner">내지만 (표지를 뺀 나머지)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bookletCreepPaper">밀림 보정 (내지 종이)</label>
+          <select id="bookletCreepPaper" aria-describedby="bookletCreepHint">
+            <option value="0">보정하지 않음</option>
+            <option value="0.1">모조지 80g · 0.1mm</option>
+            <option value="0.114">모조지 100g · 0.114mm</option>
+            <option value="0.081">아트지·스노우지 100g · 0.081mm</option>
+            <option value="0.097">아트지·스노우지 120g · 0.097mm</option>
+            <option value="0.123">아트지·스노우지 150g · 0.123mm</option>
+            <option value="custom">두께 직접 입력</option>
+          </select>
+        </div>
+        <div class="field" id="bookletCreepCustom" hidden><label for="bookletCreepMm">종이 한 장의 두께 mm</label><input id="bookletCreepMm" type="number" min="0" max="1" step="0.001" value="0.1" inputmode="decimal"></div>
+        <p class="hint" id="bookletCreepHint" role="status"></p>
+        <div class="booklet-print-guide" id="bookletPrintGuide">
+          <h3 class="group-title">양면 인쇄 방법</h3>
+          <p class="booklet-guide-count" id="bookletSheetCount"></p>
+          <ol class="booklet-guide-steps">
+            <li>인쇄 배율을 <b>실제 크기(100%)</b>로 둡니다.</li>
+            <li>양면 인쇄를 켜고 <b id="bookletFlipName">짧은 쪽 넘김</b>을 고릅니다.</li>
+            <li>한 장만 먼저 찍어 앞뒤가 맞는지 확인합니다.</li>
+            <li>순서대로 겹쳐 가운데를 접고 박습니다.</li>
+          </ol>
+        </div>
+      </div>
     </section>
 
     <!-- 문서 표시: 워터마크 · 머리말 · 쪽번호 -->
@@ -415,6 +502,11 @@
         <span class="sec-arrow" aria-hidden="true"></span>
       </div>
       <div class="sec-body" id="sb-pages">
+        <div class="booklet-insert only-booklet" role="group" aria-label="빈 페이지와 간지 넣기">
+          <button type="button" id="bookletInsertBlankBtn">＋ 빈 페이지</button>
+          <button type="button" id="bookletInsertDividerBtn">＋ 간지</button>
+          <p>고른 페이지 뒤에 들어갑니다. 고르지 않으면 맨 끝에 들어갑니다.</p>
+        </div>
         <div class="thumb-area" id="thumbArea"></div>
         <div class="thumb-hint">페이지 클릭 = 선택 · Shift+클릭 = 이어서 선택 · 드래그 = 순서 바꾸기</div>
       </div>
@@ -532,18 +624,20 @@
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="../js/sw-register.js" defer></script>
-<script src="/js/studio-rail.js?v=20261223-1" defer></script>
-<script src="../js/pdf-editor/page-sidebar.js?v=20261223-1" defer></script>
+<script src="/js/studio-rail.js?v=20261224-2" defer></script>
+<script src="../js/pdf-editor/page-sidebar.js?v=20261224-2" defer></script>
 <script src="../js/pdf-editor/page-selected-margins.js?v=20261112-2" defer></script>
-<script src="../js/pdf-editor/page-list-icons.js?v=20261223-1" defer></script>
+<script src="../js/pdf-editor/page-list-icons.js?v=20261224-2" defer></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="../js/firebase-config.js"></script>
-<script defer src="../js/shared-paper-favorites.js?v=20261223-1"></script>
-<script defer src="../js/pdf-editor/booklet-mode-tabs.js?v=20261223-1"></script>
+<script defer src="../js/shared-paper-favorites.js?v=20261224-2"></script>
+<script defer src="../js/pdf-editor/booklet-mode-tabs.js?v=20261224-2"></script>
 <!-- Firebase Storage is initialized in firebase-config.js. -->
+<script src="../js/pdf-editor/booklet-geometry.js?v=20261224-2"></script>
+<script src="../js/pdf-editor/booklet-settings.js?v=20261224-2"></script>
 <script src="../js/api.js?v=20261124-export-2"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -609,12 +703,7 @@ function collectEditorState() {
     actualSizeEnabled,
     actualSizePreset: $('actualSizePreset')?.value || 'auto',
     actualSizeScalePct: Number($('actualSizeScalePct')?.value || 100),
-    bookletSpineGather: !!$('bookletSpineGather')?.checked,
-    bookletInnerShiftMm: getBookletInnerShiftMm(),
-    bookletBleedEnabled: !!$('bookletBleedEnabled')?.checked,
-    bookletBleedMm: readBookletCropMm() ?? 3,
-    bookletSourceSize: !!$('bookletSourceSize')?.checked,
-    bookletTrim: collectBookletTrimState(),
+    ...window.PdfBooklet.collect(),
     actualWidthMm: parseFloat($('actualWidthMm')?.value) || null,
     actualHeightMm: parseFloat($('actualHeightMm')?.value) || null,
     fileNupMap,
@@ -944,16 +1033,6 @@ async function loadEditorSession(d, docId) {
     if ($('actualHeightMm')) $('actualHeightMm').value = actualHeightMm ?? '';
     if ($('actualSizePreset')) $('actualSizePreset').value = state.actualSizePreset || (actualSizeEnabled ? 'custom' : 'auto');
     if ($('actualSizeScalePct')) $('actualSizeScalePct').value = state.actualSizeScalePct ?? 100;
-    if ($('bookletSpineGather')) $('bookletSpineGather').checked = state.bookletSpineGather ?? true;
-    if ($('bookletInnerShiftMm')) $('bookletInnerShiftMm').value = String(Math.max(0, Math.min(20, Number(state.bookletInnerShiftMm) || 0)));
-    if ($('bookletBleedEnabled')) $('bookletBleedEnabled').checked = !!state.bookletBleedEnabled;
-    if ($('bookletBleedMm')) {
-      const value=Number(state.bookletBleedMm ?? 3);
-      $('bookletBleedMm').value=Number.isFinite(value)&&value>=0&&value<=20?String(value):'3';
-    }
-    restoreBookletTrimState(state.bookletTrim);
-    if ($('bookletSourceSize')) $('bookletSourceSize').checked = pdfDedicatedBooklet() || !!(state.bookletSourceSize || state.bookletBleedEnabled || state.bookletTrim?.enabled);
-    if ($('bookletSpineOptions')) $('bookletSpineOptions').style.display = state.booklet ? '' : 'none';
     wmEnabled = state.wmEnabled ?? false; wmText = state.wmText ?? '사본';
     wmOpacity = state.wmOpacity ?? 0.15; wmAngle = state.wmAngle ?? -45; wmColor = state.wmColor ?? '#ff0000';
     hfEnabled = state.hfEnabled ?? false;
@@ -982,6 +1061,7 @@ async function loadEditorSession(d, docId) {
     // Sync HF section ID counter to avoid collisions with restored section IDs
     if (hfSections.length) _hfSecId = Math.max(...hfSections.map(s => s._id || 0)) + 1;
     renderHfSections();
+    window.PdfBooklet.restore(state);
     updateActualSizeUi();
 
     // Restore visual controls together with engine state.
@@ -1159,6 +1239,23 @@ function detectPaperSizeMm(wMm, hMm) {
   }
   return { name: 'custom' };
 }
+// 올린 파일의 첫 쪽에 용지를 맞춘다. 소책자는 두 쪽을 펼친 크기로 맞춘다.
+function applyDetectedPaper(viewport) {
+  const widthMm = viewport.width * 25.4 / 72, heightMm = viewport.height * 25.4 / 72;
+  if (window.PdfBooklet.active()) { window.PdfBooklet.applySpreadSheet(widthMm, heightMm); return; }
+  const wMm = Math.round(widthMm), hMm = Math.round(heightMm);
+  const detected = detectPaperSizeMm(wMm, hMm);
+  $('paperSize').value = detected.name;
+  $('customSizeRow').style.display = detected.name === 'custom' ? 'grid' : 'none';
+  if (detected.name === 'custom') {
+    $('customW').value = Math.min(wMm, hMm);
+    $('customH').value = Math.max(wMm, hMm);
+  }
+  landscape = viewport.width > viewport.height;
+  $('orientLand').classList.toggle('active', landscape);
+  $('orientPort').classList.toggle('active', !landscape);
+  updateNupBadges();
+}
 function getSettings() {
   let pw0, ph0;
   if ($('paperSize').value === 'custom') {
@@ -1185,7 +1282,7 @@ function normalizeActualSizeMm(value) {
 }
 
 function getActualPlacementSize() {
-  if (bookletSourceSizeEnabled()) return {enabled:false,requested:false,widthMm:null,heightMm:null};
+  if (isBookletLayoutActive()) return {enabled:false,requested:false,widthMm:null,heightMm:null}; // 책 크기는 PdfBooklet이 맡는다
   const widthMm = normalizeActualSizeMm($('actualWidthMm')?.value ?? actualWidthMm);
   const heightMm = normalizeActualSizeMm($('actualHeightMm')?.value ?? actualHeightMm);
   return {
@@ -1206,28 +1303,20 @@ function getActualLayoutNup() {
   return nup;
 }
 
-function getBookletLayout(n) {
-  const strips = BOOKLET_STRIPS?.[Number(n)];
-  return strips ? { cols: 2, rows: strips, rotate: false } : getLayout(n);
-}
-
 function isBookletLayoutActive(n = nup) {
   return Boolean(document.getElementById('bookletCheck')?.checked && BOOKLET_STRIPS?.[Number(n)]);
-}
-
-function getOutputLayout(n) {
-  return isBookletLayoutActive(n) ? getBookletLayout(n) : getLayout(n);
 }
 
 function getActualSizeFit() {
   const size = getActualPlacementSize();
   if (!size.enabled) return null;
+  // 원본 방향을 지키는 화면에서는 저장할 때도 돌리지 않으므로, 돌려야 들어가는 크기는 맞는 것으로 보지 않는다.
+  const mayTurn = document.documentElement?.dataset?.pdfAutoFitRotation !== 'disabled';
   const { pw, ph, mh, mv, gp } = getSettings();
-  const { cols, rows } = getOutputLayout(getActualLayoutNup());
-  const spine = isBookletLayoutActive(nup);
+  const { cols, rows } = getLayout(getActualLayoutNup());
   const repeating = !!window.PdfEditorNupRepeat?.enabled?.();
   const margins = window.PdfEditorLayoutExport?.marginValues?.() || {left:mh,right:mh,top:mv,bottom:mv};
-  if (repeating && !spine) {
+  if (repeating) {
     // One active source page becomes one repeated output sheet. Match the
     // renderer's per-sheet numbering reserve and per-source margin overrides.
     const active = parsedPages.filter(page => !page.excluded);
@@ -1243,19 +1332,17 @@ function getActualSizeFit() {
       const valid = pw / cols - base.left - base.right > 1
         && ph / rows - base.top - base.bottom > 1 && w > 25.4 / 72 && h > 25.4 / 72;
       const normal = valid && size.widthMm <= w + 0.05 && size.heightMm <= h + 0.05;
-      const rotated = valid && size.heightMm <= w + 0.05 && size.widthMm <= h + 0.05;
+      const rotated = mayTurn && valid && size.heightMm <= w + 0.05 && size.widthMm <= h + 0.05;
       cellW = Math.min(cellW, w); cellH = Math.min(cellH, h);
       fits0 = fits0 && normal; fits90 = fits90 && rotated;
       fits = fits && (normal || rotated);
     }
     return {fits, fits0, fits90, cellW, cellH, ...size};
   }
-  const cellW = spine
-    ? Math.min(pw / 2 - margins.left, pw / 2 - margins.right)
-    : (pw - margins.left - margins.right - gp * (cols - 1)) / cols;
+  const cellW = (pw - margins.left - margins.right - gp * (cols - 1)) / cols;
   const cellH = (ph - margins.top - margins.bottom - gp * (rows - 1)) / rows;
   const fits0 = size.widthMm <= cellW + 0.05 && size.heightMm <= cellH + 0.05;
-  const fits90 = size.heightMm <= cellW + 0.05 && size.widthMm <= cellH + 0.05;
+  const fits90 = mayTurn && size.heightMm <= cellW + 0.05 && size.widthMm <= cellH + 0.05;
   return { fits: fits0 || fits90, fits0, fits90, cellW, cellH, ...size };
 }
 
@@ -1296,121 +1383,6 @@ function syncPlacementPreset() {
   updateActualSizeUi();
 }
 
-function bookletSpineEnabled() {
-  return isBookletLayoutActive(nup);
-}
-
-function readBookletCropMm() {
-  const input=$('bookletBleedMm');
-  if(!input) return 3; // legacy saved work / older shell
-  const raw=String(input.value??'').trim(),value=Number(raw);
-  return raw!=='' && Number.isFinite(value) && value>=0 && value<=20
-    && Math.abs(value*10-Math.round(value*10))<1e-6 ? value : null;
-}
-function collectBookletTrimState() {
-  const s={enabled:!!$('bookletTrimEnabled')?.checked,mode:$('bookletTrimMode')?.value||'equal'};
-  for(const key of ['Equal','Top','Bottom','Left','Right'])s[key.toLowerCase()]=$('bookletTrim'+key)?.value??(key==='Equal'?'2':'0');
-  return s;
-}
-function syncBookletTrimControls() {
-  if(!$('bookletTrimControls'))return;
-  const s=collectBookletTrimState();
-  $('bookletTrimControls').hidden=!s.enabled;
-  $('bookletTrimEqualRow').hidden=s.mode==='individual';
-  $('bookletTrimIndividualRow').hidden=s.mode!=='individual';
-}
-function restoreBookletTrimState(state) {
-  if(!$('bookletTrimEnabled'))return;
-  $('bookletTrimEnabled').checked=!!state?.enabled;
-  $('bookletTrimMode').value=state?.mode==='individual'?'individual':'equal';
-  for(const key of ['Equal','Top','Bottom','Left','Right']){
-    const v=Number(state?.[key.toLowerCase()]??(key==='Equal'?2:0));
-    $('bookletTrim'+key).value=Number.isFinite(v)&&v>=0&&v<=80?String(v):'0';
-  }
-  if(state?.enabled)$('bookletBleedEnabled').checked=false;
-  syncBookletTrimControls();
-}
-function getBookletSourceTrim() {
-  if(!isBookletLayoutActive(nup)||!$('bookletTrimEnabled')?.checked)return null;
-  const s=collectBookletTrimState(),trim={};
-  for(const key of ['left','top','right','bottom']){
-    const raw=String(s.mode==='equal'?s.equal:s[key]).trim(),v=Number(raw);
-    if(!raw||!Number.isFinite(v)||v<0||v>80||Math.abs(v*10-Math.round(v*10))>1e-6)return null;
-    trim[key]=v;
-  }
-  return trim;
-}
-function bookletCropInputValid() {
-  if(isBookletLayoutActive(nup)&&$('bookletTrimEnabled')?.checked)return getBookletSourceTrim()!==null;
-  return !isBookletLayoutActive(nup) || !$('bookletBleedEnabled')?.checked || readBookletCropMm()!==null;
-}
-function getBookletBleedMm() {
-  return isBookletLayoutActive(nup) && !!$('bookletBleedEnabled')?.checked ? (readBookletCropMm() ?? 0) : 0;
-}
-
-function bookletSourceSizeEnabled() {
-  if(typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet())return true;
-  return isBookletLayoutActive(nup) && !!($('bookletSourceSize')?.checked || $('bookletBleedEnabled')?.checked || $('bookletTrimEnabled')?.checked);
-}
-
-// PDF.js viewport dimensions are physical points, not thumbnail pixels.
-// Each leaf gets its own size, including mixed-size source documents.
-function bookletPageSizeMm(page) {
-  if (!page || page.pageType !== 'pdf') return null;
-  const pdf=page.pdfPage;
-  if (!pdf || pdf.__lightweightPdfPage || page.lazyPreviewError) return null;
-  const rotation=((Number(page.rotation||0)%360)+360)%360;
-  if (![0,90,180,270].includes(rotation)) throw new Error('원본 크기 중철은 90도 단위 회전을 지원합니다.');
-  const view=pdf.getViewport({scale:1,rotation:0});
-  let w=Number(view.width)*25.4/72,h=Number(view.height)*25.4/72;
-  if (page.splitSide) w/=2;
-  if (rotation===90||rotation===270) [w,h]=[h,w];
-  return Number.isFinite(w)&&Number.isFinite(h)&&w>0&&h>0?{widthMm:w,heightMm:h}:null;
-}
-
-function bookletBleedPreviewWarning() {
-  const label=$('bookletBleedStatus'); if(!label)return;
-  const crop=getBookletBleedMm(), sourceMode=bookletSourceSizeEnabled();
-  if(!bookletCropInputValid()){label.textContent='잘라낼 크기는 안쪽 0~20mm, 사방 0~80mm 범위에서 0.1mm 단위로 입력하세요.';label.style.color='#b91c1c';return;}
-  const source=parsedPages.find(p=>p?.pageType==='pdf'&&!p.excluded);
-  const size=source?bookletPageSizeMm(source):null;
-  const {pw,ph}=getSettings();
-  const fmt=n=>Number(n.toFixed(2));
-  if(!sourceMode){
-    label.textContent='자동 맞춤 또는 지정 크기 · 접지선 중앙 밀착 0mm.';
-    label.style.color='#475569';return;
-  }
-  const trim=getBookletSourceTrim();
-  if(trim){
-    const w=size?size.widthMm-trim.left-trim.right:0,h=size?size.heightMm-trim.top-trim.bottom:0;
-    label.textContent='사방 잘라내기 · 원본 100% · 중앙 간격 0mm'+(size?' · 원본 '+fmt(size.widthMm)+'×'+fmt(size.heightMm)+' → 재단 '+fmt(w)+'×'+fmt(h)+'mm':'')+' · 출력 용지 '+fmt(pw)+'×'+fmt(ph)+'mm';
-    label.style.color=size&&(w<=0||h<=0)?'#b91c1c':'#047857';return;
-  }
-  label.textContent=(crop?'안쪽 '+fmt(crop)+'mm 제거':'잘라내지 않음')+' · 각 원본 100% · 중앙 간격 0mm'
-    +(size?' · 첫 페이지 '+fmt(size.widthMm-crop)+'×'+fmt(size.heightMm)+'mm':'')
-    +' · 출력 용지 '+fmt(pw)+'×'+fmt(ph)+'mm. 용지가 부족하면 크기나 여백을 조정하세요.';
-  label.style.color='#047857';
-}
-
-function applyA4BookletBleedPreset(cropInner = true) {
-  if (!$('bookletCheck')?.checked) window.PdfLayoutBookletTabs?.choose?.(true);
-  $('bookletSourceSize').checked=true;
-  $('bookletBleedEnabled').checked=Boolean(cropInner);
-  if($('bookletTrimEnabled'))$('bookletTrimEnabled').checked=false;
-  syncBookletTrimControls();
-  $('bookletInnerShiftMm').value='0';
-  // Do not change the selected sheet size, margins, or original artwork.
-  invalidatePdfLayoutPreview();
-  updateActualSizeUi();
-  if (parsedPages.length) schedulePreview(0);
-}
-
-function getBookletInnerShiftMm() {
-  if (!bookletSpineEnabled() || bookletSourceSizeEnabled()) return 0;
-  const shift = Number($('bookletInnerShiftMm')?.value ?? 0);
-  return Number.isFinite(shift) ? Math.max(0, Math.min(20, shift)) : 0;
-}
-
 function updateActualSizeUi() {
   const enabled = Boolean($('actualSizeCheck')?.checked);
   actualSizeEnabled = enabled;
@@ -1421,31 +1393,11 @@ function updateActualSizeUi() {
   });
   const preset = $('actualSizePreset')?.value || 'auto';
   if ($('actualSizeScaleRow')) $('actualSizeScaleRow').style.display = preset === 'scale' ? '' : 'none';
-  const booklet = isBookletLayoutActive(nup);
-  // The fixed sheet size and the independent physical size of one booklet
-  // page must be clear before the user uploads or exports any PDF.
-  const hint = $('bookletPageSizeHint');
-  if (hint) {
-    hint.hidden = !booklet;
-    if (booklet) {
-      const {pw,ph}=getSettings();
-      hint.textContent = `출력 용지 ${pw}×${ph}mm는 그대로 저장합니다. 아래에서 한 면의 실제 가로·세로 크기를 지정하면 접지선에 딱 맞춰 붙이고 바깥쪽에 남는 여백은 유지합니다.`;
-    }
-  }
-  if (booklet && $('bookletSpineGather')) $('bookletSpineGather').checked=true;
-  bookletBleedPreviewWarning();
-  const sourceMode=bookletSourceSizeEnabled();
-  for(const id of ['actualSizeCheck','actualSizePreset','actualWidthMm','actualHeightMm','actualSizeScalePct','actualUseSourceBtn']){
-    if($(id)) $(id).disabled=sourceMode || (['actualWidthMm','actualHeightMm','actualUseSourceBtn'].includes(id)&&!enabled);
-  }
-  if($('bookletInnerShiftMm')) $('bookletInnerShiftMm').disabled=sourceMode;
+  window.PdfBooklet.refresh();
   const warning = $('actualSizeWarning');
   if (!warning) return;
-  if(sourceMode){warning.textContent='각 원본의 실제 크기(100%)로 중앙 밀착합니다. 사용자 지정 크기는 원본 크기 유지 옵션을 해제하면 적용됩니다.';warning.style.color='#047857';return;}
   if (!enabled) {
-    warning.textContent = booklet
-      ? '한 면 크기를 지정하지 않으면 접지선에 맞춰 비율을 유지하며 자동 배치합니다.'
-      : '미지정 시 기존처럼 배치 칸에 자동 맞춤됩니다.';
+    warning.textContent = '정하지 않으면 배치 칸에 맞춰 자동으로 채웁니다.';
     warning.style.color = '#64748b';
     return;
   }
@@ -1457,7 +1409,7 @@ function updateActualSizeUi() {
   const fit = getActualSizeFit();
   if (!fit) return;
   if (fit.fits) {
-    warning.textContent = `한 면 실제 ${fit.widthMm}×${fit.heightMm}mm · ${fit.cellW.toFixed(1)}×${fit.cellH.toFixed(1)}mm 배치 영역 기준 검사를 통과했습니다. ${booklet ? '접지선 밀착 · 용지 크기와 남는 여백 그대로 저장.' : ''}`;
+    warning.textContent = `한 면 실제 ${fit.widthMm}×${fit.heightMm}mm · ${fit.cellW.toFixed(1)}×${fit.cellH.toFixed(1)}mm 배치 영역 기준 검사를 통과했습니다.`;
     warning.style.color = '#047857';
   } else {
     warning.textContent = `실제 ${fit.widthMm}×${fit.heightMm}mm가 현재 배치 칸 ${fit.cellW.toFixed(1)}×${fit.cellH.toFixed(1)}mm보다 큽니다. 용지를 키우거나 여백·간격을 줄여 주세요.`;
@@ -1566,20 +1518,7 @@ async function handleFile(file) {
 
       // Auto-detect paper size from the first page of a brand-new import
       if (isNew && i === 1 && $('autoDetectSize')?.checked) {
-        const vp = pdfPage.getViewport({ scale: 1 });
-        const wMm = Math.round(vp.width * 25.4 / 72);
-        const hMm = Math.round(vp.height * 25.4 / 72);
-        const detected = detectPaperSizeMm(wMm, hMm);
-        $('paperSize').value = detected.name;
-        $('customSizeRow').style.display = detected.name === 'custom' ? 'grid' : 'none';
-        if (detected.name === 'custom') {
-          $('customW').value = Math.min(wMm, hMm);
-          $('customH').value = Math.max(wMm, hMm);
-        }
-        const isLandscape = vp.width > vp.height;
-        landscape = isLandscape;
-        $('orientLand').classList.toggle('active', isLandscape);
-        $('orientPort').classList.toggle('active', !isLandscape);
+        applyDetectedPaper(pdfPage.getViewport({ scale: 1 }));
       }
 
       const groupBreak = !isNew && isBreak && i === 1;
@@ -1815,11 +1754,28 @@ function getDividerContent() {
   };
 }
 
+// 간지는 저장할 때 용지와 같은 방향으로 그려 배치 칸에 맞춰 넣는다. 돌리거나 ‘한 쪽 크기’에 맞추지 않는다.
+function dividerSource(content, scale) {
+  const { pw, ph } = getSettings();
+  const canvas = renderDividerCanvas(content, Math.round(pw * scale), Math.round(ph * scale));
+  canvas.dataset.pdfAutoFitRotation = 'disabled';
+  canvas.dataset.pdfFillCell = '1';
+  return canvas;
+}
+
 function updateDividerPreview() {
   const canvas = $('dividerPrevCanvas');
   const wrap = canvas.parentElement;
   const width = Math.max(180, wrap.clientWidth || 300);
-  const { pw, ph, mh, mv, gp } = getSettings();
+  const page = window.PdfBooklet.active() ? window.PdfBooklet.leafSize() : null;
+  wrap.style.aspectRatio = page ? `${page[0]} / ${page[1]}` : '';
+  if (page) {
+    // 소책자의 간지는 펼친 용지가 아니라 책 한 쪽에 들어간다.
+    canvas.width = width; canvas.height = Math.round(width * page[1] / page[0]);
+    canvas.getContext('2d').drawImage(renderDividerCanvas(getDividerContent(), canvas.width, canvas.height), 0, 0);
+    return;
+  }
+  const { pw, ph, mh, mv } = getSettings();
   const repeat = window.PdfEditorNupRepeat;
   const count = repeat?.enabled?.() ? Math.max(1, Math.floor(Number(repeat.count?.()) || 1)) : 1;
   const n = count > 1 ? (Number(repeat.layoutForCount?.(count)) || count) : 1;
@@ -1829,20 +1785,22 @@ function updateDividerPreview() {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);
   const scale = width / pw;
-  const repeated = count > 1;
-  const margins = repeated
-    ? window.PdfEditorLayoutExport?.layoutMargins?.(0) || {left:mh,right:mh,top:mv,bottom:mv}
-    : {left:mh,right:mh,top:mv,bottom:mv};
+  const src = dividerSource(getDividerContent(), scale);
+  if (count === 1) {
+    // 한 면에 따로 넣는 간지는 저장할 때 여백 없이 용지 전체를 채운다.
+    ctx.drawImage(src, 0, 0, width, height);
+    return;
+  }
+  const margins = window.PdfEditorLayoutExport?.layoutMargins?.(0) || {left:mh,right:mh,top:mv,bottom:mv};
   const cutW = pw / cols, cutH = ph / rows;
-  const cellW = repeated ? cutW - margins.left - margins.right : (pw - 2 * mh - gp * (cols - 1)) / cols;
-  const cellH = repeated ? cutH - margins.top - margins.bottom : (ph - 2 * mv - gp * (rows - 1)) / rows;
+  const cellW = cutW - margins.left - margins.right;
+  const cellH = cutH - margins.top - margins.bottom;
   if (cellW <= 1 || cellH <= 1) return;
-  const src = renderDividerCanvas(getDividerContent(), Math.round(Math.min(pw, ph) * scale), Math.round(Math.max(pw, ph) * scale));
   for (let i = 0; i < count; i++) {
     const col = orderLR ? i % cols : Math.floor(i / rows);
     const row = orderLR ? Math.floor(i / cols) : i % rows;
-    const x = margins.left + col * (repeated ? cutW : cellW + gp);
-    const y = margins.top + row * (repeated ? cutH : cellH + gp);
+    const x = margins.left + col * cutW;
+    const y = margins.top + row * cutH;
     drawPageInCell(ctx, src, x * scale, y * scale, cellW * scale, cellH * scale, scale);
   }
 }
@@ -2160,14 +2118,8 @@ function groupByNup(pages) {
 }
 
 // Store screen-only trim geometry on the rendered canvas, not its pixels.
-function recordActualTrimRect(ctx, x, y, w, h, mm2px, bookletSide, bleedCrop) {
+function recordActualTrimRect(ctx, x, y, w, h, mm2px) {
   if (![x,y,w,h,mm2px].every(Number.isFinite) || w<=0 || h<=0 || mm2px<=0) return;
-  if (bleedCrop) {
-    const bleed=3*mm2px;
-    if (bookletSide==='left') x+=bleed;
-    y+=bleed; w-=bleed; h-=2*bleed;
-  }
-  if(w<=0||h<=0)return;
   const canvas=ctx.canvas;
   if(!canvas?.dataset)return;
   const rects=JSON.parse(canvas.dataset.actualTrimRects || '[]');
@@ -2190,51 +2142,10 @@ function appendActualTrimGuides(wrapper, canvas) {
 }
 
 // ── Draw one page into a cell (auto-rotates 90° when it gives ≥10% better fit) ──
-function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1, horizontalAlign = 'center', bookletSide = null, artworkShiftPx = 0, sourcePage = null) {
-  const alignX = (width) => horizontalAlign === 'right' ? cellX + cellW - width
-    : horizontalAlign === 'left' ? cellX : cellX + (cellW - width) / 2;
-  if (bookletSide && typeof bookletSourceSizeEnabled==='function' && bookletSourceSizeEnabled() && sourcePage?.pageType==='pdf') {
-    if(typeof bookletCropInputValid==='function' && !bookletCropInputValid())throw new Error('안쪽 잘라낼 크기를 0~20mm로 입력하세요.');
-    const size=bookletPageSizeMm(sourcePage);
-    if(!size)throw new Error('원본 페이지의 실제 크기를 읽지 못했습니다. 원본을 다시 불러오세요.');
-    const trim=typeof getBookletSourceTrim==='function'?getBookletSourceTrim():null;
-    if(trim){
-      const w=size.widthMm-trim.left-trim.right,h=size.heightMm-trim.top-trim.bottom;
-      const dw=w*mm2px,dh=h*mm2px;
-      if(w<=0||h<=0||dw>cellW+0.05*mm2px||dh>cellH+0.05*mm2px)throw new Error('사방 재단 후 '+Number(w.toFixed(2))+'×'+Number(h.toFixed(2))+'mm가 배치 칸에 들어가지 않습니다. 잘라낼 크기 또는 용지를 확인하세요.');
-      const snap=typeof pdfDedicatedBooklet==='function'&&pdfDedicatedBooklet()&&ctx.canvas?.width>0;
-      const seam=snap?Math.round(ctx.canvas.width/2):null,paintW=snap?Math.max(1,Math.round(dw)):dw,paintH=snap?Math.max(1,Math.round(dh)):dh;
-      const dx=snap?(bookletSide==='left'?seam-paintW:seam):alignX(dw),dy=snap?Math.round(cellY+(cellH-dh)/2):cellY+(cellH-dh)/2;
-      recordActualTrimRect(ctx,dx,dy,dw,dh,mm2px,bookletSide,false);
-      ctx.save();if(!snap){ctx.beginPath();ctx.rect(cellX,cellY,cellW,cellH);ctx.clip();}
-      ctx.drawImage(src,src.width*trim.left/size.widthMm,src.height*trim.top/size.heightMm,src.width*w/size.widthMm,src.height*h/size.heightMm,dx,dy,paintW,paintH);
-      if(showBorder){ctx.strokeStyle='rgba(0,0,0,0.22)';ctx.lineWidth=Math.max(.4,cellW*.002);ctx.strokeRect(dx,dy,paintW,paintH);}
-      ctx.restore();return;
-    }
-    const crop=getBookletBleedMm(), dw=(size.widthMm-crop)*mm2px, dh=size.heightMm*mm2px;
-    if(dw<=0||dw>cellW+0.05*mm2px||dh>cellH+0.05*mm2px)
-      throw new Error('원본 크기 중철: '+Number((size.widthMm-crop).toFixed(2))+'×'+Number(size.heightMm.toFixed(2))+'mm가 배치 칸에 들어가지 않습니다. 용지 크기 또는 여백을 조정하세요.');
-    // Both sides of the canonical source-size renderer share the same raster
-    // seam. Retain physical millimeter metadata independently of rounding.
-    const snap=typeof pdfDedicatedBooklet==='function' && pdfDedicatedBooklet() && ctx.canvas?.width>0;
-    const seam=snap?Math.round(ctx.canvas.width/2):null;
-    const paintW=snap?Math.max(1,Math.round(dw)):dw;
-    const paintH=snap?Math.max(1,Math.round(dh)):dh;
-    const dx=snap?(bookletSide==='left'?seam-paintW:seam):alignX(dw);
-    const dy=snap?Math.round(cellY+(cellH-dh)/2):cellY+(cellH-dh)/2;
-    const bleedPx=src.width*crop/size.widthMm;
-    const cropX=bookletSide==='right'?bleedPx:0;
-    recordActualTrimRect(ctx,dx,dy,dw,dh,mm2px,bookletSide,false);
-    ctx.save();
-    // The validated source-size leaf is entirely within its cell; avoid
-    // double antialiased clipping at the rounded center seam.
-    if(!snap){ctx.beginPath();ctx.rect(cellX,cellY,cellW,cellH);ctx.clip();}
-    ctx.drawImage(src,cropX,0,src.width-bleedPx,src.height,dx,dy,paintW,paintH);
-    if(showBorder){ctx.strokeStyle='rgba(0,0,0,0.22)';ctx.lineWidth=Math.max(.4,cellW*.002);ctx.strokeRect(dx,dy,paintW,paintH);}
-    ctx.restore();return;
-  }
+function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1) {
+  const alignX = (width) => cellX + (cellW - width) / 2;
   const actual = getActualPlacementSize();
-  if (actual?.enabled && actual.widthMm > 0 && actual.heightMm > 0) {
+  if (actual?.enabled && actual.widthMm > 0 && actual.heightMm > 0 && !src?.dataset?.pdfFillCell) {
     const pw = src.width, ph = src.height;
     const targetW = actual.widthMm * mm2px;
     const targetH = actual.heightMm * mm2px;
@@ -2244,15 +2155,16 @@ function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1, horizon
     const overflow90 = Math.max(targetH / Math.max(cellW, 0.01), targetW / Math.max(cellH, 0.01));
     // Imported PDF pages must keep the orientation shown in their source.
     // Fitting a cell must never rotate a user's PDF without an explicit action.
-    const bleedCrop=Boolean(typeof getBookletBleedMm==='function' && getBookletBleedMm()
-      && (bookletSide==='left' || bookletSide==='right'));
-    const rot = !bleedCrop && src?.dataset?.pdfAutoFitRotation !== 'disabled'
+    const rot = src?.dataset?.pdfAutoFitRotation !== 'disabled'
       && ((!fits0 && fits90) || (!fits0 && !fits90 && overflow90 < overflow0));
     const dw = rot ? targetH : targetW;
     const dh = rot ? targetW : targetH;
     const dx = alignX(dw);
     const dy = cellY + (cellH - dh) / 2;
-    if (rot ? fits90 : fits0) recordActualTrimRect(ctx, dx-artworkShiftPx, dy, dw, dh, mm2px, bookletSide, bleedCrop);
+    if (rot ? fits90 : fits0) recordActualTrimRect(ctx, dx, dy, dw, dh, mm2px);
+    // 저장할 때처럼 원본 비율을 지켜 정한 크기 안 가운데에 놓는다. 늘리거나 눌러 그리지 않는다.
+    const fit = Math.min(targetW / pw, targetH / ph);
+    const artW = pw * fit, artH = ph * fit;
 
     ctx.save();
     ctx.beginPath();
@@ -2261,15 +2173,9 @@ function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1, horizon
     if (rot) {
       ctx.translate(dx + dw / 2, dy + dh / 2);
       ctx.rotate(Math.PI / 2);
-      ctx.drawImage(src, -targetW / 2, -targetH / 2, targetW, targetH);
-    } else if (bleedCrop) {
-      // Source 216×303mm. Trim the 3mm facing the fold, leaving outer/top/
-      // bottom bleed untouched. The 213×303mm destination must not rescale.
-      const bleedPx=src.width * 3/216;
-      const cropX=bookletSide==='right'?bleedPx:0;
-      ctx.drawImage(src,cropX,0,src.width-bleedPx,src.height,dx,dy,dw,dh);
+      ctx.drawImage(src, -artW / 2, -artH / 2, artW, artH);
     } else {
-      ctx.drawImage(src, dx, dy, dw, dh);
+      ctx.drawImage(src, dx + (dw - artW) / 2, dy + (dh - artH) / 2, artW, artH);
     }
     if (showBorder) {
       ctx.strokeStyle = 'rgba(0,0,0,0.22)';
@@ -2318,10 +2224,7 @@ function drawPageInCell(ctx, src, cellX, cellY, cellW, cellH, mm2px = 1, horizon
 
 // ── Get canvas for a page at given resolution ─────────────────────────
 function getPageSrc(page, mm2px, useHi) {
-  if (page.pageType === 'divider') {
-    const { pw, ph } = getSettings();
-    return renderDividerCanvas(page.dividerContent, Math.round(Math.min(pw, ph) * mm2px), Math.round(Math.max(pw, ph) * mm2px));
-  }
+  if (page.pageType === 'divider') return dividerSource(page.dividerContent, mm2px);
   if (page.pageType === 'blank') {
     const { pw, ph } = getSettings();
     const c = document.createElement('canvas');
@@ -2339,20 +2242,11 @@ function getPageSrc(page, mm2px, useHi) {
   return canvas;
 }
 
-// Canonical booklet fold geometry. Both the base renderer and the
-// independent-margin preview use this source of truth.
-function bookletSpineCell(column, paperWidth, margins) {
-  const fold = paperWidth / 2;
-  return column === 0
-    ? {x:margins.left, width:fold - margins.left, align:'right',
-       baseMargins:{...margins, right:0}}
-    : {x:fold, width:fold - margins.right, align:'left',
-       baseMargins:{...margins, left:0}};
-}
-window.PdfBookletSpineGeometry = {cell:bookletSpineCell};
-
 // ── Build one output page ─────────────────────────────────────────────
 function buildOutputPage(groupPages, pageIdx, cols, rows, mm2px, useHi, repeated = false, outputIdx = 0, totalPages = 1) {
+  if (window.PdfBooklet.active()) {
+    return window.PdfBooklet.drawFace(groupPages.slice(pageIdx * 2, pageIdx * 2 + 2), outputIdx || pageIdx, mm2px, useHi);
+  }
   const { pw, ph, mh, mv, gp } = getSettings();
   const perPage = cols * rows;
   const cutW = pw / cols;
@@ -2375,26 +2269,10 @@ function buildOutputPage(groupPages, pageIdx, cols, rows, mm2px, useHi, repeated
     else          { col = Math.floor(s / rows); row = s % rows; }
     const cutX = col * cutW;
     const cutY = row * cutH;
-    const spine = bookletSpineEnabled() && !repeated && cols === 2;
-    const foldCell = spine ? bookletSpineCell(col, pw, {left:mh,right:mh,top:mv,bottom:mv}) : null;
-    const cellX = (foldCell ? foldCell.x : mh + (repeated ? cutX : col * (cellW + gp))) * mm2px;
+    const cellX = (mh + (repeated ? cutX : col * (cellW + gp))) * mm2px;
     const cellY = (mv + (repeated ? cutY : row * (cellH + gp))) * mm2px;
     const src = getPageSrc(groupPages[idx], mm2px, useHi);
-    const placedW = (foldCell ? foldCell.width : cellW) * mm2px;
-    const placedH = cellH * mm2px;
-    const towardFoldPx = foldCell ? getBookletInnerShiftMm() * mm2px * (col === 0 ? 1 : -1) : 0;
-    // Keep the actual leaf boundary fixed at the fold. Only move its source
-    // artwork inside the leaf and clip any overflow at the physical seam.
-    ctx.save();
-    if (foldCell && !(pdfDedicatedBooklet() && groupPages[idx]?.pageType==='pdf')) {
-      ctx.beginPath();
-      ctx.rect(cellX, cellY, placedW, placedH);
-      ctx.clip();
-    }
-    drawPageInCell(ctx, src, cellX + towardFoldPx, cellY,
-      placedW, placedH, mm2px, foldCell?.align || 'center',
-      foldCell?(col===0?'left':'right'):null, towardFoldPx, groupPages[idx]);
-    ctx.restore();
+    drawPageInCell(ctx, src, cellX, cellY, cellW * mm2px, cellH * mm2px, mm2px);
     if (repeated) {
       const overlay = document.createElement('canvas');
       overlay.width = Math.max(1, Math.round(cutW * mm2px));
@@ -2526,54 +2404,9 @@ function applyDocEdits(canvas, outputIdx, totalPages, mm2px) {
 // Booklet imposition strips per nup (cols always 2, pad_unit always 4)
 const BOOKLET_STRIPS = { 2: 1, 4: 2, 6: 3, 8: 4 };
 
-// ── Booklet saddle-stitch reorder (mirrors backend _booklet_reorder) ──
-function bookletReorderPreview(pages, nupVal) {
-  const n_booklets = BOOKLET_STRIPS[nupVal];
-  if (!n_booklets) return [...pages];
-  const pad_unit = 4; // 2 cols × 2 sides
-  const n = pages.length;
-  const per_booklet = Math.ceil(n / n_booklets);
-  const padded_per = Math.ceil(per_booklet / pad_unit) * pad_unit;
-  const blank = { pageType: 'blank', _bookletBlank: true };
-  const sections = [];
-  for (let b = 0; b < n_booklets; b++) {
-    const start = b * per_booklet;
-    const end = Math.min(start + per_booklet, n);
-    const sec = pages.slice(start, end);
-    while (sec.length < padded_per) sec.push(blank);
-    sections.push(sec);
-  }
-  const n_output = padded_per / 2;
-  const result = [];
-  for (let op = 0; op < n_output; op++) {
-    for (let b = 0; b < n_booklets; b++) {
-      const N_b = padded_per;
-      const left_idx  = op % 2 === 0 ? N_b - 1 - op : op;
-      const right_idx = op % 2 === 0 ? op : N_b - 1 - op;
-      result.push(sections[b][left_idx]);
-      result.push(sections[b][right_idx]);
-    }
-  }
-  return result;
-}
-
-function updateBookletPadInfo() {
-  const info = document.getElementById('bookletPadInfo');
-  if (!info) return;
-  const checked = document.getElementById('bookletCheck')?.checked;
-  const n_booklets = BOOKLET_STRIPS[nup];
-  if (!checked || !n_booklets) { info.style.display = 'none'; return; }
-  const active = parsedPages.filter(p => !p.excluded).length;
-  const per_booklet = Math.ceil(active / n_booklets);
-  const padded_per = Math.ceil(per_booklet / 4) * 4;
-  const total = padded_per * n_booklets;
-  const added = total - active;
-  if (added > 0) {
-    info.textContent = `빈 페이지 ${added}장 추가 → 총 ${total}페이지`;
-    info.style.display = '';
-  } else {
-    info.style.display = 'none';
-  }
+// 소책자 순서. 출력면마다 왼쪽·오른쪽 두 쪽씩이며 계산은 PdfBooklet이 맡는다.
+function bookletReorderPreview(pages) {
+  return window.PdfBooklet.impose(pages);
 }
 
 // ── Build all output pages ────────────────────────────────────────────
@@ -2583,8 +2416,7 @@ async function buildAllPages(mm2px, useHi, overridePages = null) {
   const repeatMode = !!window.PdfEditorNupRepeat?.enabled?.();
   const bookletPreview = !repeatMode && overridePages !== null && isBookletLayoutActive(nup);
   if (bookletPreview) {
-    const { cols, rows } = getBookletLayout(nup);
-    const perPage = cols * rows;
+    const cols = 2, rows = 1, perPage = 2;
     for (let p = 0; p < Math.ceil(active.length / perPage); p++) {
       out.push(await withSharpPreviewPages(active,p*perPage,perPage,prepared=>buildOutputPage(prepared, p, cols, rows, mm2px, useHi)));
       await new Promise(r => setTimeout(r, 0));
@@ -2711,6 +2543,7 @@ function showPreviewError(stage, err) {
     scroll.innerHTML = '<div class="empty-state is-error"><strong>미리보기를 만들지 못했습니다</strong><p></p></div>';
     // 오류 문장에는 올린 파일에서 온 글자가 섞일 수 있어 태그로 해석하지 않는다.
     scroll.querySelector('p').textContent = msg;
+    window.PdfBooklet.offerSheet(scroll.firstElementChild);
   }
   showStatus('미리보기를 만들지 못했습니다. ' + msg, 'error');
 }
@@ -2722,17 +2555,13 @@ function invalidatePdfLayoutPreview() { pdfLayoutPreviewEpoch += 1; }
 function beginPdfLayoutPreview() {
   const repeat = !!window.PdfEditorNupRepeat?.enabled?.();
   return { epoch: ++pdfLayoutPreviewEpoch, nup, booklet: !!$('bookletCheck')?.checked,
-    repeat, repeatCount: repeat ? window.PdfEditorNupRepeat.count?.() : null,
-    bleed: typeof getBookletBleedMm === 'function' ? getBookletBleedMm() : 0,
-    sourceSize: typeof bookletSourceSizeEnabled==='function' && bookletSourceSizeEnabled() };
+    repeat, repeatCount: repeat ? window.PdfEditorNupRepeat.count?.() : null };
 }
 function isCurrentPdfLayoutPreview(ticket) {
   return ticket.epoch === pdfLayoutPreviewEpoch && ticket.nup === nup &&
     ticket.booklet === !!$('bookletCheck')?.checked &&
     ticket.repeat === !!window.PdfEditorNupRepeat?.enabled?.() &&
-    (!ticket.repeat || ticket.repeatCount === window.PdfEditorNupRepeat?.count?.()) &&
-    ticket.bleed === (typeof getBookletBleedMm === 'function' ? getBookletBleedMm() : 0) &&
-    ticket.sourceSize === (typeof bookletSourceSizeEnabled==='function' && bookletSourceSizeEnabled());
+    (!ticket.repeat || ticket.repeatCount === window.PdfEditorNupRepeat?.count?.());
 }
 async function triggerPreview() {
   if (!parsedPages.length) return;
@@ -2778,7 +2607,7 @@ async function triggerPreview() {
     $('previewInfo').textContent = `원본 ${active.length}쪽 · ${summary} · ${pw}×${ph}mm ${landscape ? '가로' : '세로'}`;
     $('previewPages').textContent = `출력 ${previewCanvases.length}면`;
     showStatus(`미리보기 완료 (${previewCanvases.length}페이지)`, 'success');
-    updateBookletPadInfo();
+    window.PdfBooklet.refresh();
     $('downloadBtn').disabled = false;
     setTimeout(hideStatus, 2000);
   } catch(e) {
@@ -2917,12 +2746,13 @@ $('downloadBtn').addEventListener('click', async () => {
       $('downloadBtn').disabled = false;
       return;
     }
-    if (!bookletCropInputValid()) {
-      showStatus('잘라낼 크기는 안쪽 0~20mm, 사방 0~80mm 범위에서 0.1mm 단위로 입력하세요.', 'error');
-      $('downloadBtn').disabled=false;
+    const bookletProblem = window.PdfBooklet.active() && (window.PdfBooklet.inputProblem() || window.PdfBooklet.fitProblem());
+    if (bookletProblem) {
+      showStatus(bookletProblem, 'error');
+      window.StudioRail?.show?.('book');
+      $('downloadBtn').disabled = false;
       return;
     }
-    // Source-size mode validates every original leaf in the vector engine.
     // The option values, preview format and server format must agree.
     const pnFormatMap = { number: '1', 'page-of': '1/N', 'number-total': '1/N', dash: '-1-', 'dash-total': '-1/N-' };
     const invalidRange = ['pn', 'hf'].find(prefix => {
@@ -2960,7 +2790,7 @@ $('downloadBtn').addEventListener('click', async () => {
           divider_style: p.dividerContent?.style || 'simple',
         };
       }),
-      nup_default: $('bookletCheck')?.checked ? 2 : nup,
+      nup_default: nup,
       page_order: orderLR ? 'row-major' : 'column-major',
       paper: { width_mm: pw, height_mm: ph },
       margin_h_mm: mh,
@@ -3007,12 +2837,7 @@ $('downloadBtn').addEventListener('click', async () => {
         margin_mm: parseFloat($('pnMarginMm').value) || 5,
       },
       facing_pages: facingPages,
-      booklet: document.getElementById('bookletCheck')?.checked ?? false,
-      booklet_spine_align: !!$('bookletCheck')?.checked,
-      booklet_inner_shift_mm: getBookletInnerShiftMm(),
-      booklet_bleed_inner_mm: getBookletBleedMm(),
-      booklet_source_size: bookletSourceSizeEnabled(),
-      booklet_source_trim_mm: getBookletSourceTrim(),
+      ...(window.PdfBooklet.active() ? window.PdfBooklet.requestFields() : { booklet: false }),
     };
 
     // Expand repeat placements at the export boundary. An API wrapper alone is
@@ -3027,7 +2852,7 @@ $('downloadBtn').addEventListener('click', async () => {
     const url = isRemoteResult ? blob.download_url : URL.createObjectURL(blob);
     const a = document.createElement('a');
     const ts = new Date().toISOString().slice(0,16).replace('T','_').replace(':','-');
-    const filename = `pdf_edit_${ts}.pdf`;
+    const filename = window.PdfBooklet.active() ? `booklet_${ts}${window.PdfBooklet.fileSuffix()}.pdf` : `pdf_edit_${ts}.pdf`;
     a.href = url; a.download = filename;
     document.body.appendChild(a);
     a.click();
@@ -3072,10 +2897,7 @@ document.querySelectorAll('.nup-btn').forEach(btn => {
         const bc = document.getElementById('bookletCheck');
         if (bc) bc.checked = false;
       }
-      if ($('bookletSpineOptions')) $('bookletSpineOptions').style.display =
-        supportsBooklet && !!$('bookletCheck')?.checked ? '' : 'none';
     }
-    updateBookletPadInfo();
     updateActualSizeUi();
     if (parsedPages.length) schedulePreview(0);
   });
@@ -3092,47 +2914,9 @@ $('actualSizePreset').addEventListener('change', () => {
 $('actualSizeScalePct').addEventListener('input', () => {
   if ($('actualSizePreset').value === 'scale') { syncPlacementPreset(); schedulePreview(120); }
 });
-$('bookletSpineGather').addEventListener('change', () => {
-  updateActualSizeUi();
-  schedulePreview(120);
-});
-$('bookletInnerShiftMm')?.addEventListener('input', () => schedulePreview(180));
-$('bookletInnerShiftMm')?.addEventListener('change', () => schedulePreview(100));
-$('bookletA4BleedPresetBtn')?.addEventListener('click', () => applyA4BookletBleedPreset(true));
-$('bookletA4OriginalPresetBtn')?.addEventListener('click', () => applyA4BookletBleedPreset(false));
-for(const id of ['bookletTrimEnabled','bookletTrimMode','bookletTrimEqual','bookletTrimTop','bookletTrimBottom','bookletTrimLeft','bookletTrimRight']){
-  $(id)?.addEventListener(id==='bookletTrimEnabled'||id==='bookletTrimMode'?'change':'input',()=>{
-    if($('bookletTrimEnabled').checked){$('bookletBleedEnabled').checked=false;$('bookletSourceSize').checked=true;$('bookletInnerShiftMm').value='0';}
-    syncBookletTrimControls();invalidatePdfLayoutPreview();updateActualSizeUi();
-    if(bookletCropInputValid()&&isBookletLayoutActive(nup))schedulePreview(180);
-  });
-}
-$('bookletBleedEnabled')?.addEventListener('change', () => {
-  if($('bookletBleedEnabled').checked&&$('bookletTrimEnabled')){$('bookletTrimEnabled').checked=false;syncBookletTrimControls();}
-  if (isBookletLayoutActive(nup)) {
-    $('bookletSourceSize').checked=true;
-    $('bookletInnerShiftMm').value='0';
-    invalidatePdfLayoutPreview();
-  }
-  updateActualSizeUi();schedulePreview(0);
-});
-$('bookletBleedMm')?.addEventListener('input',()=>{
-  invalidatePdfLayoutPreview();
-  updateActualSizeUi();
-  if (bookletCropInputValid() && $('bookletBleedEnabled')?.checked && isBookletLayoutActive(nup)) schedulePreview(180);
-});
-$('bookletBleedMm')?.addEventListener('change',()=>{
-  if (bookletCropInputValid() && $('bookletBleedEnabled')?.checked && isBookletLayoutActive(nup)) schedulePreview(0);
-});
-$('bookletSourceSize')?.addEventListener('change',()=>{
-  if(!$('bookletSourceSize').checked){$('bookletBleedEnabled').checked=false;if($('bookletTrimEnabled'))$('bookletTrimEnabled').checked=false;syncBookletTrimControls();}
-  $('bookletInnerShiftMm').value='0';
-  invalidatePdfLayoutPreview();updateActualSizeUi();schedulePreview(0);
-});
 $('bookletCheck')?.addEventListener('change', () => {
   if(pdfDedicatedApp)$('bookletCheck').checked=pdfDedicatedBooklet();
   invalidatePdfLayoutPreview();
-  $('bookletSpineOptions').style.display = $('bookletCheck').checked ? '' : 'none';
   updateActualSizeUi();
 });
 $('actualSizeCheck').addEventListener('change', () => {
@@ -3176,7 +2960,7 @@ $('paperSize').addEventListener('change', () => {
   schedulePreview(500);
 });
 ['customW','customH','marginH','marginV','gap'].forEach(id => {
-  $(id).addEventListener('input', () => schedulePreview(600));
+  $(id).addEventListener('input', () => { window.PdfBooklet.refresh(); schedulePreview(600); });
 });
 
 // Watermark controls
@@ -3315,7 +3099,7 @@ $('pnMarginMm').addEventListener('input', () => { pnMarginMm = parseFloat($('pnM
 $('pnApplyTo').addEventListener('change', () => { pnApplyTo = $('pnApplyTo').value; schedulePreview(300); });
 bindCanvasPageRange('pn', (start, end) => { pnStartPage = start; pnEndPage = end; });
 $('facingPages').addEventListener('change', () => { facingPages = $('facingPages').checked; schedulePreview(300); });
-document.getElementById('bookletCheck')?.addEventListener('change', () => { updateBookletPadInfo(); updateActualSizeUi(); schedulePreview(); });
+document.getElementById('bookletCheck')?.addEventListener('change', () => schedulePreview());
 
 // Reset
 $('resetBtn').addEventListener('click', () => {
@@ -3331,14 +3115,8 @@ $('resetBtn').addEventListener('click', () => {
   $('actualSizeCheck').checked = false;
   $('actualWidthMm').value = '';
   $('actualHeightMm').value = '';
-  $('bookletSpineGather').checked = true;
-  $('bookletInnerShiftMm').value = '0';
-  $('bookletBleedEnabled').checked=false;
-  $('bookletBleedMm').value='3';
-  restoreBookletTrimState(null);
-  $('bookletSourceSize').checked=pdfDedicatedBooklet();
   $('bookletCheck').checked=pdfDedicatedBooklet();
-  $('bookletSpineOptions').style.display = pdfDedicatedBooklet()?'':'none';
+  window.PdfBooklet.restore(null);
   updateActualSizeUi();
   $('previewScroll').innerHTML = '<div class="empty-state"><strong>PDF를 올리면 배치 결과가 여기에 나옵니다</strong><p>왼쪽 ‘파일’에서 PDF나 이미지를 올리세요.</p></div>';
   // Reset to new mode
@@ -3349,17 +3127,15 @@ $('resetBtn').addEventListener('click', () => {
 // Init: default print sheet, not a restriction on original PDF sizes.
 if(pdfDedicatedBooklet()){
   $('bookletCheck').checked=true;
-  $('bookletSourceSize').checked=true;
-  $('bookletSourceSize').disabled=true;
-  $('bookletSpineOptions').style.display='';
   $('paperSize').value='custom';
   $('customSizeRow').style.display='grid';
   $('customW').value='305';$('customH').value='457';
   $('marginH').value='0';$('marginV').value='0';$('gap').value='0';
   $('orientLand').classList.add('active');$('orientPort').classList.remove('active');
   $('showBorder').checked=false;$('autoDetectSize').checked=false;
-  updateActualSizeUi();
 }
+window.PdfBooklet.install();
+updateActualSizeUi();
 updateNupBadges();
 
 // ── Auto-preview watchdog ─────────────────────────────────────────────

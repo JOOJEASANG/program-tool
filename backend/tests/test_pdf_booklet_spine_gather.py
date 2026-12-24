@@ -120,10 +120,12 @@ def test_canonical_preview_geometry_and_page_size_ui_contract():
     html = (root / "pdf-editor/index.html").read_text(encoding="utf-8")
     layout = (root / "js/pdf-editor/layout-export.js").read_text(encoding="utf-8")
     lazy = (root / "js/pdf-editor/viewport-lazy-preview.js").read_text(encoding="utf-8")
-    for marker in ("function bookletSpineCell(", "window.PdfBookletSpineGeometry", 
-                   "bookletSpineGather", "actualSizePreset", "actualSizeScalePct",
-                   "booklet_spine_align:", "actualSizePreset:"):
+    # 미리보기의 두 길(전체, 필요한 면만)과 저장 요청이 모두 PdfBooklet 하나를 쓴다.
+    for marker in ("window.PdfBooklet.drawFace(", "window.PdfBooklet.requestFields()", "window.PdfBooklet.impose(pages)",
+                   "actualSizePreset", "actualSizeScalePct", "actualSizePreset:"):
         assert marker in html
-    assert "window.PdfBookletSpineGeometry?.cell(column, pw, margins)" in layout
-    assert "foldCell?.align || 'center'" in layout
+    assert "PdfBooklet.drawFace(" in layout
+    assert "PdfBooklet.requestFields()" in layout
     assert "const groups = booklet ? [{n:2, pages:sourcePages}]" in lazy
+    for removed in ("PdfBookletSpineGeometry", "bookletSpineCell"):
+        assert removed not in html + layout

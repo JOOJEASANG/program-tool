@@ -143,7 +143,7 @@ vm.runInContext(`
   var landscape = false;
   var _uploadMode = 'cont';
   function makeId() { return _nextId++; }
-  function detectPaperSizeMm() { return { name: 'a4' }; }
+  function applyDetectedPaper() {}
   function renderThumbs() {
     globalThis.renderThumbCalls += 1;
     if (globalThis.throwOnRenderThumbs) throw new Error('thumbnail UI failed');

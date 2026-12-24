@@ -2,7 +2,7 @@ import { advancedState, checkpoint, emitStateChange } from './state.js';
 import './paper-size.js';
 import './workspace-v2.js';
 import './layout-v3.js';
-import './workspace-reset.js?v=20261223-1';
+import './workspace-reset.js?v=20261224-2';
 import './workspace-inline-review-v4.js';
 import './workspace-page-sidebar-v7.js';
 import './workspace-page-list-stability-v12.js';

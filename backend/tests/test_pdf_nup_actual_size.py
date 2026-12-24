@@ -122,12 +122,12 @@ def test_pdf_layout_frontend_exposes_actual_mm_size_controls_and_server_contract
         "placement_width_mm",
         "placement_height_mm",
         "getActualSizeFit",
-        "getBookletLayout",
         "isBookletLayoutActive",
-        "getOutputLayout",
-        "bookletPreview",
         "현재 배치 칸",
     ):
         assert marker in index
 
     assert "한 쪽의 실제 크기 정하기" in manual
+    # 소책자의 크기는 책 크기 칸이 맡으므로 이 칸은 쓰지 않는다.
+    body = index.split("function getActualPlacementSize() {")[1].split("\n}")[0]
+    assert "if (isBookletLayoutActive()) return {enabled:false" in body

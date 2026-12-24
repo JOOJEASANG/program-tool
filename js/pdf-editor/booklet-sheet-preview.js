@@ -7,8 +7,6 @@
 
   const BUTTON_ID='bookletSheetPreviewButton';
   const PANEL_ID='bookletSheetPreviewPanel';
-  const STYLE_ID='bookletSheetPreviewStyles';
-  const NOTE_ID='classicBookletNote';
   const BOOKLET_NUP=2;
   let panelOpen=false;
   let triggerPatched=false;
@@ -52,20 +50,6 @@
     }catch(_){}
   }
 
-  function ensureNote(){
-    const row=$('bookletRow');
-    if(!row)return null;
-    let note=$(NOTE_ID);
-    if(!note){
-      note=document.createElement('div');
-      note.id=NOTE_ID;
-      note.className='classic-booklet-note';
-      note.innerHTML='<strong>소책자 전용</strong> 한 면에 좌·우 2쪽만 배치합니다. 페이지 수는 4의 배수로 자동 보충되고 앞·뒷면 순서는 자동 재정렬됩니다.';
-      row.insertAdjacentElement('afterend',note);
-    }
-    return note;
-  }
-
   function syncPerPageNupControls(active){
     document.querySelectorAll('#thumbArea .file-nup-select-v5, #thumbArea .thumb-file-sep select').forEach(select=>{
       if(active){
@@ -98,19 +82,9 @@
     row.style.display='';
     document.documentElement.classList.toggle('pdf-classic-booklet-active',active);
     if(fieldLabel)fieldLabel.textContent=active?'소책자 인쇄':normalNupLabel;
-    ensureNote();
     syncPerPageNupControls(active);
 
     if(active){
-      const spine=$('bookletSpineGather');
-      if(spine)spine.checked=true;
-      // The physical one-side size is central to booklet printing. Reveal it
-      // once per activation without taking away the user's ability to close it.
-      const sizeDetails=$('pdfActualSizeDisclosure');
-      if(sizeDetails&&!sizeDetails.dataset.bookletAutoOpened){
-        sizeDetails.open=true;
-        sizeDetails.dataset.bookletAutoOpened='1';
-      }
       if(!canonicalTabs){
         if(previousNormalNup===null){
           const current=activeNup();
@@ -119,16 +93,11 @@
         if(activeNup()!==BOOKLET_NUP)clickNup(BOOKLET_NUP);
       }else canonicalTabs.sync();
     }else if(restore&&!canonicalTabs&&previousNormalNup!==null){
-      $('pdfActualSizeDisclosure')?.removeAttribute('data-booklet-auto-opened');
       const restoreNup=previousNormalNup;
       previousNormalNup=null;
       clickNup(restoreNup);
     }
 
-    if(!active&&canonicalTabs) $('pdfActualSizeDisclosure')?.removeAttribute('data-booklet-auto-opened');
-    if(typeof updateBookletPadInfo==='function'){
-      try{updateBookletPadInfo();}catch(_){}
-    }
     syncVisibility();
     return true;
   }
@@ -163,6 +132,8 @@
     const logicalNumbers=new Map();
     active.forEach((page,index)=>logicalNumbers.set(page,index+1));
     const sides=[];
+    // 내지만 저장할 때도 책 전체에서 몇 번째 종이인지 그대로 적는다.
+    const firstFace=window.PdfBooklet?.plan().faces[0]?.index||0;
     for(let offset=0;offset<imposed.length;offset+=BOOKLET_NUP){
       const slots=imposed.slice(offset,offset+BOOKLET_NUP).map((page,slotIndex)=>{
         const blank=page?.pageType==='blank';
@@ -173,14 +144,14 @@
       sides.push({
         index:sides.length,
         face:sides.length%2===0?'front':'back',
-        sheetIndex:Math.floor(sides.length/2),
+        sheetIndex:Math.floor((sides.length+firstFace)/2),
         slots,
       });
     }
 
     const sheets=[];
     for(let i=0;i<sides.length;i+=2){
-      sheets.push({index:sheets.length,front:sides[i]||null,back:sides[i+1]||null});
+      sheets.push({index:sides[i].sheetIndex,front:sides[i],back:sides[i+1]||null});
     }
     const blankCount=sides.reduce((sum,side)=>sum+side.slots.filter(slot=>slot.blank).length,0);
     return {nup:BOOKLET_NUP,active,imposed,sides,sheets,blankCount};
@@ -274,15 +245,17 @@
     head.className='booklet-sheet-panel-head';
     head.innerHTML=`
       <div>
-        <div class="booklet-sheet-title">실제 소책자 용지 앞·뒷면</div>
-        <div class="booklet-sheet-summary">논리 ${plan.active.length}쪽 · 실제 종이 ${plan.sheets.length}장 · 출력면 ${plan.sides.length}면 · 빈쪽 ${plan.blankCount}쪽</div>
+        <div class="booklet-sheet-title">용지마다 앞면과 뒷면</div>
+        <div class="booklet-sheet-summary">원본 ${plan.active.length}쪽 · 용지 ${plan.sheets.length}장 · 출력면 ${plan.sides.length}면 · 빈 쪽 ${plan.blankCount}쪽</div>
       </div>
       <button type="button" class="booklet-sheet-close" aria-label="용지 미리보기 닫기">닫기</button>`;
     panel.appendChild(head);
 
     const notice=document.createElement('div');
     notice.className='booklet-sheet-notice';
-    notice.innerHTML='<strong>소책자 방식</strong> 각 출력면은 좌·우 2쪽으로 고정됩니다. 같은 카드의 앞면과 뒷면을 양면 인쇄한 뒤 가운데를 접으면 소책자 순서가 맞습니다. 프린터 넘김 방향은 기종과 급지 방향에 따라 첫 1부를 확인하세요.';
+    const flip=document.getElementById('bookletFlipName')?.textContent||'짧은 쪽 넘김';
+    notice.innerHTML='<strong></strong> 같은 카드의 앞면과 뒷면이 종이 한 장입니다. 배율은 실제 크기(100%)로 두고, 한 장만 먼저 찍어 앞뒤를 확인하세요.';
+    notice.firstChild.textContent='양면 인쇄는 ‘'+flip+'’으로 찍습니다.';
     panel.appendChild(notice);
 
     const list=document.createElement('div');
@@ -292,7 +265,7 @@
       card.className='booklet-sheet-card';
       const cardHead=document.createElement('div');
       cardHead.className='booklet-sheet-card-head';
-      cardHead.innerHTML=`<strong>용지 ${sheet.index+1}</strong><span>소책자 · 좌/우 2쪽 · 앞/뒤 한 장</span>`;
+      cardHead.innerHTML=`<strong>용지 ${sheet.index+1}</strong><span>앞·뒤 한 장</span>`;
       card.appendChild(cardHead);
       const pair=document.createElement('div');
       pair.className='booklet-sheet-pair';
@@ -351,7 +324,6 @@
     const row=$('bookletRow');
     const grid=$('nupGrid');
     if(row)row.style.display='';
-    ensureNote();
     const fieldLabel=grid?.closest('.field')?.querySelector(':scope > label');
     if(fieldLabel&&!fieldLabel.dataset.classicBookletNormalLabel){
       fieldLabel.dataset.classicBookletNormalLabel=fieldLabel.textContent||normalNupLabel;

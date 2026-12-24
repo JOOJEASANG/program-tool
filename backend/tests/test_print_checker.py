@@ -13,13 +13,13 @@ def test_print_checker_html_loads_stabilized_tool():
     assert "인쇄물 검토" in html
     assert "design-cover-maker.js" not in html
     assert "design-cover-maker.css" not in html
-    assert "print-checker.js?v=20261223-1" in html
-    assert "print-checker.css?v=20261223-1" in html
+    assert "print-checker.js?v=20261224-2" in html
+    assert "print-checker.css?v=20261224-2" in html
     assert "reliability.js?v=20260904-1" in html
     assert "firebase-firestore-compat.js" in html
-    assert "js/print-checker/access.js?v=20261223-1" in html
+    assert "js/print-checker/access.js?v=20261224-2" in html
     assert "js/pdf-daily-free.js" not in html
-    assert "js/print-checker/defaults-live.js?v=20261223-1" in html
+    assert "js/print-checker/defaults-live.js?v=20261224-2" in html
     for element_id in (
         "productGrid", "uploadZone", "specForm", "reportSection", "previewCanvas",
         "uploadFileInfo", "canvasFileInfo", "sideSelectRow",

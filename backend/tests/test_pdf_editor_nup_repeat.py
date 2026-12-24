@@ -11,7 +11,7 @@ def test_lightweight_pdf_editor_loads_same_page_repeat_module():
     runtime = RUNTIME.read_text(encoding="utf-8")
 
     assert "function loadNupRepeat()" in runtime
-    assert "/js/pdf-editor/nup-repeat.js?v=20261223-1" in runtime
+    assert "/js/pdf-editor/nup-repeat.js?v=20261224-2" in runtime
     assert ".then(()=>advanced?loadAdvancedRuntime():(document.documentElement.dataset.pdfDedicatedApp==='booklet'?true:loadNupRepeat()))" in runtime
 
 

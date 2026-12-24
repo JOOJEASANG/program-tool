@@ -70,7 +70,7 @@ def test_export_guard_and_session_controls_cover_pdf_layout_options():
     assert "$('pnEnabled').checked = pnEnabled" in page
     assert "invalidRange = ['pn', 'hf']" in page
     assert "repeatMode) return" in (ROOT / "js/pdf-editor/layout-export.js").read_text(encoding="utf-8")
-    assert "layout-export.js?v=20261223-1" in core
+    assert "layout-export.js?v=20261224-2" in core
 
 
 def test_four_up_repeat_places_page_number_and_header_in_every_cell():

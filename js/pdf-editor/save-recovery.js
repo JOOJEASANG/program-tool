@@ -250,15 +250,9 @@
         if ($('cropMarksSettings')) $('cropMarksSettings').style.display = crop.enabled ? 'block' : 'none';
       }
     } catch (_) {}
-    try {
-      const flip = checkpoint.serializedState?.bookletFlip;
-      if (flip && $('bookletFlipSelectV2')) $('bookletFlipSelectV2').value = flip;
-    } catch (_) {}
-
     try { renderThumbs(); } catch (_) {}
     try { if (typeof updateNupBadges === 'function') updateNupBadges(); } catch (_) {}
-    try { if (typeof updateBookletPadInfo === 'function') updateBookletPadInfo(); } catch (_) {}
-    try { if (window.PdfBookletPrintGuide?.refresh) window.PdfBookletPrintGuide.refresh(); } catch (_) {}
+    try { window.PdfBooklet?.refresh(); } catch (_) {}
     try {
       if (window.PdfLivePreview?.request) window.PdfLivePreview.request(180, false);
       else if (typeof schedulePreview === 'function') schedulePreview(180);
