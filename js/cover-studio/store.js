@@ -1,10 +1,10 @@
-/* 표지 디자인 제작 — 자동 저장(이 브라우저), 내 작업(계정), 백업 파일, 예전 표지 보관함. */
+/* 표지 디자인 제작 — 자동 저장(이 브라우저), 내 작업과 내 프롬프트(계정), 백업 파일, 예전 표지 보관함. */
 (() => {
   'use strict';
   const CS = window.CoverStudio = window.CoverStudio || {};
   const M = CS.model, A = CS.assets;
   const FORMAT = 'program-studio-cover', PRESET = 'cover-studio';
-  const CLOUD_LIMIT = 30 * 1024 * 1024, CLOUD_COUNT = 8;
+  const CLOUD_LIMIT = 30 * 1024 * 1024, CLOUD_COUNT = 8, PROMPT_COUNT = 30;
 
   /* ---- 이 브라우저 자동 저장 ---- */
   let opening = null;
@@ -50,8 +50,9 @@
     reader.readAsDataURL(blob);
   });
   async function pack(doc) {
-    const clean = {...doc, made: [], cloudId: ''}, assets = [];
-    for (const id of M.usedAssets(doc, false)) {
+    // 만든 디자인은 표지에 쓰고 있는 것만 넣습니다. 그림은 어차피 들어가고, 프롬프트를 다시 쓸 수 있습니다.
+    const used = M.usedAssets(doc, false), clean = {...doc, made: doc.made.filter(m => used.has(m.asset)), cloudId: ''}, assets = [];
+    for (const id of used) {
       const asset = A.get(id);
       if (asset) assets.push({id, name: asset.name, data: await base64(asset.blob)});
     }
@@ -74,7 +75,8 @@
     const rename = holder => { if (holder && names.has(holder.asset)) holder.asset = names.get(holder.asset); };
     M.FACES.forEach(face => rename(doc.faces[face].art));
     doc.items.forEach(rename);
-    doc.cloudId = ''; doc.made = [];
+    doc.made = doc.made.filter(m => names.has(m.asset)); doc.made.forEach(rename);
+    doc.cloudId = '';
     return {doc, failed: [...used].filter(id => !names.has(id)).length};
   }
 
@@ -124,17 +126,74 @@
     services().storage.ref(row.storagePath).delete().catch(() => {});
   }
 
-  /* ---- 예전 “표지 디자인” 보관함: 배경과 문구를 새 작업으로 옮깁니다 ---- */
-  async function listOld() {
-    const snapshot = await services().db.collection('users').doc(user().uid).collection('ai_design_gallery').orderBy('createdAt', 'desc').limit(60).get(), rows = [];
-    snapshot.forEach(row => { const data = row.data(); if (data.backgroundPath && (data.workshop || 'cover') === 'cover') rows.push(data); });
+  /* ---- 내 프롬프트(계정) ---- */
+  // 자리 번호가 곧 기록 이름입니다. 규칙에서 p00~p29만 받으므로 한 사람이 30개를 넘길 수 없습니다.
+  const slots = Array.from({length: PROMPT_COUNT}, (_, i) => 'p' + String(i).padStart(2, '0'));
+  const prompts = () => services().db.collection('users').doc(user().uid).collection('cover_prompts');
+  const samePrompt = (a, b) => JSON.stringify(M.normalizePrompt(a)) === JSON.stringify(M.normalizePrompt(b));
+  function normalizeRow(raw) {
+    return {
+      ...M.normalizePrompt(raw), id: String(raw?.id || ''), name: String(raw?.name || '').slice(0, 60) || '이름 없는 프롬프트',
+      thumb: A.isThumb(raw?.thumb) ? raw.thumb : '', createdAt: raw?.createdAt || null, updatedAt: raw?.updatedAt || null
+    };
+  }
+  async function listPrompts() {
+    const snapshot = await prompts().orderBy('updatedAt', 'desc').limit(PROMPT_COUNT).get(), rows = [];
+    snapshot.forEach(row => rows.push(normalizeRow(row.data())));
     return rows;
   }
+  /* 같은 프롬프트가 이미 있으면 새로 늘리지 않고 이름과 그림만 고칩니다. id를 주면 그 기록을 고칩니다. */
+  async function savePrompt(entry) {
+    const rows = await listPrompts(), old = entry.id ? rows.find(r => r.id === entry.id) : rows.find(r => samePrompt(r, entry));
+    if (entry.id && !old) throw new Error('이 프롬프트는 이미 지워졌습니다. 목록을 다시 열어 주세요.');
+    const id = old ? old.id : slots.find(slot => !rows.some(r => r.id === slot));
+    if (!id) throw new Error(`프롬프트는 ${PROMPT_COUNT}개까지 저장합니다. 쓰지 않는 것을 지운 뒤 다시 저장해 주세요.`);
+    const ref = prompts().doc(id), now = window.firebase.firestore.Timestamp.now();
+    if (!old && (await ref.get()).exists) throw new Error('저장하는 사이 목록이 바뀌었습니다. 저장을 다시 눌러 주세요.');
+    await ref.set({
+      id, name: (String(entry.name || '').trim() || '이름 없는 프롬프트').slice(0, 60), ...M.normalizePrompt(entry),
+      thumb: A.isThumb(entry.thumb) ? entry.thumb : old?.thumb || '', updatedAt: now, createdAt: old?.createdAt || now
+    });
+    return id;
+  }
+  const removePrompt = id => prompts().doc(id).delete();
+
+  /* ---- 예전 “표지 디자인” 보관함: 배경과 문구, 프롬프트를 새 작업으로 옮깁니다 ---- */
+  async function oldRows() {
+    const snapshot = await services().db.collection('users').doc(user().uid).collection('ai_design_gallery').orderBy('createdAt', 'desc').limit(60).get(), rows = [];
+    snapshot.forEach(row => { const data = row.data(); if ((data.workshop || 'cover') === 'cover') rows.push(data); });
+    return rows;
+  }
+  const listOld = async () => (await oldRows()).filter(row => row.backgroundPath);
+  // 예전 편집기가 스타일 칸에 미리 채워 두던 문구의 지문. 고치지 않은 기본 문구는 지금의 ‘종류’가 대신합니다.
+  const OLD_DEFAULTS = new Set([
+    1997765431, 325050868, -1183521417, -1338708555, 1261197756, 1347700378, 642807818, 287241029,
+    202475350, 1549076154, -566823761, 1399833089, 155097529, 1008081061, -332090908, -1160696064
+  ]);
+  const mark = text => [...text].reduce((h, ch) => (Math.imul(h, 31) + ch.codePointAt(0)) | 0, 7);
+  const OLD_LOOKS = {
+    visualMode: {editorial: '출판물 같은 편집 디자인', geometry: '도형과 패턴', infographic: '인포그래픽', photo: '사진', illustration: '일러스트', hybrid: '사진과 그래픽을 함께'},
+    colorIntensity: {soft: '은은한 색', vivid: '선명한 색', premium: '짙고 고급스러운 색'},
+    designMood: {trust: '신뢰감 있는 분위기', refined: '세련된 분위기', warm: '따뜻한 분위기', dynamic: '역동적인 분위기'}
+  };
+  function oldState(row) { try { return JSON.parse(row.stateJson || '{}') || {}; } catch (_) { return {}; } }
+  function convertOldPrompt(row, old = oldState(row)) {
+    const line = value => String(value || '').trim(), style = line(row.prompt || old.stylePrompt), preset = {premium: 'report', forum: 'event'}[row.presetId] || row.presetId;
+    const looks = Object.entries(OLD_LOOKS).map(([key, words]) => words[old[key]]).filter(Boolean);
+    if (/^#[0-9a-f]{6}$/i.test(line(old.primaryColor)) && line(old.primaryColor).toLowerCase() !== '#315c8c') looks.push('주조색 ' + line(old.primaryColor));
+    return M.normalizePrompt({
+      preset, quality: row.qualityMode, title: old.titleSpace,
+      request: [OLD_DEFAULTS.has(mark(style)) ? '' : style, line(old.additionalPrompt), line(old.theme) && '주제: ' + line(old.theme), looks.join(', ')].filter(Boolean).join('\n')
+    });
+  }
+  async function listOldPrompts() {
+    return (await oldRows()).map(row => ({...convertOldPrompt(row), name: String(row.title || '예전 표지').slice(0, 60), imagePath: String(row.imagePath || ''), createdAt: row.createdAt}));
+  }
+  const fileUrl = path => services().storage.ref(path).getDownloadURL();
   function convertOld(row) {
-    let old = {};
-    try { old = JSON.parse(row.stateJson || '{}') || {}; } catch (_) { /* 설정 없이 배경만 옮깁니다. */ }
-    const doc = M.newDoc(), spread = row.coverMode === 'spread' || row.coverMode === 'frontBack';
+    const old = oldState(row), doc = M.newDoc(), spread = row.coverMode === 'spread' || row.coverMode === 'frontBack';
     doc.name = String(row.title || '').slice(0, 80);
+    doc.ai = {...doc.ai, ...convertOldPrompt(row, old), target: spread ? 'spread' : row.coverMode === 'back' ? 'back' : 'front'};
     doc.spec = M.normalizeSpec({
       w: row.trimWidth || old.trimW, h: row.trimHeight || old.trimH, bleed: old.bleed, safe: old.safeZone,
       spineMode: row.coverMode === 'frontBack' ? 'none' : 'manual', spine: old.spine
@@ -157,8 +216,12 @@
   async function openOld(row) {
     const asset = await A.add(await download(row.backgroundPath), {name: '예전 표지 배경'}), {doc, faces, scope} = convertOld(row);
     faces.forEach(face => { doc.faces[face].art = {asset: asset.id, scope, zoom: 1, dx: 0, dy: 0}; });
+    doc.made = [{asset: asset.id, target: doc.ai.target, ...M.normalizePrompt(doc.ai)}];
     return {doc, failed: 0};
   }
 
-  CS.store = {saveLocal, loadLocal, pack, unpack, list, save, open, remove, listOld, openOld, convertOld, CLOUD_COUNT};
+  CS.store = {
+    saveLocal, loadLocal, pack, unpack, list, save, open, remove, listOld, openOld, convertOld, CLOUD_COUNT,
+    listPrompts, savePrompt, removePrompt, samePrompt, convertOldPrompt, listOldPrompts, fileUrl, download, PROMPT_COUNT
+  };
 })();

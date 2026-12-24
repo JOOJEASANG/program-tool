@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COVER_MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "app")
+COVER_MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "app")
 
 APP_ROUTES = {
     "'pdf-layout'": "/pdf-editor/?app=layout",

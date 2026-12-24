@@ -395,6 +395,51 @@ test('cloud design metadata is owner-only, approved-only and schema bounded', as
   await assertSucceeds(deleteDoc(doc(ownerDb, refPath)));
 });
 
+test('saved cover prompts are owner-only, approved-only, bounded and capped at 30 slots', async () => {
+  await seedPermission('prompt-owner', 'approved');
+  await seedPermission('prompt-other', 'approved');
+  await seedPermission('prompt-pending', 'pending');
+  const ownerDb = env.authenticatedContext('prompt-owner', { email: 'owner@example.com' }).firestore();
+  const otherDb = env.authenticatedContext('prompt-other', { email: 'other@example.com' }).firestore();
+  const pendingDb = env.authenticatedContext('prompt-pending', { email: 'pending@example.com' }).firestore();
+  const folder = 'users/prompt-owner/cover_prompts';
+  const createdAt = new Date('2026-12-24T00:00:00Z');
+  const prompt = {
+    id: 'p00',
+    name: '아침 산',
+    preset: 'report',
+    request: '해 뜨는 산 능선\n따뜻한 아이보리',
+    title: 'top',
+    quality: 'standard',
+    thumb: 'data:image/jpeg;base64,' + '/9j/4AAQ'.repeat(4000),
+    createdAt,
+    updatedAt: createdAt,
+  };
+
+  await assertSucceeds(setDoc(doc(ownerDb, folder, 'p00'), prompt));
+  await assertSucceeds(setDoc(doc(ownerDb, folder, 'p29'), { ...prompt, id: 'p29', request: '', thumb: '' }));
+  await assertSucceeds(getDocs(query(collection(ownerDb, folder), orderBy('updatedAt', 'desc'))));
+  await assertSucceeds(updateDoc(doc(ownerDb, folder, 'p00'), { name: '아침 산 표준', updatedAt: new Date('2026-12-25T00:00:00Z') }));
+  await assertFails(updateDoc(doc(ownerDb, folder, 'p00'), { createdAt: new Date('2026-12-25T00:00:00Z') }));
+
+  await assertFails(getDocs(collection(otherDb, folder)));
+  await assertFails(setDoc(doc(otherDb, folder, 'p01'), { ...prompt, id: 'p01' }));
+  await assertFails(setDoc(doc(pendingDb, 'users/prompt-pending/cover_prompts/p00'), prompt));
+
+  for (const [slot, change] of [
+    ['p30', {}], ['p1', {}], ['extra', {}],
+    ['p01', { id: 'p02' }], ['p01', { name: '' }], ['p01', { name: '가'.repeat(61) }],
+    ['p01', { request: '가'.repeat(2001) }], ['p01', { title: 'left' }], ['p01', { quality: 'ultra' }], ['p01', { preset: 'a/b' }],
+    ['p01', { thumb: 'https://example.com/a.jpg' }], ['p01', { thumb: 'data:image/jpeg;base64,' + 'A'.repeat(60000) }],
+    ['p01', { createdAt: 1 }], ['p01', { unexpected: true }],
+  ]) {
+    await assertFails(setDoc(doc(ownerDb, folder, slot), { ...prompt, id: slot, ...change }));
+  }
+
+  await assertFails(deleteDoc(doc(otherDb, folder, 'p00')));
+  await assertSucceeds(deleteDoc(doc(ownerDb, folder, 'p00')));
+});
+
 test('pending design owners cannot read or save cloud projects', async () => {
   await seedPermission('pending-design-owner', 'pending');
   const refPath = 'users/pending-design-owner/design_projects/design_alpha';

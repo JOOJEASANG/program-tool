@@ -98,13 +98,15 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/cover-studio/stage.js`: 캔버스 표시와 직접 조작
 - `js/cover-studio/ai.js`: AI 배경 요청
 - `js/cover-studio/export.js`: PDF·PNG 출력
-- `js/cover-studio/store.js`: 브라우저·계정·백업 파일 저장, 예전 보관함 변환
+- `js/cover-studio/store.js`: 브라우저·계정·백업 파일 저장, 내 프롬프트 저장, 예전 보관함 변환
+- `js/cover-studio/prompts.js`: 내 프롬프트 창(저장·불러오기·이름 바꾸기·지우기)
 - `js/cover-studio/app.js`: 도구 패널과 작업 상태
 - `backend/routers/preflight_ai_design.py`, `backend/services/ai_cover_image.py`
 
 현재 정책:
 
 - 배경과 요소는 면(뒷표지·책등·앞표지)마다 따로 저장하고, AI는 배경 그림만 만듦
+- 내 프롬프트는 `users/{uid}/cover_prompts/{p00~p29}`에 저장. Firestore 규칙이 자리 번호로 30개 상한을 보장
 - OpenAI API 키는 브라우저에 노출하지 않음
 - 장시간 생성 요청은 Firebase ID 토큰을 포함해 Functions 직접 URL로 전송
 - 글자와 도형은 벡터로 출력하며 색상은 RGB

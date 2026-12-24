@@ -42,6 +42,26 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.createdAt is timestamp;
     }
+    // 표지 디자인 제작의 내 프롬프트. 자리 번호(p00~p29)만 허용해 한 사람이 30개를 넘지 못합니다.
+    function validCoverPrompt(promptId){
+      return promptId.matches('^p[0-2][0-9]$')
+        && request.resource.data.keys().hasOnly(['id','name','preset','request','title','quality','thumb','updatedAt','createdAt'])
+        && request.resource.data.id == promptId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.preset is string
+        && request.resource.data.preset.matches('^[A-Za-z0-9_-]{1,60}$')
+        && request.resource.data.request is string
+        && request.resource.data.request.size() <= 2000
+        && request.resource.data.title in ['auto','top','middle','bottom']
+        && request.resource.data.quality in ['standard','high']
+        && request.resource.data.thumb is string
+        && request.resource.data.thumb.size() <= 60000
+        && (request.resource.data.thumb == '' || request.resource.data.thumb.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'))
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.createdAt is timestamp;
+    }
     function validAiDesignGalleryMetadata(uid, designId){
       return designId.matches('^[A-Za-z0-9_-]{8,80}$')
         && request.resource.data.keys().hasOnly([
@@ -189,6 +209,16 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && approved(uid)
         && validDesignProjectMetadata(uid, projectId)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+
+    match /users/{uid}/cover_prompts/{promptId} {
+      allow read: if isOwner(uid) && approved(uid);
+      allow create: if isOwner(uid) && approved(uid) && validCoverPrompt(promptId);
+      allow update: if isOwner(uid)
+        && approved(uid)
+        && validCoverPrompt(promptId)
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isOwner(uid);
     }

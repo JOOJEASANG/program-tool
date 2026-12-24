@@ -29,8 +29,8 @@ const firebaseStub = `(() => {
   const user = {uid: 'u1', email: 'smoke@example.test', displayName: '시험', getIdToken: async () => 'token', getIdTokenResult: async () => ({claims: {}})};
   const docs = {'user_permissions/u1': {status: 'approved'}};
   const auth = {currentUser: user, onAuthStateChanged(cb) { setTimeout(() => cb(user), 0); return () => {}; }, setPersistence: async () => {}, signOut: async () => {}};
-  const doc = p => ({id: p.split('/').pop(), collection: n => col(p + '/' + n), get: async () => ({exists: p in docs, data: () => docs[p]}), set: async d => { docs[p] = d; }, onSnapshot: () => () => {}});
-  const col = p => { const q = {doc: id => doc(p + '/' + id), orderBy: () => q, limit: () => q, where: () => q, get: async () => ({forEach() {}, docs: [], size: 0, empty: true})}; return q; };
+  const doc = p => ({id: p.split('/').pop(), collection: n => col(p + '/' + n), get: async () => ({exists: p in docs, data: () => docs[p]}), set: async d => { docs[p] = d; }, delete: async () => { delete docs[p]; }, onSnapshot: () => () => {}});
+  const col = p => { const q = {doc: id => doc(p + '/' + id), orderBy: () => q, limit: () => q, where: () => q, get: async () => { const rows = Object.keys(docs).filter(k => k.startsWith(p + '/')).map(k => ({data: () => docs[k]})); return {forEach: f => rows.forEach(f), docs: rows, size: rows.length, empty: !rows.length}; }}; return q; };
   const authFactory = () => auth; authFactory.Auth = {Persistence: {LOCAL: 'local'}}; authFactory.GoogleAuthProvider = class { setCustomParameters() {} };
   const store = () => ({collection: col, doc}); store.FieldValue = {serverTimestamp() {}}; store.Timestamp = {now: () => ({toDate: () => new Date()})};
   window.firebase = {apps: [], initializeApp() { this.apps.push(1); return {}; }, app: () => ({options: {}}), auth: authFactory, firestore: store, storage: () => ({ref: () => ({})})};
@@ -99,6 +99,26 @@ try {
   assert.equal(now.faces.back.art, null); assert.equal(now.faces.back.color, '#ddeedd');
   assert.equal(requests.length, 1); assert.equal(requests[0].cover_mode, 'front');
   assert.notEqual(now.faces.spine.color, '#ffffff', '책등 색이 앞표지를 따라감');
+
+  // 잘 나온 디자인의 프롬프트를 저장하고, 다른 요청으로 바꾼 뒤 다시 불러옵니다.
+  await page.click('.cs-made-more');
+  await page.waitForSelector('#promptThumb:not([hidden])');
+  await page.waitForFunction(() => document.getElementById('promptNote').textContent.includes('아직 저장한 프롬프트가 없습니다'));
+  await page.fill('#promptName', '아침 산');
+  await page.click('#promptSave');
+  await page.waitForSelector('#promptList .cs-prompt');
+  assert.match(await page.getAttribute('#promptList img', 'src'), /^data:image\/jpeg;base64,/, '작은 그림도 저장');
+  await page.click('#promptClose');
+  await page.fill('#aiRequest', '');
+  await page.click('#aiPresets button[value="event"]');
+  await page.click('[data-ai="target"] button[value="back"]');
+  await page.click('#promptOpen');
+  await page.locator('#promptList button', {hasText: '불러오기'}).click();
+  now = await doc();
+  assert.deepEqual([now.ai.request, now.ai.preset, now.ai.target], ['산 능선', 'report', 'back'], '프롬프트만 바뀌고 채울 면은 그대로');
+  assert.equal(await page.inputValue('#aiRequest'), '산 능선');
+  assert.equal(await page.locator('#promptDialog').evaluate(node => node.open), false);
+  assert.equal(requests.length, 1, '불러오기만으로는 AI를 부르지 않음');
 
   // 면마다 보기
   for (const face of ['back', 'spine', 'front']) {

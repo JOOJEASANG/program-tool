@@ -93,5 +93,48 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   assert.deepEqual(plain(old.doc.items.map(i => [i.face, i.text])), [['front', '연차보고서'], ['back', '소개'], ['spine', '책등']]);
   assert.deepEqual(plain(S.convertOld({coverMode: 'back', stateJson: '{깨진'}).faces), ['back']);
   assert.equal(typeof A.edgeColor, 'undefined');
+
+  // 예전 프롬프트: 직접 쓴 요청은 모두 옮기고, 편집기가 채워 두던 기본 문구만 뺍니다.
+  const looks = {additionalPrompt: '매화 한 송이', theme: '전통', designMood: 'warm', visualMode: 'photo', titleSpace: 'bottom', primaryColor: '#AA3322'};
+  const past = S.convertOldPrompt({prompt: '한지 질감', presetId: 'premium', qualityMode: 'high', stateJson: JSON.stringify(looks)});
+  assert.deepEqual(plain(past), {preset: 'report', request: '한지 질감\n매화 한 송이\n주제: 전통\n사진, 따뜻한 분위기, 주조색 #AA3322', title: 'bottom', quality: 'high'});
+  const filled = '행사·포럼·컨퍼런스용 표지를 만들어 주세요. 단순 보고서 도형에서 벗어나 포스터처럼 리듬감 있고 시선을 끄는 구성을 사용하세요. 블루·퍼플·코랄·오렌지 등 세련된 중채도 포인트와 빛·움직임·공간감·사진 또는 일러스트 요소를 활용할 수 있습니다. 단, 실제 글자나 로고는 생성하지 말고 제목 영역은 확보해 주세요.';
+  assert.equal(S.convertOldPrompt({prompt: filled + ' 눈 내리는 밤', presetId: 'forum'}).request, filled + ' 눈 내리는 밤');
+  assert.deepEqual(plain(S.convertOldPrompt({prompt: filled, presetId: 'forum', stateJson: '{깨진'})), {preset: 'event', request: '', title: 'auto', quality: 'standard'});
+  const reopened = S.convertOld({coverMode: 'back', prompt: '한지 질감', presetId: 'report'}).doc.ai;
+  assert.deepEqual([reopened.target, reopened.request], ['back', '한지 질감']);
+
+  // 만든 디자인은 요청과 함께 종류·문구 자리·화질을 기억합니다. 예전 기록은 요청 문구만 남깁니다.
+  const madeDoc = M.normalizeDoc({made: [{asset: 'a1', target: 'back', request: '산', preset: 'event', title: 'top', quality: 'high', extra: 1}, {asset: 'a2', request: '강'}]});
+  assert.deepEqual(plain(madeDoc.made), [{asset: 'a1', target: 'back', preset: 'event', request: '산', title: 'top', quality: 'high'}, {asset: 'a2', target: 'front', request: '강'}]);
+
+  // 내 프롬프트: 저장, 같은 내용은 한 번만, 이름 바꾸기, 30개 상한, 지운 자리 다시 쓰기
+  const cloud = new Map(), at = path => ({get: async () => ({exists: cloud.has(path), data: () => cloud.get(path)}), set: async data => { cloud.set(path, plain(data)); }, delete: async () => { cloud.delete(path); }, collection: name => group(path + '/' + name)});
+  const group = path => { const q = {doc: id => at(path + '/' + id), orderBy: () => q, limit: () => q, get: async () => ({forEach: f => [...cloud].filter(([key]) => key.startsWith(path + '/')).sort((a, b) => b[1].updatedAt - a[1].updatedAt).forEach(([, data]) => f({data: () => data}))})}; return q; };
+  let clock = 0;
+  Object.assign(sandbox.window, {auth: {currentUser: {uid: 'u1'}}, db: {collection: group}, storage: {}, firebase: {firestore: {Timestamp: {now: () => ++clock}}}});
+  const sun = {name: '아침 산', preset: 'report', request: '해 뜨는 산', title: 'top', quality: 'standard', thumb: 'data:image/jpeg;base64,/9j/4AA='};
+  assert.equal(await S.savePrompt(sun), 'p00');
+  assert.deepEqual([...cloud.keys()], ['users/u1/cover_prompts/p00']);
+  assert.equal(await S.savePrompt({...sun, name: '아침 산 표준', thumb: ''}), 'p00');
+  assert.deepEqual(plain((await S.listPrompts()).map(p => [p.id, p.name, p.thumb, p.createdAt, p.updatedAt])), [['p00', '아침 산 표준', sun.thumb, 1, 2]]);
+  assert.equal(await S.savePrompt({...sun, quality: 'high', thumb: 'data:text/html;base64,PHN2Zz4='}), 'p01');
+  assert.equal(cloud.get('users/u1/cover_prompts/p01').thumb, '');
+  for (let i = 2; i < 30; i++) await S.savePrompt({...sun, request: '요청 ' + i});
+  await assert.rejects(S.savePrompt({...sun, request: '하나 더'}), /30개까지 저장합니다/);
+  await S.removePrompt('p05');
+  assert.equal(await S.savePrompt({...sun, request: '하나 더'}), 'p05');
+  await S.removePrompt('p07');
+  await assert.rejects(S.savePrompt({...sun, id: 'p07'}), /이미 지워졌습니다/);
+  assert.equal(cloud.size, 29);
+
+  // 계정·백업 파일에는 표지에 쓰고 있는 디자인의 프롬프트만 함께 넣습니다.
+  sandbox.FileReader = class { readAsDataURL(blob) { blob.arrayBuffer().then(b => { this.result = 'data:x;base64,' + Buffer.from(b).toString('base64'); this.onload(); }); } };
+  const packed = M.newDoc();
+  ['use', 'old'].forEach(id => A.store.set(id, {id, name: id, blob: new Blob(['x'])}));
+  packed.faces.front.art = {asset: 'use', scope: 'face', zoom: 1, dx: 0, dy: 0};
+  packed.made = [{asset: 'old', target: 'front', request: '버린 그림'}, {asset: 'use', target: 'front', preset: 'event', request: '쓰는 그림', title: 'auto', quality: 'standard'}];
+  const file = JSON.parse(await (await S.pack(packed)).text());
+  assert.deepEqual([file.doc.made.map(m => m.request), file.assets.map(a => a.id)], [['쓰는 그림'], ['use']]);
   console.log('cover studio behavior passed');
 })().catch(error => { console.error(error); process.exit(1); });

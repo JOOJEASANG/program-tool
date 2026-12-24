@@ -9,7 +9,7 @@
   const HISTORY = 100;
 
   let stage, uid = '', dirtyCloud = false, busyAi = false, timer = 0, aiTimer = 0, uploadTarget = null, started = false;
-  let undo = [], redo = [], pending = null;
+  let undo = [], redo = [], pending = null, prompts = null;
 
   const app = {
     doc: M.newDoc(), view: 'spread', face: 'front', tool: 'size', sel: new Set(), zoom: 1, guides: true,
@@ -180,7 +180,11 @@
       img.src = A.get(m.asset).url; img.alt = '';
       b.append(img, make('span', '', {front: '앞', back: '뒤', spread: '전체'}[m.target]));
       b.addEventListener('click', () => applyMade(m));
-      return b;
+      const cell = make('div'), more = make('button', 'cs-made-more', '프롬프트');
+      more.type = 'button'; more.setAttribute('aria-label', '이 디자인의 프롬프트 보기');
+      more.addEventListener('click', () => prompts.showMade(m));
+      cell.append(b, more);
+      return cell;
     }));
   }
   function syncBg(geo) {
@@ -355,17 +359,17 @@
   async function generate() {
     if (busyAi) return;
     if (!CS.ai.supported(app.doc)) return toast('이 비율로는 AI 디자인을 만들 수 없습니다. 규격을 확인해 주세요.', true);
-    const target = app.doc.ai.target, request = app.doc.ai.request.trim(), started = Date.now();
+    const {target} = app.doc.ai, sent = M.normalizePrompt(app.doc.ai), started = Date.now();
     busyAi = true;
     $('aiGenerate').disabled = true;
     const tick = () => { $('aiGenerate').textContent = `만드는 중… ${Math.round((Date.now() - started) / 1000)}초`; };
     tick(); aiTimer = setInterval(tick, 1000);
     $('aiNote').textContent = '보통 1~2분 걸립니다. 그동안 문구와 이미지를 계속 편집할 수 있습니다.';
     try {
-      const asset = await A.add(await CS.ai.generate(app.doc), {name: 'AI 디자인'}), made = {asset: asset.id, target, request};
+      const asset = await A.add(await CS.ai.generate(app.doc), {name: 'AI 디자인'}), made = {asset: asset.id, target, ...sent, request: sent.request.trim()};
       app.doc.made = [made, ...app.doc.made].slice(0, 12);
       await applyMade(made);
-      toast({front: '앞표지', back: '뒷표지', spread: '전체 표지'}[target] + ' 디자인을 채웠습니다. 마음에 들지 않으면 되돌리기를 누르세요.');
+      toast({front: '앞표지', back: '뒷표지', spread: '전체 표지'}[target] + ' 디자인을 채웠습니다. 마음에 들면 프롬프트 저장을, 아니면 되돌리기를 누르세요.');
     } catch (error) { fail(error); }
     finally { busyAi = false; clearInterval(aiTimer); touched(); render(); }
   }
@@ -467,6 +471,7 @@
       });
     });
     $('aiGenerate').addEventListener('click', generate);
+    prompts = CS.prompts.create({app, $, make, toast, friendly, dateText, touched, render});
 
     const face = () => app.doc.faces[app.face];
     $('bgColor').addEventListener('input', event => { app.begin(); face().color = event.target.value; if (app.face === 'spine') face().auto = false; app.live(); });
@@ -576,7 +581,7 @@
     });
   }
   function keys(event) {
-    if ($('exportDialog').open || document.querySelector('.ps-manual-layer.open')) return;
+    if (document.querySelector('dialog[open]') || document.querySelector('.ps-manual-layer.open')) return;
     const typing = event.target.closest?.('input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,select'), ctrl = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
     if (ctrl && key === 's') { event.preventDefault(); saveNow(); return; }
     if (typing) return;
