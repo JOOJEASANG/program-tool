@@ -1,5 +1,4 @@
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,7 +13,8 @@ def source(relative: str) -> str:
 
 def open_app(key: str) -> str:
     """apps/index.html의 이동 코드를 실제로 실행해 어디로 가는지 돌려준다."""
-    script = re.search(r"<script>(.*?)</script>", source("apps/index.html"), re.S).group(1)
+    script = source("apps/index.html").partition("<script>")[2].partition("</script>")[0]
+    assert "location.replace" in script
     code = (
         "const location={pathname:%s,replace(to){console.log(to)}};" % json.dumps(f"/apps/{key}")
         + script

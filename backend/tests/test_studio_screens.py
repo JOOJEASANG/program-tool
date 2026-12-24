@@ -75,11 +75,12 @@ def test_every_work_screen_uses_the_same_shell_and_tool_rail():
             assert set(tools) <= set(re.findall(r"""(?:data-ps-tool=|psTool ?= ?)["']([a-z]+)""", parts)), screen
 
 
-def test_pages_share_the_font_and_icon_and_never_load_retired_layers():
+def test_pages_share_the_font_and_never_load_retired_layers():
     for path in (*WORK.values(), *SITE, "ai-design-maker/index.html"):
         page = read(path)
         assert "pretendard@v1.3.9" in page, path
-        assert 'rel="icon"' in page, path
+        # 탭 아이콘은 배포할 때 scripts/inject_boot_guard.py가 한 번만 넣는다.
+        assert 'rel="icon"' not in page, path
         assert "STEP " not in visible(path), path
         for retired in RETIRED:
             assert retired not in page, (path, retired)

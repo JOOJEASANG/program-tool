@@ -73,7 +73,7 @@ def test_libraries_are_pinned_and_allowed_by_the_security_header():
     assert "'wasm-unsafe-eval'" in rules["script-src"]
     assert "'unsafe-eval'" not in rules["script-src"]
     for name in ("script-src", "worker-src", "connect-src"):
-        assert "https://cdn.jsdelivr.net" in rules[name]
+        assert {"https://cdn.jsdelivr.net"} <= set(rules[name])
 
 
 def test_old_preflight_addresses_open_the_check_tool():
