@@ -2710,9 +2710,9 @@ function showPreviewError(stage, err) {
   if (scroll) {
     scroll.innerHTML = '<div class="empty-state is-error"><strong>미리보기를 만들지 못했습니다</strong><p></p></div>';
     // 오류 문장에는 올린 파일에서 온 글자가 섞일 수 있어 태그로 해석하지 않는다.
-    scroll.querySelector('p').append(String(stage), document.createElement('br'), msg || '');
+    scroll.querySelector('p').textContent = msg;
   }
-  showStatus('미리보기 오류(' + stage + '): ' + (msg || ''), 'error');
+  showStatus('미리보기를 만들지 못했습니다. ' + msg, 'error');
 }
 
 // All preview paths share a publication ticket. A slow previous N-up render

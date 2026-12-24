@@ -7,8 +7,8 @@
 
   const SUPPORTED_PRODUCTS = new Set(['leaflet', 'invitation']);
   const ACCEPT = '.pdf,application/pdf,image/png,image/jpeg,image/webp';
-  const DEFAULT_MODE = Object.freeze({ leaflet: 'duplex', invitation: 'duplex' });
-  const modes = { ...DEFAULT_MODE };
+  // 상품 이름은 주소에서도 들어온다. 객체 속성으로 쓰지 않도록 Map에 담는다.
+  const modes = new Map();
   const files = { front: null, back: null };
 
   let activeProduct = '';
@@ -39,7 +39,7 @@
   }
 
   function currentMode(product = currentProduct()) {
-    return modes[product] || DEFAULT_MODE[product] || 'single';
+    return modes.get(product) || (SUPPORTED_PRODUCTS.has(product) ? 'duplex' : 'single');
   }
 
   function isPdf(file) {
@@ -120,7 +120,7 @@
 
   function setMode(mode) {
     if (!['single', 'duplex'].includes(mode) || !isSupportedProduct()) return;
-    modes[currentProduct()] = mode;
+    modes.set(currentProduct(), mode);
     activeSide = 'front';
     detectionSerial += 1;
     if (mode === 'single') autoPdfDuplex = false;
@@ -496,7 +496,7 @@
     activeSide = 'front';
     autoPdfDuplex = false;
     detectionSerial += 1;
-    Object.assign(modes, DEFAULT_MODE);
+    modes.clear();
     resetSideInput('front');
     resetSideInput('back');
     setMessage('2쪽 PDF 한 개, 또는 앞면과 뒷면 파일 두 개를 쓸 수 있습니다.');

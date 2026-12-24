@@ -26,7 +26,7 @@ self.addEventListener('activate',event=>{
   })());
 });
 self.addEventListener('message',event=>{
-  if(!event.data)return;
+  if(event.origin!==self.location.origin||!event.data)return;
   if(event.data.type==='SKIP_WAITING'){
     event.waitUntil(self.skipWaiting());
     return;
