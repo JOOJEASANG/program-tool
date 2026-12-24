@@ -71,7 +71,7 @@ def test_upload_surfaces_are_keyboard_accessible():
 def test_pdf_editor_stable_loader_is_small_and_polling_is_bounded():
     loader = read("js/pdf-editor/loader.js")
     assert "__pdfEditorModuleLoaderV18" in loader
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert "storage-cleanup.js" not in loader
     assert "history-policy.js" not in loader
     assert "setInterval(" not in read("js/pdf-editor/preview-row-default.js")

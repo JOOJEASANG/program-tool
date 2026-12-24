@@ -88,7 +88,7 @@
       ];
       if(document.documentElement.dataset.pdfEditorProfile!=='lightweight')return fail('default profile is not lightweight');
       if(baseCalls.some(call=>advancedIds.includes(call.id)||call.id==='pdfEditorAdvancedRuntimeScriptV1'||call.id==='pdfEditorAdvancedProfileScopeScriptV1'))return fail('advanced module loaded in default editor');
-      if(baseCalls.filter(call=>String(call.id).startsWith('pdfEditor')&&call.id!=='pdfEditorAdvancedRuntimeScriptV1').length!==8)return fail('default core module count changed');
+      if(baseCalls.filter(call=>String(call.id).startsWith('pdfEditor')&&call.id!=='pdfEditorAdvancedRuntimeScriptV1').length!==7)return fail('default core module count changed');
       if(!baseCalls.some(call=>call.id==='pdfEditorNupHelperScriptV1'))return fail('default editor lost N-up helper');
       if(!baseCalls.some(call=>call.id==='pdfEditorDividerHelperScriptV1'))return fail('default editor lost divider helper');
 

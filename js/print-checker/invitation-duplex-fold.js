@@ -50,6 +50,30 @@
     return { type: 'half', direction, position, axis, ratio: axis > 0 ? position / axis : 0.5 };
   }
 
+  function currentSide() {
+    return window.PrintCheckerDuplexUpload?.getState?.().activeSide
+      || window.PrintChecker?.getState?.()?.fileSide
+      || 'front';
+  }
+
+  // 접는 위치는 앞면에서 잰 값이다. 종이를 뒤집으면 왼쪽과 오른쪽이 바뀌므로
+  // 뒷면에서는 세로 접는 선이 반대편에 온다. 가로 접는 선은 그대로다.
+  function foldOnSide(side, current = specs()) {
+    const fold = resolvedFold(current);
+    if (side !== 'back' || fold.direction !== 'vertical') return fold;
+    const position = fold.axis - fold.position;
+    return { ...fold, position, ratio: position / fold.axis };
+  }
+
+  function applySettings(saved = {}) {
+    if (['half', 'none'].includes(saved.type)) settings.type = saved.type;
+    if (['auto', 'vertical', 'horizontal'].includes(saved.direction)) settings.direction = saved.direction;
+    settings.position = Number(saved.position) > 0 ? String(saved.position) : '';
+    const values = { invitationFoldType: settings.type, invitationFoldDirection: settings.direction, invitationFoldPosition: settings.position };
+    Object.entries(values).forEach(([id, value]) => { if ($(id)) $(id).value = value; });
+    queue();
+  }
+
   function rememberControls() {
     const type = $('invitationFoldType')?.value;
     const direction = $('invitationFoldDirection')?.value;
@@ -77,7 +101,9 @@
     if (hint && type !== 'none') {
       const basis = resolved.direction === 'vertical' ? '왼쪽' : '위쪽';
       const autoText = directionValue === 'auto' ? ' · 방향 자동' : '';
-      hint.textContent = `${basis}에서 ${resolved.position.toFixed(1)}mm 위치${autoText} · 비워 두면 한가운데`;
+      const text = `${basis}에서 ${resolved.position.toFixed(1)}mm 위치${autoText} · 비워 두면 한가운데`;
+      // 같은 문구를 다시 쓰면 아래의 변경 감시가 그것을 보고 끝없이 다시 그린다.
+      if (hint.textContent !== text) hint.textContent = text;
     }
   }
 
@@ -215,7 +241,7 @@
     rect(ctx, work.x, work.y, work.w, work.h, GUIDE.work);
     rect(ctx, trim.x, trim.y, trim.w, trim.h, GUIDE.trim);
 
-    const fold = resolvedFold(current);
+    const fold = foldOnSide(currentSide(), current);
     const panels = [];
     if (fold.type === 'none') {
       panels.push({ x: trim.x, y: trim.y, w: trim.w, h: trim.h });
@@ -251,31 +277,6 @@
     return true;
   }
 
-  function syncDuplexReport() {
-    const existing = $('invitationDuplexReportCard');
-    if (currentProduct() !== 'invitation') {
-      existing?.remove();
-      return;
-    }
-    const report = $('reportSection');
-    const grid = $('reportGrid');
-    if (!report || report.hidden || !grid) return;
-    const state = window.PrintChecker?.getState?.() || {};
-    const pages = Number(state.pdfPageCount || 0);
-    const status = pages >= 2 ? 'pass' : pages === 1 ? 'warn' : 'info';
-    const detail = pages >= 2 ? '앞면 1쪽 · 뒷면 2쪽' : pages === 1 ? '1쪽 PDF' : '파일 확인 전';
-    const guide = pages >= 2
-      ? '앞면과 뒷면을 번갈아 보며 크기, 안쪽 여백, 접는 선을 확인하세요.'
-      : pages === 1
-        ? '뒷면까지 보려면 2쪽짜리 PDF로 준비하세요.'
-        : '2쪽짜리 PDF를 올리면 앞면과 뒷면을 각각 확인합니다.';
-    const card = existing || document.createElement('div');
-    card.id = 'invitationDuplexReportCard';
-    card.className = `report-card status-${status}`;
-    card.innerHTML = `<div class="rc-head"><span class="rc-icon">${status === 'pass' ? '✓' : status === 'warn' ? '!' : 'i'}</span><strong class="rc-label">초대장·안내장 앞·뒷면</strong></div><div class="rc-detail">${detail}</div><div class="rc-guide">${guide}</div>`;
-    if (!existing) grid.prepend(card);
-  }
-
   function queue() {
     if (queued) return;
     queued = true;
@@ -285,7 +286,6 @@
       decorateInvitationUi();
       updateControlHint();
       drawInvitationGuides();
-      syncDuplexReport();
     }));
   }
 
@@ -309,12 +309,14 @@
       if (event.target?.closest?.('.product-card,#resetBtn,.side-btn,#runBtn')) setTimeout(queue, 0);
     }, true);
     window.addEventListener('programstudio:print-checker-file-rendered', queue);
-    window.addEventListener('programstudio:print-checker-product-stable', queue);
+    // 입력 칸은 종류를 바꾸는 즉시 만든다. 안내선은 다음 그리기 때 그려도 된다.
+    window.addEventListener('programstudio:print-checker-product-stable', () => { ensureControls(); queue(); });
     window.addEventListener('programstudio:print-checker-zoom-changed', queue);
+    window.addEventListener('programstudio:print-checker-duplex-side-changed', queue);
 
     const form = $('specForm');
     if (form && typeof MutationObserver === 'function') {
-      observer = new MutationObserver(queue);
+      observer = new MutationObserver(() => { ensureControls(); queue(); });
       observer.observe(form, { childList: true, subtree: true });
     }
   }
@@ -324,7 +326,9 @@
     resolvedFold,
     ensureControls,
     drawInvitationGuides,
-    syncDuplexReport,
+    foldOnSide,
+    getSettings: () => { rememberControls(); return { ...settings }; },
+    applySettings,
     stage: 'v1-duplex-variable-fold',
   });
 

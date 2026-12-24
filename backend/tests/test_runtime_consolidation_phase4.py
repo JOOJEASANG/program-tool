@@ -16,19 +16,18 @@ def executable_text(path: str) -> str:
     return source
 
 
-def test_pdf_loader_is_enhancement_bootstrap_and_core_manifest_owns_eight_modules():
+def test_pdf_loader_is_enhancement_bootstrap_and_core_manifest_owns_seven_modules():
     loader = executable_text("js/pdf-editor/loader.js")
     core = text("js/pdf-editor/core-runtime.js")
 
-    assert "/js/pdf-editor/core-runtime.js?v=20261224-2" in loader
+    assert "/js/pdf-editor/core-runtime.js?v=20261224-5" in loader
     assert "pdf-editor-enhancement-bootstrap-v19" in loader
     assert "const MODULES" not in loader
     assert "MODULES.forEach(loadScript)" not in loader
-    assert core.count("{id:'pdfEditor") == 8
+    assert core.count("{id:'pdfEditor") == 7
     assert "pdf-editor-core-runtime-manifest-v1" in core
 
     for module in (
-        "font-render-fix.js",
         "upload-fix.js",
         "live-preview.js",
         "layout-export.js",
@@ -47,7 +46,7 @@ def test_pdf_route_manifest_owns_route_helpers_without_editor_state_takeover():
     assert "/js/pdf-editor/page-selection-preview-focus.js?v=20261224-2" in route
     assert "app:'layout'" in route
     assert "/js/pdf-editor/layout-smooth-preview.js?v=20261224-2" in route
-    assert "/js/pdf-editor/preview-insert-persistence.js?v=20261224-2" in route
+    assert "/js/pdf-editor/preview-insert-persistence.js?v=20261224-5" in route
     assert "/js/pdf-editor/output-save-recovery.js?v=20260914-2" in route
     assert "/js/pdf-editor/save-operation.js" not in route
     assert "/js/pdf-editor/divider-modal-layout.js?v=20261224-2" in route

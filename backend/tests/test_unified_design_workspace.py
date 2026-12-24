@@ -20,5 +20,5 @@ def test_single_design_workspace_home_keeps_ai_and_integrates_file_inspection():
     assert 'design-workspace-layers.js' not in page
     assert 'generateBtn' not in page
     manual = (ROOT / 'js/program-manuals/design-bleed.js').read_text(encoding='utf-8')
-    assert "updated: '2026-12-23'" in manual
+    assert "updated: '2026-12-24'" in manual
     assert '완성 크기' in manual

@@ -21,7 +21,7 @@ def test_booklet_guide_is_integrated_without_adding_runtime_modules():
     assert "__pdfEditorNupHelperV8" in text
     assert "/js/pdf-editor/nup-helper.js" in loader
     assert "/js/pdf-editor/booklet-print-guide.js" not in loader
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert EDITOR.read_text(encoding="utf-8") != legacy
     assert "/pdf-editor/" in legacy
     assert "location.replace" in legacy

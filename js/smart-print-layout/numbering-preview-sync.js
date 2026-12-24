@@ -175,49 +175,26 @@
     enhancements.__numberingAppearancePatchedV6 = true;
   }
 
-  function mirrorBack(placement, cfg) {
-    const portrait = cfg.paperH >= cfg.paperW;
-    const mirrorX = (cfg.flipEdge === 'long' && portrait) || (cfg.flipEdge === 'short' && !portrait);
-    return mirrorX
-      ? { ...placement, x: cfg.paperW - placement.x - placement.width }
-      : { ...placement, y: cfg.paperH - placement.y - placement.height };
+  // 완성 크기. 도련이나 여백이 붙은 자리에서는 재단선 안쪽에 번호를 놓는다.
+  function finishedBox(placement, cfg) {
+    const width = placement.rotated ? cfg.trimH : cfg.trimW, height = placement.rotated ? cfg.trimW : cfg.trimH;
+    if (!(width >= 2 && height >= 2 && width <= placement.width + .01 && height <= placement.height + .01)) return placement;
+    return { x: placement.x + (placement.width - width) / 2, y: placement.y + (placement.height - height) / 2, width, height };
   }
 
-  function applyPosition(element, placement, scale, position, offsetX, offsetY) {
-    const left = placement.x * scale;
-    const top = placement.y * scale;
-    const width = placement.width * scale;
-    const height = placement.height * scale;
-    const inset = 1.6 * scale;
-    const dx = offsetX * scale;
-    const dy = offsetY * scale;
-
+  // 바로 선 인쇄물을 기준으로 자리를 정한 뒤, 돌아간 인쇄물은 번호도 함께 돌린다.
+  function applyPosition(element, placement, cfg, scale, position, offsetX, offsetY) {
+    const box = finishedBox(placement, cfg), angle = placement.angle, inset = 1.6;
+    const width = placement.rotated ? box.height : box.width, height = placement.rotated ? box.width : box.height;
+    const right = position.endsWith('right'), center = position.endsWith('center'), bottom = position.startsWith('bottom');
+    const x = (right ? width - inset : center ? width / 2 : inset) + offsetX;
+    const y = (bottom ? height - inset : inset) + offsetY;
+    const at = { 0: [x, y], 90: [y, box.height - x], 180: [box.width - x, box.height - y], 270: [box.width - y, x] }[angle];
     element.style.margin = '0';
-    if (position === 'top-left') {
-      element.style.left = `${left + inset + dx}px`;
-      element.style.top = `${top + inset + dy}px`;
-      element.style.transform = 'none';
-    } else if (position === 'top-center') {
-      element.style.left = `${left + width / 2 + dx}px`;
-      element.style.top = `${top + inset + dy}px`;
-      element.style.transform = 'translateX(-50%)';
-    } else if (position === 'top-right') {
-      element.style.left = `${left + width - inset + dx}px`;
-      element.style.top = `${top + inset + dy}px`;
-      element.style.transform = 'translateX(-100%)';
-    } else if (position === 'bottom-left') {
-      element.style.left = `${left + inset + dx}px`;
-      element.style.top = `${top + height - inset + dy}px`;
-      element.style.transform = 'translateY(-100%)';
-    } else if (position === 'bottom-center') {
-      element.style.left = `${left + width / 2 + dx}px`;
-      element.style.top = `${top + height - inset + dy}px`;
-      element.style.transform = 'translate(-50%,-100%)';
-    } else {
-      element.style.left = `${left + width - inset + dx}px`;
-      element.style.top = `${top + height - inset + dy}px`;
-      element.style.transform = 'translate(-100%,-100%)';
-    }
+    element.style.left = `${(box.x + at[0]) * scale}px`;
+    element.style.top = `${(box.y + at[1]) * scale}px`;
+    element.style.transformOrigin = '0 0';
+    element.style.transform = `rotate(${-angle}deg) translate(${right ? '-100%' : center ? '-50%' : '0'},${bottom ? '-100%' : '0'})`;
   }
 
   function updateHint() {
@@ -271,14 +248,14 @@
       if (end != null && value > end) return;
       const element = labels[labelIndex++];
       if (!element) return;
-      const placement = api.state.side === 'back' ? mirrorBack(frontPlacement, cfg) : frontPlacement;
+      const placement = api.placementOnSide(frontPlacement, cfg);
       const text = formatNumber(value);
       if (element.textContent !== text) element.textContent = text;
       element.style.fontFamily = family;
       element.style.fontWeight = bold ? '700' : '400';
       element.style.fontStyle = 'normal';
       element.style.color = color;
-      applyPosition(element, placement, scale, position, offsetX, offsetY);
+      applyPosition(element, placement, cfg, scale, position, offsetX, offsetY);
     });
   }
 

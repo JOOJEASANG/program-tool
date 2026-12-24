@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Print checker file check smoke</title></head>
+<body>
+  <div id="productGrid"></div>
+  <section id="specSection" hidden><form id="specForm"></form></section>
+  <div><div id="uploadZone"><div class="upload-sub"></div><div id="uploadFilename" style="display:none"></div></div></div>
+  <input id="fileInput" type="file">
+  <span id="uploadFileInfo" hidden></span><span id="fileSizeNotice" hidden></span><button id="fileSizeMatchBtn" type="button" hidden></button><span id="uploadError" hidden></span>
+  <div id="adjPanel" hidden>
+    <div id="sideSelectRow" hidden><span class="side-label"></span><button class="side-btn active" data-side="front" type="button">앞면</button><button class="side-btn" data-side="back" type="button">뒷면</button></div>
+    <input type="checkbox" id="fileHasBleed">
+    <button id="resetAdjBtn" type="button">reset</button>
+  </div>
+  <button id="runBtn" type="button">run</button><button id="resetBtn" type="button">reset</button>
+  <div style="width:900px"><canvas id="previewCanvas"></canvas><div id="canvasFileInfo" hidden></div></div>
+  <section id="leafletGuide" hidden></section><section id="impositionGuide" hidden></section>
+  <section id="contentPreflightSection" hidden><div id="contentPreflightSummary"></div><div id="contentPreflightGrid"></div></section>
+  <section id="reportSection" hidden><div id="reportSummary"></div><div id="reportGrid"></div></section>
+
+  <script>
+    history.replaceState(null,'','/print-checker?product=flyer');
+    const PIXEL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    HTMLCanvasElement.prototype.toDataURL=function(){return PIXEL;};
+    // 파일 첫 줄에 적은 크기와 글자 위치(mm)대로 PDF를 흉내 낸다.
+    const pt=mm=>mm*72/25.4;
+    window.pdfjsLib={
+      GlobalWorkerOptions:{},
+      Util:{transform:(_view,matrix)=>matrix},
+      getDocument({data}){
+        const spec=JSON.parse(new TextDecoder().decode(data));
+        const page={
+          rotate:0,
+          getViewport:({scale})=>({width:pt(spec.w)*scale,height:pt(spec.h)*scale,rotation:0,scale,transform:[1,0,0,1,0,0]}),
+          render:()=>({promise:Promise.resolve()}),
+          getTextContent:async()=>({items:(spec.text||[]).map(([x,y,w])=>({str:'글자',width:pt(w),transform:[10,0,0,10,pt(x),pt(y)]}))}),
+        };
+        return {promise:Promise.resolve({numPages:spec.pages||1,getPage:async()=>page,destroy:async()=>{}})};
+      }
+    };
+    const pdf=(name,spec)=>new File([JSON.stringify(spec)],name,{type:'application/pdf'});
+    window.checkedFiles=[];
+    window.apiPreflightCheck=async file=>{
+      window.checkedFiles.push(file.name);
+      return {checks:[
+        {id:'color_mode',label:'색상',severity:'pass',detail:'화면용 색(RGB)이 없습니다.'},
+        {id:'font_embed',label:'글꼴 포함',severity:file.name.includes('nofont')?'fail':'pass',detail:'글꼴 확인',page_refs:[1]},
+        {id:'page_size',label:'쪽 크기',severity:'warning',detail:'쓰지 않는 항목'},
+      ]};
+    };
+  </script>
+  <script src="/js/print-checker/print-checker.js"></script>
+  <script src="/js/print-checker/core-api.js"></script>
+  <script src="/js/print-checker/production-guides-v2.js"></script>
+  <script src="/js/print-checker/invitation-duplex-fold.js"></script>
+  <script src="/js/print-checker/content-preflight.js"></script>
+  <script src="/js/print-checker/duplex-upload-v1.js"></script>
+  <script src="/js/print-checker/reliability.js"></script>
+  <script src="/js/print-checker/defaults-live.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded',async()=>{
+      const $=id=>document.getElementById(id);
+      const failures=[];
+      const check=(name,ok,seen)=>{if(!ok)failures.push(`${name}: ${JSON.stringify(seen)}`);};
+      const until=async(ready,label)=>{for(let i=0;i<150;i+=1){if(ready())return;await new Promise(r=>setTimeout(r,20));}failures.push(`시간 초과: ${label}`);};
+      const put=(input,file)=>{const box=new DataTransfer();box.items.add(file);input.files=box.files;input.dispatchEvent(new Event('change',{bubbles:true}));};
+      const contentReady=()=>$('contentPreflightSection').dataset.state==='ready';
+      const run=async()=>{$('reportSection').hidden=true;$('runBtn').click();await until(()=>!$('reportSection').hidden&&!$('runBtn').disabled,'확인 결과');};
+      const report=()=>[...document.querySelectorAll('#reportGrid .report-card')].map(card=>`${card.className.replace('report-card status-','')}|${card.textContent}`);
+      const has=(status,...words)=>report().some(text=>text.startsWith(`${status}|`)&&words.every(word=>text.includes(word)));
+      try{
+        await until(()=>$('trimW')?.value==='210'&&$('printSizePreset'),'기본값');
+
+        // 1. 도련이 든 파일은 손으로 표시하지 않아도 알아본다.
+        put($('fileInput'),pdf('a4_bleed.pdf',{w:216,h:303,text:[[30,40,20]]}));
+        await until(()=>$('fileHasBleed').checked,'도련 자동 인식');
+        check('도련 안내',$('fileSizeNotice').textContent.includes('사방 3mm 도련'),$('fileSizeNotice').textContent);
+        await until(contentReady,'파일 내용 확인');
+        check('올리기만 해서는 서버로 보내지 않음',window.checkedFiles.length===0&&$('contentPreflightGrid').textContent.includes('아직 확인하지 않았습니다'),window.checkedFiles);
+        await run();
+        check('도련 통과',has('pass','잘림 여분')&&has('pass','PDF 실제 크기'),report());
+        check('문제없음',$('reportSummary').textContent.startsWith('문제가 없습니다'),$('reportSummary').textContent);
+
+        // 2. 크기가 다르면 파일에 맞는 완성 크기를 권하고, 누르면 맞춰진다. 글꼴 문제는 결론에도 나온다.
+        put($('fileInput'),pdf('card_nofont.pdf',{w:90,h:50,text:[[5,20,20]]}));
+        await until(()=>!$('fileSizeMatchBtn').hidden,'크기 맞추기 단추');
+        check('권하는 크기',$('fileSizeMatchBtn').textContent==='완성 크기를 90 × 50mm로 맞추기',$('fileSizeMatchBtn').textContent);
+        $('fileSizeMatchBtn').click();
+        check('맞춘 크기',$('trimW').value==='90'&&$('trimH').value==='50'&&!$('fileHasBleed').checked&&$('fileSizeMatchBtn').hidden,[$('trimW').value,$('trimH').value,$('fileHasBleed').checked]);
+        await until(contentReady,'파일 내용 확인');
+        await run();
+        check('글꼴 문제',$('contentPreflightSummary').textContent.startsWith('고칠 곳이'),$('contentPreflightSummary').textContent);
+        check('도련 없음',has('warn','잘림 여분','파일에 없음')&&has('pass','PDF 실제 크기'),report());
+        check('결론이 어긋나지 않음',$('reportSummary').textContent.startsWith('고칠 곳이 있습니다'),$('reportSummary').textContent);
+        check('쓰지 않는 서버 항목',!$('contentPreflightGrid').textContent.includes('쓰지 않는 항목'),'page_size');
+
+        // 3. 앞면과 뒷면을 따로 올리면 두 파일을 모두 확인하고, 접는 위치는 뒷면에서 반대편에 온다.
+        document.querySelector('[data-product="invitation"]').click();
+        // 접는 선 입력 칸은 그리기 순서에 맞춰 만들어진다. 가상 시간에서는 그 순서가 늦을 수 있어 직접 만들게 한다.
+        await until(()=>{window.PrintCheckerInvitationDuplexFold.ensureControls();return $('invitationFoldPosition')&&$('duplexFrontInput')&&$('trimW').value==='148';},'초대장 화면');
+        let writes=0;
+        const watcher=new MutationObserver(list=>{writes+=list.length;});
+        await new Promise(r=>setTimeout(r,400));
+        watcher.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+        await new Promise(r=>setTimeout(r,500));
+        watcher.disconnect();
+        check('가만히 두면 다시 그리지 않음',writes<=5,writes);
+        $('invitationFoldDirection').value='vertical';
+        $('invitationFoldPosition').value='60';
+        $('invitationFoldPosition').dispatchEvent(new Event('input',{bubbles:true}));
+        put($('duplexFrontInput'),pdf('front.pdf',{w:154,h:216,text:[[61,40,6]]}));
+        await until(()=>$('contentPreflightGrid').textContent.includes('아직 확인하지 않았습니다')&&contentReady(),'앞면');
+        put($('duplexBackInput'),pdf('back.pdf',{w:148,h:210,text:[[58,40,6]]}));
+        await until(()=>$('contentPreflightGrid').textContent.includes('뒷면 · ')&&contentReady(),'뒷면');
+        const fold=window.PrintCheckerInvitationDuplexFold;
+        check('접는 위치',fold.foldOnSide('front').position===60&&fold.foldOnSide('back').position===88,[fold.foldOnSide('front').position,fold.foldOnSide('back').position]);
+        const folds=[...document.querySelectorAll('.content-preflight-card')].filter(card=>card.textContent.includes('접는 선의 글자')).map(card=>`${card.className.split('status-')[1]}|${card.textContent}`);
+        check('접는 선의 글자',folds.length===2&&folds[0].startsWith('warn|')&&folds[0].includes('앞면')&&folds[1].startsWith('pass|')&&folds[1].includes('뒷면'),folds);
+        await run();
+        check('두 파일 확인',has('pass','양면 파일 구성','front.pdf / back.pdf'),report());
+        check('앞면 결과',has('pass','앞면','PDF 실제 크기','154.0 × 216.0mm')&&has('pass','앞면','잘림 여분'),report());
+        check('뒷면 결과',has('pass','뒷면','PDF 실제 크기','148.0 × 210.0mm')&&has('warn','뒷면','잘림 여분'),report());
+        await run();
+        check('파일마다 한 번만 서버 확인',window.checkedFiles.join()==='a4_bleed.pdf,card_nofont.pdf,front.pdf,back.pdf',window.checkedFiles);
+      }catch(error){failures.push(String(error&&error.stack||error));}
+      document.documentElement.dataset.printCheckerFileCheckSmoke=failures.length?'fail':'pass';
+      const out=document.createElement('pre');out.id='result';
+      out.textContent=failures.length?`FAIL\n${failures.join('\n')}`:'PASS: 도련 자동 인식, 크기 맞추기, 앞·뒷면 따로 확인, 접는 위치, 결론 일치';
+      document.body.appendChild(out);
+    });
+  </script>
+</body>
+</html>

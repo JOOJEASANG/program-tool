@@ -33,7 +33,7 @@ def test_insert_zones_reenable_buttons_after_preview_rerender():
     source = INSERT.read_text(encoding="utf-8")
 
     assert "function prepareZoneButtons(zone)" in source
-    assert "button.type='button'" in source
+    assert "setAttribute(button,'type','button')" in source
     assert "button.removeAttribute('disabled')" in source
-    assert "button.setAttribute('aria-disabled','false')" in source
+    assert "setAttribute(button,'aria-disabled','false')" in source
     assert "document.querySelectorAll('#previewScroll .prev-ins-zone,#previewScroll .prev-ins-zone-v').forEach(prepareZoneButtons)" in source

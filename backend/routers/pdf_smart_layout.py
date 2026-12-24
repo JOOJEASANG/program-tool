@@ -162,7 +162,11 @@ def _render_smart_result(uid, raw_settings, settings, trim_width_mm, trim_height
         if settings.auto_fit_trim:
             if trim_width_mm is None or trim_height_mm is None:
                 raise ValueError('자동 맞춤을 사용하려면 완성 가로·세로를 입력해 주세요.')
-            source_items = [replace(item, width_mm=trim_width_mm, height_mm=trim_height_mm) for item in source_items]
+            source_items = [
+                replace(item, bleed_mm=max(0.0, (item.width_mm - trim_width_mm + item.height_mm - trim_height_mm) / 4))
+                if job.keep_size else replace(item, width_mm=trim_width_mm, height_mm=trim_height_mm)
+                for item, job in zip(source_items, settings.jobs)
+            ]
         if settings.auto_fill:
             plan = build_auto_fill_layout_plan(
                 source_items,
@@ -185,6 +189,7 @@ def _render_smart_result(uid, raw_settings, settings, trim_width_mm, trim_height
                 duplex,
                 settings.flip_edge,
             )
+        plan.back_upside_down = settings.back_upside_down
         numbering = raw_settings.get('numbering')
         plan = expand_layout_for_numbering(plan, numbering)
 
@@ -200,7 +205,8 @@ def _render_smart_result(uid, raw_settings, settings, trim_width_mm, trim_height
             trim_width_mm=trim_width_mm,
             trim_height_mm=trim_height_mm,
         )
-        output = apply_layout_numbering(output, plan, numbering)
+        trim_mm = (trim_width_mm, trim_height_mm) if trim_width_mm and trim_height_mm else None
+        output = apply_layout_numbering(output, plan, numbering, trim_mm)
     except ValueError as exc:
         return _error(str(exc), 400, 'SMART_LAYOUT_VALIDATION_FAILED')
     except Exception:

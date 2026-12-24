@@ -341,7 +341,7 @@
 
   function fileRelated(item) {
     const label = String(item?.label || '');
-    return /^(PDF|이미지|업로드 파일)/.test(label);
+    return /^(PDF|이미지|업로드 파일|잘림 여분)/.test(label);
   }
 
   function fileItemsForSide(items, side) {
@@ -380,114 +380,73 @@
     return output;
   }
 
-  function renderManagedReport(items) {
-    const section = $('reportSection');
-    const grid = $('reportGrid');
-    const summary = $('reportSummary');
-    if (!section || !grid || !summary) return;
-    grid.replaceChildren();
-    const counts = { pass: 0, warn: 0, fail: 0, info: 0 };
-    (items || []).forEach((item) => {
-      const status = ['pass', 'warn', 'fail', 'info'].includes(item.status) ? item.status : 'info';
-      counts[status] += 1;
-      const card = document.createElement('div');
-      card.className = `report-card status-${status}`;
-      const icon = { pass: '✓', warn: '!', fail: '×', info: 'i' }[status];
-      const match = /^(앞면|뒷면) · (.*)$/.exec(String(item.label || ''));
-      const labelHtml = match
-        ? `<span class="pc-managed-side-badge">${match[1]}</span>${escapeHtml(match[2])}`
-        : escapeHtml(item.label || '검토 항목');
-      card.innerHTML = `<div class="rc-head"><span class="rc-icon">${icon}</span><strong class="rc-label">${labelHtml}</strong></div><div class="rc-detail">${escapeHtml(item.detail || '')}</div><div class="rc-guide">${escapeHtml(item.guide || '')}</div>`;
-      grid.appendChild(card);
-    });
-    const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
-    summary.className = `report-summary status-${overall}`;
-    summary.innerHTML = `<strong>${{ pass: '문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' }[overall]}</strong><span>정상 ${counts.pass} · 확인 ${counts.warn} · 문제 ${counts.fail}</span>`;
-    section.hidden = false;
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (document.documentElement.dataset.pcDuplexSource === 'separate') $('invitationDuplexReportCard')?.remove();
-  }
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>'"]/g, (char) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
-    })[char]);
-  }
-
-  async function runManagedCheck() {
-    if (busy || !isSupportedProduct()) return;
+  // ‘파일 확인하기’를 눌렀을 때 앞면과 뒷면을 모두 확인한다.
+  // 앞·뒷면이 없는 인쇄물이거나 여기서 올린 파일이 없으면 false를 돌려주어 보통 확인을 하게 한다.
+  async function run() {
     const core = checker();
-    if (!core?.runCheck) return;
+    if (busy || !isSupportedProduct() || !files.front || !core?.runCheck) return false;
     busy = true;
-    const runButton = $('runBtn');
-    if (runButton) runButton.disabled = true;
     try {
-      const mode = currentMode();
-      if (mode === 'single') {
-        if (files.front && activeSide !== 'front') await activateSide('front');
-        core.runCheck();
-        renderManagedReport(singleItems(core.getState?.().reportItems || []));
-        return;
+      const reportItems = () => core.getState().reportItems;
+      if (currentMode() === 'single') {
+        if (activeSide !== 'front') await activateSide('front');
+        if (core.runCheck()) core.showReport(singleItems(reportItems()));
+        return true;
       }
 
-      if (!files.front) {
-        setMessage('양면 검토를 시작하려면 앞면 파일을 먼저 올려주세요.', 'error');
-        return;
-      }
-
-      const currentState = core.getState?.() || {};
-      if (!autoPdfDuplex && isPdf(files.front) && !files.back && activeSide === 'front' && Number(currentState.pdfPageCount || 0) >= 2) {
+      if (!autoPdfDuplex && !files.back && isPdf(files.front) && Number(core.getState().pdfPageCount || 0) >= 2) {
         autoPdfDuplex = true;
         syncUi();
       }
-
       if (autoPdfDuplex) {
         if (activeSide !== 'front') await activateSide('front');
-        core.runCheck();
-        renderManagedReport(autoPdfItems(core.getState?.().reportItems || []));
-        setMessage('2페이지 PDF의 앞면과 뒷면 검토가 완료되었습니다.', 'ok');
-        return;
+        if (!core.runCheck()) return true;
+        core.showReport(autoPdfItems(reportItems()));
+        setMessage('PDF 1쪽과 2쪽을 앞면과 뒷면으로 확인했습니다.', 'ok');
+        return true;
       }
 
-      if (!files.back) {
-        setMessage('양면 검토에는 뒷면 파일이 필요합니다. 뒷면 이미지 또는 PDF를 추가해 주세요.', 'error');
-        renderManagedReport([{ label: '양면 파일 구성', status: 'warn', detail: '뒷면 누락', guide: '뒷면 파일을 추가한 뒤 다시 검토해 주세요.' }]);
-        return;
-      }
-
-      const restoreSide = activeSide;
+      const restoreSide = files[activeSide] ? activeSide : 'front';
       await core.inspectFile(files.front);
-      core.runCheck();
-      const frontItems = core.getState?.().reportItems || [];
-      const commonItems = frontItems.filter((item) => !fileRelated(item));
-      const frontFileItems = fileItemsForSide(frontItems, 'front');
-
-      await core.inspectFile(files.back);
-      core.runCheck();
-      const backItems = core.getState?.().reportItems || [];
-      const backFileItems = fileItemsForSide(backItems, 'back');
-
-      const combined = [
-        ...commonItems,
-        {
+      if (!core.runCheck()) return true;
+      const frontItems = reportItems();
+      const combined = frontItems.filter((item) => !fileRelated(item));
+      if (files.back) {
+        await core.inspectFile(files.back);
+        core.runCheck();
+        combined.push({
           label: '양면 파일 구성', status: 'pass', detail: '앞면 + 뒷면',
           guide: `${files.front.name || '앞면'} / ${files.back.name || '뒷면'} 두 파일을 각각 확인했습니다.`,
-        },
-        ...frontFileItems,
-        ...backFileItems,
-      ];
-      renderManagedReport(combined);
-      setMessage('앞면과 뒷면 파일을 각각 검토했습니다.', 'ok');
-
-      const restoreFile = files[restoreSide] || files.front;
-      activeSide = files[restoreSide] ? restoreSide : 'front';
-      if (restoreFile) await core.inspectFile(restoreFile);
-      syncUi();
-      announceSideChange(activeSide, 'separate');
+        }, ...fileItemsForSide(frontItems, 'front'), ...fileItemsForSide(reportItems(), 'back'));
+        // 보고 있던 면으로 되돌린 뒤에 결과를 그린다. 파일을 바꾸면 결과가 지워진다.
+        await core.inspectFile(files[restoreSide]);
+        activeSide = restoreSide;
+        syncUi();
+        announceSideChange(activeSide, 'separate');
+        setMessage('앞면과 뒷면 파일을 각각 확인했습니다.', 'ok');
+      } else {
+        combined.push({
+          label: '양면 파일 구성', status: 'warn', detail: '뒷면 없음',
+          guide: '앞면만 확인했습니다. 뒷면 파일을 올리거나, 한 면만 인쇄하면 ‘단면’을 고르세요.',
+        }, ...fileItemsForSide(frontItems, 'front'));
+        setMessage('뒷면 파일이 없어 앞면만 확인했습니다.', 'error');
+      }
+      core.showReport(combined);
+      return true;
     } finally {
       busy = false;
-      if (runButton) runButton.disabled = false;
     }
+  }
+
+  // 저장해 둔 작업을 불러오면 그 파일을 앞면 자리에 놓는다.
+  function adopt(file) {
+    if (!isSupportedProduct() || !file) return;
+    files.front = file;
+    files.back = null;
+    activeSide = 'front';
+    autoPdfDuplex = false;
+    syncUi();
+    if (currentMode() === 'duplex') void detectPdfDuplex(file);
   }
 
   function resetManaged() {
@@ -504,13 +463,6 @@
   }
 
   function bindGlobalEvents() {
-    $('runBtn')?.addEventListener('click', (event) => {
-      if (!isSupportedProduct()) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      void runManagedCheck();
-    }, true);
-
     $('resetBtn')?.addEventListener('click', () => setTimeout(resetManaged, 0));
     window.addEventListener('programstudio:print-checker-product-stable', () => setTimeout(syncProduct, 0));
     document.addEventListener('click', (event) => {
@@ -539,6 +491,11 @@
   window.PrintCheckerDuplexUpload = Object.freeze({
     sync: syncUi,
     activateSide,
+    run,
+    adopt,
+    // 앞면과 뒷면을 다른 파일로 올렸을 때만 두 파일을 돌려준다.
+    separateFiles: () => (isSupportedProduct() && currentMode() === 'duplex' && !autoPdfDuplex && files.front && files.back
+      ? { front: files.front, back: files.back } : null),
     getState: () => ({
       product: currentProduct(), mode: currentMode(), activeSide, autoPdfDuplex,
       frontFile: files.front?.name || '', backFile: files.back?.name || '',

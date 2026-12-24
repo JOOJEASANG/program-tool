@@ -13,7 +13,7 @@ def test_design_studio_keeps_detailed_review_route_and_ai_generator():
     assert "design-cover-maker.css" not in review_html
     assert "<title>완성 파일 도련 추가 · Program Studio</title>" in bleed_html
     assert "/api/preflight/ai-design-maker/cover-background" in ai_js
-    assert "/js/design-bleed-enhancer.js?v=20261223-2" in bleed_html
+    assert "/js/design-bleed-enhancer.js?v=20261224-5" in bleed_html
     assert "/api/preflight/ai-design/cover-image" not in ai_js
 
 

@@ -16,12 +16,16 @@ import fitz
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from services.ai_bleed_outpainting import AI_MAX_PAGES
+from services.preflight_svc import page_color_model
 
 PT_PER_MM = 72.0 / 25.4
 MAX_PAGES = 80
 AI_PAGE_LIMIT_MESSAGE = f"AI 자연 확장은 호출 비용 보호를 위해 한 번에 {AI_MAX_PAGES}페이지까지만 처리합니다."
 MAX_RASTER_PIXELS = 45_000_000
 BORDER_RENDER_DPI = 300
+EDGE_PX = 2
+OVERLAP_PX = 3
+IMAGE_MODES = {1: "L", 3: "RGB", 4: "CMYK"}
 MAX_IMAGE_PIXELS = 64_000_000
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 MODES = {"mirror", "edge", "ai"}
@@ -91,53 +95,69 @@ def _png_bytes(im: Image.Image) -> bytes:
     return b.getvalue()
 
 
-def _edge_strips(image: Image.Image, px: int, mode: str):
-    w, h = image.size
-    if px <= 0 or px >= min(w, h):
-        raise ValueError("도련 폭에 비해 페이지가 너무 작습니다.")
+def _render_trim(pdf: fitz.Document, index: int, width: float, height: float, clip, colorspace) -> Image.Image:
+    """Render the artwork exactly as it lands inside the trim box.
+
+    The page is scaled so the trim edges fall on whole pixels. Otherwise the outermost row is
+    half artwork, half white paper, and the bleed made from it comes out pale.
+    """
+    pxw = math.ceil(width / 72 * BORDER_RENDER_DPI)
+    pxh = math.ceil(height / 72 * BORDER_RENDER_DPI)
+    if pxw * pxh > MAX_RASTER_PIXELS:
+        raise ValueError("너무 큰 디자인입니다. 페이지를 나누거나 완성 크기를 줄여 주세요.")
+    probe = fitz.open()
+    try:
+        page = probe.new_page(width=width, height=height)
+        page.show_pdf_page(page.rect, pdf, index, clip=clip, keep_proportion=True)
+        pix = page.get_pixmap(matrix=fitz.Matrix(pxw / width, pxh / height), colorspace=colorspace, alpha=False)
+        return Image.frombytes(IMAGE_MODES[colorspace.n], (pix.width, pix.height), pix.samples)
+    finally:
+        probe.close()
+
+
+def _edge_band(edge: Image.Image, px: int, mode: str) -> Image.Image:
+    """Turn the outer rows of the artwork (row 0 = trim edge) into bleed for that side.
+
+    The result spans both corners. Below the bleed it repeats OVERLAP_PX rows of the artwork, which
+    are hidden under the original so no hairline shows where the two meet.
+    """
+    # Artwork that stops a hair short of the trim leaves a pale outermost pixel; reuse the next one.
+    width = edge.width
+    edge.paste(edge.crop((0, EDGE_PX, width, EDGE_PX + 1)).resize((width, EDGE_PX)), (0, 0))
+    edge.paste(edge.crop((EDGE_PX, 0, EDGE_PX + 1, px)).resize((EDGE_PX, px)), (0, 0))
+    edge.paste(edge.crop((width - EDGE_PX - 1, 0, width - EDGE_PX, px)).resize((EDGE_PX, px)), (width - EDGE_PX, 0))
+    outer = ImageOps.flip(edge) if mode == "mirror" else edge.crop((0, 0, width, 1)).resize((width, px))
+    height = px + OVERLAP_PX
+    band = Image.new(edge.mode, (width + 2 * px, height))
+    band.paste(outer, (px, 0))
+    band.paste(edge.crop((0, 0, width, OVERLAP_PX)), (px, px))
     if mode == "mirror":
-        return {
-            "top": ImageOps.flip(image.crop((0, 0, w, px))),
-            "bottom": ImageOps.flip(image.crop((0, h - px, w, h))),
-            "left": ImageOps.mirror(image.crop((0, 0, px, h))),
-            "right": ImageOps.mirror(image.crop((w - px, 0, w, h))),
-            "tl": ImageOps.flip(ImageOps.mirror(image.crop((0, 0, px, px)))),
-            "tr": ImageOps.flip(ImageOps.mirror(image.crop((w - px, 0, w, px)))),
-            "bl": ImageOps.flip(ImageOps.mirror(image.crop((0, h - px, px, h)))),
-            "br": ImageOps.flip(ImageOps.mirror(image.crop((w - px, h - px, w, h)))),
-        }
-    return {
-        "top": image.crop((0, 0, w, 1)).resize((w, px)),
-        "bottom": image.crop((0, h-1, w, h)).resize((w, px)),
-        "left": image.crop((0, 0, 1, h)).resize((px, h)),
-        "right": image.crop((w-1, 0, w, h)).resize((px, h)),
-        "tl": Image.new("RGB", (px, px), image.getpixel((0, 0))),
-        "tr": Image.new("RGB", (px, px), image.getpixel((w-1, 0))),
-        "bl": Image.new("RGB", (px, px), image.getpixel((0, h-1))),
-        "br": Image.new("RGB", (px, px), image.getpixel((w-1, h-1))),
-    }
+        band.paste(ImageOps.mirror(band.crop((px, 0, 2 * px, height))), (0, 0))
+        band.paste(ImageOps.mirror(band.crop((width, 0, width + px, height))), (width + px, 0))
+    else:
+        band.paste(band.crop((px, 0, px + 1, height)).resize((px, height)), (0, 0))
+        band.paste(band.crop((width + px - 1, 0, width + px, height)).resize((px, height)), (width + px, 0))
+    return band
 
 
 def _insert_border(page: fitz.Page, source: Image.Image, trim: fitz.Rect, bleed_pt: float, mode: str):
-    # The border is just a few mm wide. Source artwork in trim stays native PDF.
+    """Draw the bleed on all four sides. Call this before the artwork, which covers the overlap."""
     px = max(1, round(bleed_pt / 72.0 * BORDER_RENDER_DPI))
-    strips = _edge_strips(source, px, mode)
-    b = bleed_pt
-    left, top, right, bottom = trim.x0, trim.y0, trim.x1, trim.y1
-    regions = {
-        "top": fitz.Rect(left, top-b, right, top),
-        "bottom": fitz.Rect(left, bottom, right, bottom+b),
-        "left": fitz.Rect(left-b, top, left, bottom),
-        "right": fitz.Rect(right, top, right+b, bottom),
-        "tl": fitz.Rect(left-b, top-b, left, top),
-        "tr": fitz.Rect(right, top-b, right+b, top),
-        "bl": fitz.Rect(left-b, bottom, left, bottom+b),
-        "br": fitz.Rect(right, bottom, right+b, bottom+b),
-    }
-    for key, rect in regions.items():
-        page.insert_image(rect, stream=_png_bytes(strips[key]), keep_proportion=False)
-
-
+    w, h = source.size
+    if px + EDGE_PX >= min(w, h):
+        raise ValueError("도련 폭에 비해 페이지가 너무 작습니다.")
+    flip, mirror, turn = ImageOps.flip, ImageOps.mirror, lambda image: image.transpose(Image.Transpose.TRANSPOSE)
+    full = page.mediabox
+    depth = bleed_pt * (px + OVERLAP_PX) / px
+    bands = (
+        (fitz.Rect(0, 0, trim.x0 - bleed_pt + depth, full.height), turn(_edge_band(turn(source.crop((0, 0, px, h))), px, mode))),
+        (fitz.Rect(full.width - depth, 0, full.width, full.height), mirror(turn(_edge_band(turn(mirror(source.crop((w - px, 0, w, h)))), px, mode)))),
+        (fitz.Rect(0, 0, full.width, depth), _edge_band(source.crop((0, 0, w, px)), px, mode)),
+        (fitz.Rect(0, full.height - depth, full.width, full.height), flip(_edge_band(flip(source.crop((0, h - px, w, h))), px, mode))),
+    )
+    colorspace = {"L": fitz.csGRAY, "RGB": fitz.csRGB, "CMYK": fitz.csCMYK}[source.mode]
+    for rect, band in bands:
+        page.insert_image(rect, pixmap=fitz.Pixmap(colorspace, band.width, band.height, band.tobytes(), False), keep_proportion=False)
 
 
 def _insert_ai_border(page: fitz.Page, generated: Image.Image, trim: fitz.Rect,
@@ -146,7 +166,9 @@ def _insert_ai_border(page: fitz.Page, generated: Image.Image, trim: fitz.Rect,
     if side not in AI_SIDES:
         raise ValueError("AI 도련 확장 방향이 올바르지 않습니다.")
     full_w, full_h = float(page.mediabox.width), float(page.mediabox.height)
-    left, top, right, bottom = trim.x0, trim.y0, trim.x1, trim.y1
+    # The artwork is drawn afterwards and hides this overlap, so no hairline shows at the trim.
+    overlap = OVERLAP_PX / BORDER_RENDER_DPI * 72
+    left, top, right, bottom = trim.x0 + overlap, trim.y0 + overlap, trim.x1 - overlap, trim.y1 - overlap
     areas = {
         "top": (left, 0, right, top),
         "bottom": (left, bottom, right, full_h),
@@ -263,26 +285,20 @@ def extend_print_bleed(
                 first_w, first_h = wpt, hpt
             page = target.new_page(width=wpt+2*bpt, height=hpt+2*bpt)
             trim = fitz.Rect(bpt, bpt, bpt+wpt, bpt+hpt)
-            page.draw_rect(trim, color=None, fill=(1, 1, 1), overlay=False)
+            page.draw_rect(trim, color=None, fill=(1,))
             clip = _source_clip(original, trim) if fit_mode == "cover" else None
-            page.show_pdf_page(trim, pdf, i, clip=clip, keep_proportion=True, overlay=True)
-            # Sample *output trim*, not original, so contain/cover behavior matches
-            # the actual page exactly. 300-DPI strip pixels are not the artwork.
-            pxw = math.ceil(wpt / 72 * BORDER_RENDER_DPI)
-            pxh = math.ceil(hpt / 72 * BORDER_RENDER_DPI)
-            if pxw * pxh > MAX_RASTER_PIXELS:
-                raise ValueError("너무 큰 디자인입니다. 페이지를 나누거나 완성 크기를 줄여 주세요.")
-            pix = page.get_pixmap(
-                matrix=fitz.Matrix(BORDER_RENDER_DPI / 72, BORDER_RENDER_DPI / 72),
-                clip=trim, colorspace=fitz.csRGB, alpha=False
-            )
-            rendered = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+            # Bleed first, original vector artwork on top. The bleed keeps the page's own colour model,
+            # so a CMYK print file does not end up with RGB strips next to it.
+            colorspace = {"gray": fitz.csGRAY, "cmyk": fitz.csCMYK}.get(page_color_model(pdf, original), fitz.csRGB)
+            rendered = _render_trim(pdf, i, wpt, hpt, clip, colorspace)
             _insert_border(page, rendered, trim, bpt, "mirror" if edge_mode == "ai" else edge_mode)
             if edge_mode == "ai":
+                sample = rendered if rendered.mode == "RGB" else _render_trim(pdf, i, wpt, hpt, clip, fitz.csRGB)
                 generated = ai_processor(
-                    rendered, bleed_mm, wpt / PT_PER_MM, hpt / PT_PER_MM
+                    sample, bleed_mm, wpt / PT_PER_MM, hpt / PT_PER_MM
                 )
                 _insert_ai_border(page, generated, trim, bpt, ai_side)
+            page.show_pdf_page(trim, pdf, i, clip=clip, keep_proportion=True, overlay=True)
             page.set_trimbox(trim)
             page.set_bleedbox(page.mediabox)
         stream = io.BytesIO()

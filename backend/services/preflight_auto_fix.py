@@ -133,7 +133,8 @@ def auto_fix_pdf_source(
             # Flatten page appearance onto white, retaining visual positioning
             # but not the editable/searchable vector and font layers.
             pix = page.get_pixmap(
-                matrix=fitz.Matrix(factor, factor),
+                # 쪽의 끝이 픽셀 중간에 걸리면 마지막 줄이 흰색과 섞이고, 그 줄로 만든 도련이 옅어진다.
+                matrix=fitz.Matrix(w / rect.width, h / rect.height),
                 colorspace=fitz.csRGB,
                 alpha=False,
                 annots=True,

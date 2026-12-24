@@ -24,8 +24,8 @@ def test_lazy_preview_guard_keeps_canvas_insertion_controls_enabled():
         ".prev-ins-zone,.prev-ins-zone-v",
         "zone.hidden = false",
         "button.disabled = false",
-        "button.tabIndex = 0",
-        "button.setAttribute('aria-disabled', 'false')",
+        "setAttribute(button, 'tabindex', '0')",
+        "setAttribute(button, 'aria-disabled', 'false')",
         "pdfLazyPreviewCanvasInsert = 'enabled'",
     ):
         assert marker in source
@@ -58,7 +58,8 @@ def test_lazy_preview_guard_uses_global_output_index_for_labels():
         "globalFaceLabel(outputIndex)",
         "Math.floor(outputIndex / 2) + 1",
         "outputIndex % 2 === 1",
-        "primary.dataset.globalOutputIndex = String(outputIndex)",
+        "setLabel(primary, outputIndex)",
+        "setAttribute(label, 'data-global-output-index', String(outputIndex))",
         ".pdf-output-source-label",
         "label.hidden = true",
     ):

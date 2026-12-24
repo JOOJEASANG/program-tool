@@ -49,7 +49,7 @@
   async function openPdf(file) {
     const pdfjs = await library('pdfjs');
     try {
-      return await pdfjs.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise;
+      return await pdfjs.getDocument({ isEvalSupported: false, data: await file.arrayBuffer(), ...window.PdfReadOptions }).promise;
     } catch (error) {
       if (/password/i.test(`${error?.name} ${error?.message}`)) throw new Error('암호가 걸린 PDF입니다. ‘암호 풀기’로 먼저 암호를 풀어 주세요.');
       throw new Error('PDF를 열 수 없습니다. 파일이 손상되었는지 확인해 주세요.');

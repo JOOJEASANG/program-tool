@@ -8,6 +8,8 @@ from pathlib import Path
 
 import fitz
 
+from services import pdf_fonts
+
 MM_TO_PT = 72 / 25.4
 PT_TO_MM = 25.4 / 72
 PAPER_SIZES_MM = {
@@ -81,6 +83,7 @@ def _draw_sheet_label(page: fitz.Page, text: str, margin_mm: float) -> None:
     page.insert_text(
         (page.rect.width - x - 82, y + 7),
         text,
+        fontname=pdf_fonts.embed(page, "helv", text),
         fontsize=6,
         color=(0.35, 0.35, 0.35),
         overlay=True,

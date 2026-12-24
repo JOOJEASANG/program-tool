@@ -16,7 +16,7 @@ from pathlib import Path
 import fitz
 
 from models.advanced_schemas import AdvancedPageInfo, PdfAdvancedProcessRequest
-from services import pdf_ops, pdf_text_renderer
+from services import pdf_fonts, pdf_ops, pdf_text_renderer
 
 
 EMPTY_SOURCE_PAGE_ERROR = "nothing to show - source page empty"
@@ -242,7 +242,7 @@ def _insert_overlay_textbox(
             rect,
             text,
             fontsize=size,
-            fontname=pdf_text_renderer.CJK_FONT_NAME,
+            fontname=pdf_fonts.embed(page, pdf_fonts.SANS, text),
             color=color,
             align=align,
             overlay=True,
@@ -296,7 +296,7 @@ def _render_page_overlays(
                 bold_rect,
                 text,
                 fontsize=used_size,
-                fontname=pdf_text_renderer.CJK_FONT_NAME,
+                fontname=pdf_fonts.embed(out_page, pdf_fonts.SANS, text),
                 color=color,
                 align=align,
                 overlay=True,

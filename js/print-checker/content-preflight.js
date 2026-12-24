@@ -1,4 +1,5 @@
-/* content-preflight.js — 업로드 파일 내용·인쇄 자동 점검 v20260910-1 */
+/* content-preflight.js — 올린 파일의 내용을 읽어 인쇄에 문제가 될 곳을 찾는다.
+   글자 위치는 여기서, 색상·글꼴·사진 해상도·투명 효과는 ‘PDF 검사’와 같은 서버 기능으로 확인한다. */
 'use strict';
 
 (() => {
@@ -10,9 +11,16 @@
   const PDF_MM_TOLERANCE = 0.8;
   const FOLD_TEXT_TOLERANCE_MM = 1.5;
 
-  let serial = 0;
-  let lastFile = null;
-  let raw = null;
+  const MAX_SERVER_CHECK_BYTES = 20 * 1024 * 1024;
+  const SERVER_CHECK_IDS = ['color_mode', 'font_embed', 'dpi', 'transparency'];
+  const MIN_DPI_PASS = 300;
+  const MIN_DPI_WARN = 150;
+
+  // 파일마다 한 번만 읽는다. 앞면과 뒷면을 번갈아 볼 때 다시 확인하지 않는다.
+  let results = new WeakMap();
+  let reading = new WeakMap();
+  let currentFile = null;
+  let lastCounts = null;
   let pdfLoaderPromise = null;
   let refreshTimer = 0;
 
@@ -52,104 +60,96 @@
 
   function scheduleRefresh(delay = 80) {
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => {
-      if (raw) renderEvaluation(evaluate(raw));
-    }, delay);
+    refreshTimer = setTimeout(render, delay);
   }
 
   async function analyzeFile(file) {
-    const current = ++serial;
-    lastFile = file;
-    raw = null;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    const isImage = /^image\/(png|jpeg|webp)$/i.test(file.type || '') || /\.(png|jpe?g|webp)$/i.test(file.name || '');
+    if (!isPdf && !isImage) return reset();
+    currentFile = file;
+    if (results.has(file)) return render();
     renderLoading(file);
-    try {
-      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-      const isImage = /^image\/(png|jpeg|webp)$/i.test(file.type || '') || /\.(png|jpe?g|webp)$/i.test(file.name || '');
-      if (!isPdf && !isImage) return reset();
-      const result = isPdf ? await analyzePdf(file, current) : await analyzeImage(file, current);
-      if (current !== serial || file !== lastFile) return;
-      raw = result;
-      renderEvaluation(evaluate(result));
-    } catch (error) {
-      if (current !== serial) return;
-      console.warn('[print-checker content-preflight] analysis failed', error);
-      renderEvaluation({
-        title: '자동 인쇄 확인',
-        items: [{ status: 'info', label: '파일 내용 확인', detail: '미리보기와 크기 확인은 그대로 쓸 수 있습니다.', guide: '이 파일에서는 문자·색상 심층 분석을 완료하지 못했습니다.' }],
-      });
-    }
+    if (!reading.has(file)) reading.set(file, readFile(file, isPdf));
+    await reading.get(file);
+    return render();
   }
 
-  async function analyzeImage(file, current) {
+  async function readFile(file, isPdf) {
+    let result;
+    try {
+      result = isPdf ? await analyzePdf(file) : await analyzeImage(file);
+    } catch (error) {
+      console.warn('[print-checker content-preflight] analysis failed', error);
+      result = { kind: 'unreadable' };
+    }
+    if (result.server && file.size > MAX_SERVER_CHECK_BYTES) result.server = { state: 'large' };
+    results.set(file, result);
+  }
+
+  /* 색상, 글꼴, 사진 해상도는 브라우저에서 바르게 알 수 없다. pdf.js는 CMYK도 RGB로 바꿔서 돌려준다.
+     서버 확인은 모두가 나눠 쓰는 하루 처리 횟수를 쓰므로 ‘파일 확인하기’를 눌렀을 때만, 파일마다 한 번 한다. */
+  async function checkOnServer() {
+    const sides = separateSides();
+    await Promise.all((sides ? Object.values(sides) : [currentFile]).filter(Boolean).map(async (file) => {
+      await reading.get(file);
+      const result = results.get(file);
+      if (!['waiting', 'failed'].includes(result?.server?.state)) return;
+      result.server = { state: 'loading' };
+      render();
+      try {
+        const report = await window.apiPreflightCheck(file);
+        result.server = { state: 'ready', checks: report.checks || [] };
+      } catch (error) {
+        result.server = { state: 'failed', message: error?.message || '' };
+      }
+      render();
+    }));
+  }
+
+  // 앞면과 뒷면을 파일 두 개로 올렸을 때의 두 파일. 아니면 null이다.
+  function separateSides() {
+    const sides = window.PrintCheckerDuplexUpload?.separateFiles?.();
+    return sides && currentFile && [sides.front, sides.back].includes(currentFile) ? sides : null;
+  }
+
+  function render() {
+    if (currentFile && results.has(currentFile)) renderEvaluation(evaluate());
+  }
+
+  async function analyzeImage(file) {
     const url = URL.createObjectURL(file);
     try {
       const image = await imageFromUrl(url);
-      if (current !== serial) throw new Error('stale image analysis');
-      return {
-        kind: 'image',
-        name: file.name || '이미지',
-        widthPx: image.naturalWidth,
-        heightPx: image.naturalHeight,
-        color: await detectImageColor(file),
-      };
+      return { kind: 'image', widthPx: image.naturalWidth, heightPx: image.naturalHeight, color: await detectImageColor(file) };
     } finally {
       URL.revokeObjectURL(url);
     }
   }
 
-  async function analyzePdf(file, current) {
-    if (file.size > MAX_DEEP_PDF_BYTES) {
-      return {
-        kind: 'pdf', name: file.name || 'PDF', skippedLarge: true,
-        pageCount: core()?.getState?.().pdfPageCount || 0, pages: [],
-      };
-    }
+  async function analyzePdf(file) {
+    if (file.size > MAX_DEEP_PDF_BYTES) return { kind: 'pdf', skippedLarge: true };
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (current !== serial) throw new Error('stale PDF analysis');
-    const task = lib.getDocument({ isEvalSupported:false, data: bytes, disableAutoFetch: true });
+    const task = lib.getDocument({ isEvalSupported:false, data: bytes, disableAutoFetch: true, ...window.PdfReadOptions });
     const doc = await task.promise;
     const pages = [];
-    const fonts = new Set();
-    const colorCounts = { rgb: 0, cmyk: 0, gray: 0, other: 0 };
     const count = Math.min(doc.numPages, MAX_ANALYSIS_PAGES);
     try {
       for (let pageNumber = 1; pageNumber <= count; pageNumber += 1) {
-        if (current !== serial) throw new Error('stale PDF analysis');
         const page = await doc.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 1 });
         const text = await page.getTextContent({ disableNormalization: false });
         const boxes = [];
-        Object.entries(text.styles || {}).forEach(([fontName, style]) => {
-          const family = String(style?.fontFamily || '').trim();
-          if (family) fonts.add(family);
-          else if (fontName) fonts.add(fontName);
-        });
         for (const item of text.items || []) {
           if (!item || !String(item.str || '').trim() || !Array.isArray(item.transform)) continue;
-          if (item.fontName) fonts.add(String(item.fontName));
           const box = textItemBox(lib, viewport, item);
           if (box && box.w > 0.15 && box.h > 0.15) boxes.push(box);
         }
-        try {
-          const opList = await page.getOperatorList();
-          countColorOperators(lib, opList, colorCounts);
-        } catch (_) {}
-        pages.push({
-          pageNumber,
-          widthMm: mm(viewport.width),
-          heightMm: mm(viewport.height),
-          textBoxes: boxes,
-          textCount: boxes.length,
-        });
+        pages.push({ pageNumber, widthMm: mm(viewport.width), heightMm: mm(viewport.height), textBoxes: boxes });
         try { page.cleanup?.(); } catch (_) {}
       }
-      return {
-        kind: 'pdf', name: file.name || 'PDF', pageCount: doc.numPages, pages,
-        analyzedPages: count, truncated: doc.numPages > count,
-        fonts: Array.from(fonts).sort((a, b) => a.localeCompare(b, 'ko')),
-        colors: colorCounts,
-      };
+      return { kind: 'pdf', pageCount: doc.numPages, pages, analyzedPages: count, truncated: doc.numPages > count, server: { state: 'waiting' } };
     } finally {
       try { await doc.destroy?.(); } catch (_) {}
     }
@@ -165,20 +165,6 @@
       return { x: mm(x), y: mm(y), w: mm(width), h: mm(fontHeight), text: String(item.str || '').trim().slice(0, 80) };
     } catch (_) {
       return null;
-    }
-  }
-
-  function countColorOperators(lib, opList, counts) {
-    const ops = lib.OPS || {};
-    const rgb = new Set([ops.setFillRGBColor, ops.setStrokeRGBColor].filter(Number.isFinite));
-    const cmyk = new Set([ops.setFillCMYKColor, ops.setStrokeCMYKColor].filter(Number.isFinite));
-    const gray = new Set([ops.setFillGray, ops.setStrokeGray].filter(Number.isFinite));
-    const other = new Set([ops.setFillColorN, ops.setStrokeColorN].filter(Number.isFinite));
-    for (const fn of opList?.fnArray || []) {
-      if (rgb.has(fn)) counts.rgb += 1;
-      else if (cmyk.has(fn)) counts.cmyk += 1;
-      else if (gray.has(fn)) counts.gray += 1;
-      else if (other.has(fn)) counts.other += 1;
     }
   }
 
@@ -231,20 +217,20 @@
     if (type === 'image/png' || /\.png$/i.test(file.name || '')) {
       const bytes = new Uint8Array(await file.slice(0, 64).arrayBuffer());
       const colorType = bytes.length > 25 ? bytes[25] : -1;
-      if ([2, 3, 6].includes(colorType)) return { family: 'rgb', label: 'RGB 계열 PNG' };
-      if ([0, 4].includes(colorType)) return { family: 'gray', label: '그레이스케일 PNG' };
-      return { family: 'unknown', label: 'PNG 색상 정보 확인 제한' };
+      if ([2, 3, 6].includes(colorType)) return { family: 'rgb', label: '화면용 색(RGB) PNG' };
+      if ([0, 4].includes(colorType)) return { family: 'gray', label: '흑백 PNG' };
+      return { family: 'unknown', label: '색상 정보를 읽지 못했습니다.' };
     }
-    if (type === 'image/webp' || /\.webp$/i.test(file.name || '')) return { family: 'rgb', label: 'RGB 계열 WEBP' };
+    if (type === 'image/webp' || /\.webp$/i.test(file.name || '')) return { family: 'rgb', label: '화면용 색(RGB) WEBP' };
     if (type === 'image/jpeg' || /\.jpe?g$/i.test(file.name || '')) {
       const bytes = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
       const components = jpegComponentCount(bytes);
-      if (components === 4) return { family: 'cmyk-possible', label: '4채널 JPEG · CMYK/YCCK 가능' };
-      if (components === 3) return { family: 'rgb', label: '3채널 JPEG · RGB/YCbCr 계열' };
-      if (components === 1) return { family: 'gray', label: '그레이스케일 JPEG' };
-      return { family: 'unknown', label: 'JPEG 색상 정보 확인 제한' };
+      if (components === 4) return { family: 'cmyk-possible', label: '인쇄용 색(CMYK)으로 보이는 JPEG' };
+      if (components === 3) return { family: 'rgb', label: '화면용 색(RGB) JPEG' };
+      if (components === 1) return { family: 'gray', label: '흑백 JPEG' };
+      return { family: 'unknown', label: '색상 정보를 읽지 못했습니다.' };
     }
-    return { family: 'unknown', label: '색상 정보 확인 제한' };
+    return { family: 'unknown', label: '색상 정보를 읽지 못했습니다.' };
   }
 
   function jpegComponentCount(bytes) {
@@ -270,85 +256,87 @@
   function config() {
     const state = core()?.getState?.() || {};
     const product = state.product || document.querySelector('.product-card.selected')?.dataset.product || '';
-    const bleed = n('bleed');
-    const safe = n('safeZone');
-    const hasBleed = Boolean($('fileHasBleed')?.checked);
-    const trimW = n('trimW');
-    const trimH = n('trimH');
     const spine = n('spine');
     const wing = $('hasWing')?.checked ? n('wingW') : 0;
-    const fileW = product === 'cover' ? (trimW * 2 + spine + wing * 2 + (hasBleed ? bleed * 2 : 0)) : trimW + (hasBleed ? bleed * 2 : 0);
-    const fileH = trimH + (hasBleed ? bleed * 2 : 0);
-    return { product, bleed, safe, hasBleed, trimW, trimH, spine, wing, fileW, fileH };
+    const trimW = n('trimW');
+    const trimH = n('trimH');
+    const netW = product === 'cover' ? trimW * 2 + spine + wing * 2 : trimW;
+    return { product, bleed: n('bleed'), safe: n('safeZone'), hasBleed: Boolean($('fileHasBleed')?.checked), trimW, trimH, spine, wing, netW, netH: trimH };
   }
 
-  function evaluate(result) {
+  function evaluate() {
     const cfg = config();
+    const sides = separateSides();
+    if (!sides) {
+      return { title: '자동 인쇄 확인', items: evaluateResult(results.get(currentFile), cfg, '') };
+    }
+    // 앞면과 뒷면을 따로 올렸으면 두 파일의 결과를 함께 보여 준다.
+    const items = Object.entries(sides).flatMap(([side, file]) => (results.has(file)
+      ? evaluateResult(results.get(file), cfg, side).map((item) => ({ ...item, label: `${side === 'front' ? '앞면' : '뒷면'} · ${item.label}` }))
+      : []));
+    return { title: '자동 인쇄 확인', items };
+  }
+
+  function evaluateResult(result, cfg, side) {
     const items = [];
     if (result.kind === 'image') evaluateImage(result, cfg, items);
-    else evaluatePdf(result, cfg, items);
-    return { title: '자동 인쇄 확인', items };
+    else if (result.kind === 'pdf') evaluatePdf(result, cfg, items, side);
+    else items.push({ status: 'info', label: '파일 내용 확인', detail: '이 파일의 내용은 읽지 못했습니다.', guide: '크기 확인은 그대로 쓸 수 있습니다. 글자와 색상은 눈으로 확인하세요.' });
+    return items;
   }
 
   function evaluateImage(result, cfg, items) {
     items.push({ status: 'pass', label: '이미지 읽기', detail: `${result.widthPx} × ${result.heightPx}px`, guide: '올린 이미지를 미리보기에 놓고 안내선과 견줍니다.' });
-    if (cfg.fileW > 0 && cfg.fileH > 0) {
-      const dpiX = result.widthPx / (cfg.fileW / 25.4);
-      const dpiY = result.heightPx / (cfg.fileH / 25.4);
+    if (cfg.netW > 0 && cfg.netH > 0) {
+      const margin = cfg.hasBleed ? cfg.bleed * 2 : 0;
+      const fileW = cfg.netW + margin;
+      const fileH = cfg.netH + margin;
+      const dpiX = result.widthPx / (fileW / 25.4);
+      const dpiY = result.heightPx / (fileH / 25.4);
       const effective = Math.min(dpiX, dpiY);
-      const status = effective >= 300 ? 'pass' : effective >= 200 ? 'warn' : 'fail';
+      const status = effective >= MIN_DPI_PASS ? 'pass' : effective >= MIN_DPI_WARN ? 'warn' : 'fail';
       items.push({
         status,
-        label: '이미지 선명도',
-        detail: `선택한 작업크기 ${cfg.fileW.toFixed(1)} × ${cfg.fileH.toFixed(1)}mm 기준 약 ${Math.round(effective)}dpi`,
-        guide: effective >= 300 ? '일반적인 고품질 인쇄 권장 수준입니다.' : effective >= 200 ? '대형 출력이나 관람거리에 따라 사용할 수 있으나 작은 글자·세부 이미지는 확인하세요.' : '확대 인쇄 시 픽셀 깨짐이 보일 가능성이 높습니다.',
+        label: '이미지 해상도',
+        detail: `${fileW.toFixed(1)} × ${fileH.toFixed(1)}mm로 인쇄하면 약 ${Math.round(effective)}dpi입니다.`,
+        guide: {
+          pass: '가까이서 보는 인쇄물에도 충분합니다.',
+          warn: '멀리서 보는 포스터에는 쓸 수 있습니다. 작은 글자와 섬세한 사진은 흐릴 수 있습니다.',
+          fail: '흐리게 인쇄됩니다. 더 큰 원본을 쓰세요.',
+        }[status],
       });
     } else {
-      items.push({ status: 'info', label: '이미지 선명도', detail: '제품 규격을 입력하면 최종 인쇄크기 기준 DPI를 계산합니다.', guide: '픽셀 수만으로는 실제 인쇄 DPI를 확정할 수 없습니다.' });
+      items.push({ status: 'info', label: '이미지 해상도', detail: '완성 크기를 적으면 인쇄했을 때의 해상도를 계산합니다.', guide: '이미지의 픽셀 수만으로는 알 수 없습니다.' });
     }
-    const color = result.color || { family: 'unknown', label: '확인 제한' };
-    const colorStatus = color.family === 'rgb' ? 'warn' : color.family === 'gray' ? 'info' : 'info';
-    items.push({ status: colorStatus, label: '이미지 색상', detail: color.label, guide: color.family === 'rgb' ? '상업 인쇄가 CMYK 공정이면 변환 후 색상 차이를 확인하세요.' : color.family === 'cmyk-possible' ? '4채널 JPEG는 CMYK 또는 YCCK일 수 있어 최종 출력 프로파일 확인이 필요합니다.' : '색상 프로파일은 인쇄소 출력 조건에서 최종 확인하세요.' });
-    items.push({ status: 'info', label: '이미지 속 글자', detail: '이미지 파일은 현재 픽셀 전체를 하나의 인쇄물로 취급합니다.', guide: 'OCR 없이 이미지 안의 개별 글자·로고 위치까지 자동 판정하지는 않습니다. 안내선을 겹쳐 육안 점검할 수 있습니다.' });
+    const { family, label } = result.color;
+    items.push({
+      status: family === 'rgb' ? 'warn' : 'info', label: '이미지 색상', detail: label,
+      guide: {
+        rgb: '인쇄용 색(CMYK)으로 바뀌면서 색이 조금 달라질 수 있습니다.',
+        'cmyk-possible': '인쇄용 색(CMYK) 이미지로 보입니다. 인쇄소에 색상 프로파일을 확인하세요.',
+        gray: '흑백 이미지입니다.',
+      }[family] || '색상은 인쇄소에서 확인하세요.',
+    });
+    items.push({ status: 'info', label: '이미지 속 글자', detail: '이미지 안의 글자 위치는 알 수 없습니다.', guide: '안내선을 겹쳐 놓고 눈으로 확인하세요.' });
   }
 
-  function evaluatePdf(result, cfg, items) {
+  function evaluatePdf(result, cfg, items, side) {
     if (result.skippedLarge) {
-      items.push({ status: 'info', label: '확인 범위', detail: '80MB가 넘어 글자와 색상은 확인하지 않았습니다.', guide: '큰 파일은 크기와 미리보기만 확인합니다.' });
+      items.push({ status: 'info', label: '확인 범위', detail: '80MB가 넘어 글자와 색상은 확인하지 않았습니다.', guide: '큰 파일은 크기와 미리보기만 확인합니다. 나머지는 PDF 유틸리티의 ‘PDF 검사’에서 확인하세요.' });
       return;
     }
-    const totalText = result.pages.reduce((sum, page) => sum + page.textCount, 0);
+    const totalText = result.pages.reduce((sum, page) => sum + page.textBoxes.length, 0);
     items.push({
       status: totalText ? 'pass' : 'info',
       label: '글자 읽기',
       detail: totalText ? `${result.analyzedPages}쪽에서 글자 묶음 ${totalText}개를 찾았습니다.` : '읽을 수 있는 글자가 없습니다.',
       guide: totalText ? '이 글자들이 안쪽 여백과 접는 선에 걸리는지 확인합니다.' : '스캔했거나 글자를 윤곽선으로 바꾼 PDF는 글자 위치를 알 수 없으니 눈으로 확인하세요.',
     });
-    if (result.truncated) items.push({ status: 'info', label: '확인한 쪽', detail: `전체 ${result.pageCount}쪽 가운데 앞 ${result.analyzedPages}쪽을 확인했습니다.`, guide: '글자와 색상은 앞 24쪽까지만 확인합니다.' });
+    if (result.truncated) items.push({ status: 'info', label: '확인한 쪽', detail: `전체 ${result.pageCount}쪽 가운데 앞 ${result.analyzedPages}쪽의 글자를 확인했습니다.`, guide: '나머지 쪽의 글자 위치는 따로 확인하세요.' });
+    evaluateServer(result.server, items);
 
-    const fonts = result.fonts || [];
-    items.push({ status: 'info', label: '사용 글꼴', detail: fonts.length ? `${fonts.length}종 · ${fonts.slice(0, 6).join(', ')}${fonts.length > 6 ? ' 외' : ''}` : '글꼴 정보를 찾지 못했습니다.', guide: '글꼴이 파일 안에 들어 있는지는 여기서 확인하지 못합니다. PDF로 저장할 때 글꼴 포함을 켜 두세요.' });
-
-    const colors = result.colors || {};
-    const rgb = colors.rgb || 0;
-    const cmyk = colors.cmyk || 0;
-    const other = colors.other || 0;
-    let colorStatus = 'info';
-    let colorDetail = 'RGB나 CMYK 색상을 찾지 못했습니다.';
-    let colorGuide = '별색이나 사진 속 색상은 인쇄소에서 따로 확인해야 합니다.';
-    if (rgb > 0) {
-      colorStatus = 'warn';
-      colorDetail = `RGB 색상 ${rgb}곳${cmyk ? ` · CMYK ${cmyk}곳` : ''}`;
-      colorGuide = '인쇄하면 색이 달라질 수 있으니 CMYK로 바꾼 결과를 확인하세요. 사진 속 색상은 빠져 있을 수 있습니다.';
-    } else if (cmyk > 0) {
-      colorStatus = other > 0 ? 'info' : 'pass';
-      colorDetail = `CMYK 색상 ${cmyk}곳${other ? ` · 그 밖의 색상 ${other}곳` : ''}`;
-      colorGuide = '글자와 도형은 인쇄용 색상입니다. 사진 색상은 따로 확인하세요.';
-    }
-    items.push({ status: colorStatus, label: '색상', detail: colorDetail, guide: colorGuide });
-
-    if (!totalText || !cfg.product || cfg.fileW <= 0 || cfg.fileH <= 0) return;
-    const comparable = result.pages.filter((page) => dimensionsMatch(page, cfg));
+    if (!totalText || !cfg.product || cfg.netW <= 0 || cfg.netH <= 0) return;
+    const comparable = result.pages.map((page) => ({ page, margin: trimMargin(page, cfg) })).filter((entry) => entry.margin !== null);
     if (!comparable.length) {
       items.push({ status: 'info', label: '글자 위치', detail: '정한 크기와 PDF 크기가 달라 확인하지 못했습니다.', guide: '완성 크기, 도련, 책등을 PDF에 맞추면 글자가 여백에 걸리는지 확인합니다.' });
       return;
@@ -364,9 +352,9 @@
       });
     }
 
-    const folds = foldLines(cfg);
-    if (folds.length) {
-      const overlap = countFoldTextOverlaps(comparable, cfg, folds);
+    const folded = comparable.map((entry) => ({ ...entry, lines: foldLines(cfg, side || (entry.page.pageNumber % 2 ? 'front' : 'back')) }));
+    if (folded.some((entry) => entry.lines.length)) {
+      const overlap = countFoldTextOverlaps(folded);
       items.push({
         status: overlap ? 'warn' : 'pass',
         label: '접는 선의 글자',
@@ -376,18 +364,47 @@
     }
   }
 
-  function dimensionsMatch(page, cfg) {
-    return Math.abs(page.widthMm - cfg.fileW) <= PDF_MM_TOLERANCE && Math.abs(page.heightMm - cfg.fileH) <= PDF_MM_TOLERANCE;
+  // ‘PDF 검사’와 같은 결과를 보여 준다. 크기와 여백은 이 화면에서 정한 값으로 따로 확인하므로 빼고 쓴다.
+  function evaluateServer(server, items) {
+    const label = '색상 · 글꼴 · 사진';
+    if (server.state === 'waiting') {
+      items.push({ status: 'info', open: true, label, detail: '아직 확인하지 않았습니다.', guide: '‘파일 확인하기’를 누르면 서버로 보내 확인합니다. 보낸 파일은 남기지 않습니다.' });
+    } else if (server.state === 'loading') {
+      items.push({ status: 'info', pending: true, label, detail: '확인하고 있습니다…', guide: '잠시만 기다려 주세요.' });
+    } else if (server.state === 'large') {
+      items.push({ status: 'info', open: true, label, detail: '20MB가 넘는 파일은 여기서 확인하지 않습니다.', guide: 'PDF 유틸리티의 ‘PDF 검사’에서 확인하세요.' });
+    } else if (server.state === 'failed') {
+      items.push({ status: 'info', open: true, label, detail: '확인하지 못했습니다.', guide: `${server.message ? `${server.message} ` : ''}‘파일 확인하기’를 다시 누르거나 PDF 유틸리티의 ‘PDF 검사’에서 확인하세요.` });
+    } else {
+      const status = { pass: 'pass', warning: 'warn', fail: 'fail' };
+      SERVER_CHECK_IDS.forEach((id) => {
+        const check = server.checks.find((item) => item.id === id);
+        if (!check || !status[check.severity]) return;
+        const pages = check.severity === 'pass' ? [] : (check.page_refs || []);
+        items.push({
+          status: status[check.severity], label: check.label, detail: check.detail,
+          guide: pages.length ? `${pages.slice(0, 12).join(', ')}쪽${pages.length > 12 ? ' …' : ''}을 확인하세요.` : '',
+        });
+      });
+    }
   }
 
-  function checkSafeText(pages, cfg) {
+  // 이 쪽에 든 도련의 너비. 도련까지 든 크기면 그 너비, 잘라 낸 크기면 0, 정한 크기와 다르면 null이다.
+  function trimMargin(page, cfg) {
+    const fits = (margin) => Math.abs(page.widthMm - cfg.netW - margin * 2) <= PDF_MM_TOLERANCE
+      && Math.abs(page.heightMm - cfg.netH - margin * 2) <= PDF_MM_TOLERANCE;
+    if (fits(0)) return 0;
+    return fits(cfg.bleed) ? cfg.bleed : null;
+  }
+
+  function checkSafeText(entries, cfg) {
     let checked = 0;
     let violations = 0;
-    for (const page of pages) {
-      const trimL = cfg.hasBleed ? cfg.bleed : 0;
-      const trimT = cfg.hasBleed ? cfg.bleed : 0;
-      const trimR = page.widthMm - trimL;
-      const trimB = page.heightMm - trimT;
+    for (const { page, margin } of entries) {
+      const trimL = margin;
+      const trimT = margin;
+      const trimR = page.widthMm - margin;
+      const trimB = page.heightMm - margin;
       if (cfg.product === 'cover') {
         const backL = trimL + cfg.wing;
         const backR = backL + cfg.trimW;
@@ -420,27 +437,29 @@
     return box.x >= rect.l && box.y >= rect.t && box.x + box.w <= rect.r && box.y + box.h <= rect.b;
   }
 
-  function foldLines(cfg) {
-    let panels = 0;
+  // 접는 선이 재단선의 왼쪽(x) 또는 위쪽(y)에서 몇 mm에 있는지 돌려준다.
+  function foldLines(cfg, side = 'front') {
     if (cfg.product === 'leaflet') {
-      const fold = $('foldType')?.value || '3roll';
-      panels = fold === '2fold' ? 2 : fold === '4fold' ? 4 : 3;
-    } else if (cfg.product === 'invitation') {
-      const fold = $('invitationFoldType')?.value || 'half';
-      if (fold === 'none') panels = 0;
-      else panels = fold === 'half' ? 2 : 3;
+      const panels = { '2fold': 2, '4fold': 4 }[$('foldType')?.value] || 3;
+      return Array.from({ length: panels - 1 }, (_, index) => ({ axis: 'x', at: cfg.trimW * (index + 1) / panels }));
     }
-    if (panels < 2) return [];
-    const trimL = cfg.hasBleed ? cfg.bleed : 0;
-    return Array.from({ length: panels - 1 }, (_, index) => trimL + cfg.trimW * ((index + 1) / panels));
+    if (cfg.product === 'invitation') {
+      const fold = window.PrintCheckerInvitationDuplexFold?.foldOnSide(side);
+      if (fold && fold.type !== 'none') return [{ axis: fold.direction === 'vertical' ? 'x' : 'y', at: fold.position }];
+    }
+    return [];
   }
 
-  function countFoldTextOverlaps(pages, cfg, lines) {
+  function countFoldTextOverlaps(entries) {
     let count = 0;
-    for (const page of pages) {
+    for (const { page, margin, lines } of entries) {
       for (const box of page.textBoxes) {
-        const right = box.x + box.w;
-        if (lines.some((line) => box.x <= line + FOLD_TEXT_TOLERANCE_MM && right >= line - FOLD_TEXT_TOLERANCE_MM)) count += 1;
+        const touches = ({ axis, at }) => {
+          const start = (axis === 'x' ? box.x : box.y) - margin;
+          const end = start + (axis === 'x' ? box.w : box.h);
+          return start <= at + FOLD_TEXT_TOLERANCE_MM && end >= at - FOLD_TEXT_TOLERANCE_MM;
+        };
+        if (lines.some(touches)) count += 1;
       }
     }
     return count;
@@ -451,6 +470,7 @@
     const summary = $('contentPreflightSummary');
     const grid = $('contentPreflightGrid');
     if (!section || !summary || !grid) return;
+    lastCounts = null;
     section.hidden = false;
     section.dataset.state = 'loading';
     summary.className = 'content-preflight-summary is-loading';
@@ -481,17 +501,22 @@
       card.append(head, detail, guide);
       grid.appendChild(card);
     });
+    const pending = items.some((item) => item.pending);
     const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
-    summary.className = `content-preflight-summary status-${overall}`;
-    summary.textContent = `${overall === 'fail' ? '고칠 곳이 있습니다' : overall === 'warn' ? '확인이 필요합니다' : '문제가 없습니다'} · 정상 ${counts.pass} · 확인 ${counts.warn}${counts.fail ? ` · 문제 ${counts.fail}` : ''}`;
+    const title = { pass: items.some((item) => item.open) ? '확인한 곳에는 문제가 없습니다' : '파일 내용에 문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' }[overall];
+    summary.className = `content-preflight-summary ${pending ? 'is-loading' : `status-${overall}`}`;
+    summary.textContent = pending ? '확인하고 있습니다…' : `${title} · 정상 ${counts.pass} · 확인 ${counts.warn}${counts.fail ? ` · 문제 ${counts.fail}` : ''}`;
     section.hidden = false;
-    section.dataset.state = 'ready';
+    section.dataset.state = pending ? 'loading' : 'ready';
+    lastCounts = counts;
+    window.dispatchEvent(new CustomEvent('programstudio:print-checker-content-checked'));
   }
 
   function reset() {
-    serial += 1;
-    lastFile = null;
-    raw = null;
+    results = new WeakMap();
+    reading = new WeakMap();
+    currentFile = null;
+    lastCounts = null;
     clearTimeout(refreshTimer);
     const section = $('contentPreflightSection');
     if (section) section.hidden = true;
@@ -501,9 +526,11 @@
 
   window.PrintCheckerContentPreflight = Object.freeze({
     analyzeFile,
+    checkOnServer,
+    counts: () => (currentFile ? lastCounts : null),
     reset,
-    stage: 'print-checker-content-preflight-v1',
-    __test: { jpegComponentCount, foldLines, dimensionsMatch },
+    stage: 'print-checker-content-preflight-v3',
+    __test: { jpegComponentCount, foldLines, trimMargin },
   });
 
   document.addEventListener('DOMContentLoaded', boot);

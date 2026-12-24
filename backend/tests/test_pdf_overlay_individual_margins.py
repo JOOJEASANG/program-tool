@@ -61,7 +61,7 @@ def test_center_header_footer_rect_uses_space_between_independent_margins():
     assert center_rect.x1 == pytest.approx(page_width - right)
 
 
-def test_explicit_renderer_change_keeps_pdf_loader_at_eight_modules():
+def test_explicit_renderer_change_keeps_pdf_loader_at_seven_modules():
     source = (ROOT / "backend" / "services" / "pdf_text_renderer.py").read_text(encoding="utf-8")
     schema = (ROOT / "backend" / "models" / "schemas.py").read_text(encoding="utf-8")
     loader = (ROOT / "js" / "pdf-editor" / "loader.js").read_text(encoding="utf-8")
@@ -69,4 +69,4 @@ def test_explicit_renderer_change_keeps_pdf_loader_at_eight_modules():
     assert "margin_left_mm: Optional[float]" in schema
     assert "margin_right_mm: Optional[float]" in schema
     assert "ContextVar" not in source
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7

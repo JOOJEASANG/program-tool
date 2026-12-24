@@ -17,7 +17,7 @@ def test_default_pdf_editor_keeps_21b36a9_sized_core_manifest():
     core = CORE.read_text(encoding="utf-8")
     module_block = core.split("const MODULES=Object.freeze([", 1)[1].split("]);", 1)[0]
 
-    assert module_block.count("src:'/js/pdf-editor/") == 8
+    assert module_block.count("src:'/js/pdf-editor/") == 7
     for advanced_id in (
         "pdfPreviewZoomPersistenceScriptV1",
         "pdfNupInteractionStabilityScriptV1",
@@ -35,7 +35,7 @@ def test_default_pdf_editor_keeps_21b36a9_sized_core_manifest():
     # Legacy ?profile=advanced compatibility remains isolated inside the general
     # PDF editor for now. The product route /pdf-editor-advanced no longer uses it.
     assert "lightweight-default-advanced-query-v1" in core
-    assert "advanced-runtime.js?v=20261224-2" in core
+    assert "advanced-runtime.js?v=20261224-5" in core
     assert "advanced-profile-scope.js?v=20261224-2" in core
     assert "new URLSearchParams" in core
     assert "get('profile')" in core

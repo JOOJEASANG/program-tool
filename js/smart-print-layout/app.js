@@ -77,7 +77,7 @@
     if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: 500MB 이하 PDF를 사용해 주세요.`);
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const doc = await lib.getDocument({ isEvalSupported:false, data: bytes }).promise;
+    const doc = await lib.getDocument({ isEvalSupported:false, data: bytes, ...window.PdfReadOptions }).promise;
     try {
       if (!doc.numPages || doc.numPages > 2) throw new Error(`${file.name}: 스마트 인쇄배치는 파일별 1~2페이지 PDF를 지원합니다.`);
       const p1 = await doc.getPage(1);
@@ -204,6 +204,8 @@
       gap: Number($('gapMm').value) || 0,
       allowRotate: $('allowRotate').checked,
       autoFitTrim: Boolean($('autoFitTrim')?.checked),
+      keepBleed: Boolean($('keepBleed')?.checked),
+      backUpsideDown: Boolean($('backUpsideDown')?.checked),
       fitMode: $('fitMode')?.value || 'contain',
       trimW: Number($('trimGuideWidth')?.value || 0),
       trimH: Number($('trimGuideHeight')?.value || 0),
@@ -212,6 +214,16 @@
       cropMarks: $('cropMarks').checked
     };
   }
+
+  // 파일이 완성 크기보다 네 변으로 똑같이 크면 도련이 들어 있는 파일이다. 줄이면 도련이 사라진다.
+  function bleedOf(item, cfg) {
+    if (!cfg.autoFitTrim || !cfg.keepBleed) return 0;
+    const side = (item.widthMm - cfg.trimW) / 2, top = (item.heightMm - cfg.trimH) / 2;
+    return side >= .7 && side <= 6 && Math.abs(side - top) <= .3 ? (side + top) / 2 : 0;
+  }
+
+  // 간격은 완성품 사이의 거리다. 도련이 든 파일은 도련만큼 이미 떨어져 있다.
+  const gapAround = (bleed, cfg) => Math.max(0, cfg.gap - 2 * bleed);
 
   function resolvedDuplex(cfg = settings()) {
     if (cfg.sideMode === 'single') return false;
@@ -232,15 +244,18 @@
     return sheet.map(p => ({ ...p, x: p.x + dx, y: p.y + dy }));
   }
 
-  function packOneFile(item, fileIndex, cfg, usableW, usableH, remainingCapacity) {
-    const canFit = (item.widthMm + cfg.gap <= usableW + EPS && item.heightMm + cfg.gap <= usableH + EPS) || (cfg.allowRotate && item.heightMm + cfg.gap <= usableW + EPS && item.widthMm + cfg.gap <= usableH + EPS);
+  function packOneFile(item, fileIndex, cfg, gap, remainingCapacity) {
+    const usableW = cfg.paperW - 2 * cfg.margin + gap;
+    const usableH = cfg.paperH - 2 * cfg.margin + gap;
+    if (usableW <= 1 || usableH <= 1) throw new Error('용지 여백이 너무 큽니다.');
+    const canFit = (item.widthMm + gap <= usableW + EPS && item.heightMm + gap <= usableH + EPS) || (cfg.allowRotate && item.heightMm + gap <= usableW + EPS && item.widthMm + gap <= usableH + EPS);
     if (!canFit) throw new Error(`${item.name} (${round1(item.widthMm)}×${round1(item.heightMm)}mm)이 선택한 용지에 들어가지 않습니다.`);
     if (remainingCapacity <= 0) throw new Error(`자동 배치 결과가 ${MAX_TOTAL_COPIES.toLocaleString()}개를 초과합니다.`);
 
     const bin = new MaxRectsBin(usableW, usableH);
     const sheet = [];
-    const reqW = item.widthMm + cfg.gap;
-    const reqH = item.heightMm + cfg.gap;
+    const reqW = item.widthMm + gap;
+    const reqH = item.heightMm + gap;
 
     for (let copyIndex = 0; copyIndex < remainingCapacity; copyIndex++) {
       const candidate = bin.candidate(reqW, reqH, cfg.allowRotate);
@@ -250,8 +265,8 @@
         fileIndex, copyIndex,
         x: cfg.margin + candidate.used.x,
         y: cfg.margin + candidate.used.y,
-        width: candidate.used.width - cfg.gap,
-        height: candidate.used.height - cfg.gap,
+        width: candidate.used.width - gap,
+        height: candidate.used.height - gap,
         rotated: candidate.rotated
       });
     }
@@ -273,16 +288,13 @@
       throw new Error('자동 맞춤을 사용하려면 완성 가로·세로를 2~2,000mm로 입력해 주세요.');
     }
 
-    const usableW = cfg.paperW - 2 * cfg.margin + cfg.gap;
-    const usableH = cfg.paperH - 2 * cfg.margin + cfg.gap;
-    if (usableW <= 1 || usableH <= 1) throw new Error('용지 여백이 너무 큽니다.');
-
     const sheets = [];
     let totalCopies = 0;
     for (let fileIndex = 0; fileIndex < state.items.length; fileIndex++) {
       const original = state.items[fileIndex];
-      const effectiveItem = cfg.autoFitTrim ? { ...original, widthMm: cfg.trimW, heightMm: cfg.trimH } : original;
-      const sheet = packOneFile(effectiveItem, fileIndex, cfg, usableW, usableH, MAX_TOTAL_COPIES - totalCopies);
+      const bleed = bleedOf(original, cfg);
+      const effectiveItem = cfg.autoFitTrim && !bleed ? { ...original, widthMm: cfg.trimW, heightMm: cfg.trimH } : original;
+      const sheet = packOneFile(effectiveItem, fileIndex, cfg, gapAround(bleed, cfg), MAX_TOTAL_COPIES - totalCopies);
       sheets.push(sheet);
       totalCopies += sheet.length;
     }
@@ -292,12 +304,30 @@
     return { sheets, totalCopies, utilization, duplex: resolvedDuplex(cfg), cfg };
   }
 
-  function mirrorBack(p, cfg) {
+  // 보고 있는 면에서의 자리와 방향. angle은 그림이 반시계 방향으로 돌아간 각도로, 서버의
+  // smart_print_layout.mirror_back_placement와 같은 규칙이다.
+  function placementOnSide(p, cfg, side = state.side) {
+    const base = p.rotated ? 90 : 0;
+    if (side !== 'back') return { ...p, angle: base };
     const portrait = cfg.paperH >= cfg.paperW;
     const mirrorX = (cfg.flipEdge === 'long' && portrait) || (cfg.flipEdge === 'short' && !portrait);
-    return mirrorX
-      ? { ...p, x: cfg.paperW - p.x - p.width }
-      : { ...p, y: cfg.paperH - p.y - p.height };
+    const turned = (mirrorX === Boolean(p.rotated)) !== Boolean(cfg.backUpsideDown);
+    const at = mirrorX ? { x: cfg.paperW - p.x - p.width } : { y: cfg.paperH - p.y - p.height };
+    return { ...p, ...at, angle: base + (turned ? 180 : 0) };
+  }
+
+  // 완성 크기와 다른 파일을 어떻게 놓았는지 알려 준다.
+  function describeFit() {
+    const note = $('fitNotice'), cfg = state.plan?.cfg;
+    if (!note) return;
+    const lines = !cfg?.autoFitTrim ? [] : state.items.filter(item => !item.backForId).flatMap(item => {
+      const bleed = bleedOf(item, cfg);
+      if (bleed) return [`‘${item.name}’에 사방 ${round1(bleed)}mm 도련이 들어 있어 줄이지 않고 실제 크기로 놓았습니다.`];
+      const scale = (cfg.fitMode === 'cover' ? Math.max : Math.min)(cfg.trimW / item.widthMm, cfg.trimH / item.heightMm);
+      return Math.abs(scale - 1) > .01 ? [`‘${item.name}’은 ${round1(item.widthMm)}×${round1(item.heightMm)}mm라서 ${Math.round(scale * 100)}% 크기로 놓았습니다.`] : [];
+    });
+    note.textContent = lines.slice(0, 3).join(' ') + (lines.length > 3 ? ` 외 ${lines.length - 3}개` : '');
+    note.hidden = !lines.length;
   }
 
   function recalculate() {
@@ -309,7 +339,7 @@
       state.plan = null;
       status(error?.message || '배치 설정을 확인해 주세요.', 'error');
     }
-    updateSummary(); updateControls(); drawPreview();
+    updateSummary(); updateControls(); drawPreview(); describeFit();
     $('downloadBtn').disabled = state.busy || !state.plan;
   }
 
@@ -356,26 +386,22 @@
     const mmScale = cssW / p.cfg.paperW;
     const sheet = p.sheets[state.sheetIndex] || [];
     sheet.forEach(frontPlacement => {
-      const placement = state.side === 'back' ? mirrorBack(frontPlacement, p.cfg) : frontPlacement;
+      const placement = placementOnSide(frontPlacement, p.cfg);
       const item = state.items[placement.fileIndex];
       const thumb = state.side === 'back' ? item.backThumb : item.frontThumb;
       const x = placement.x * mmScale, y = placement.y * mmScale, w = placement.width * mmScale, h = placement.height * mmScale;
       ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
       if (thumb) {
         ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w, h);
-        if (p.cfg.autoFitTrim) {
-          // Match the PDF renderer's centered, aspect-preserving letterboxing.
-          const boxW = placement.rotated ? h : w, boxH = placement.rotated ? w : h;
-          const mode = p.cfg.fitMode;
-          const fit = (mode === 'cover' ? Math.max : Math.min)(boxW / Math.max(item.widthMm, EPS), boxH / Math.max(item.heightMm, EPS));
-          const fitW = mode === 'stretch' ? boxW : item.widthMm * fit;
-          const fitH = mode === 'stretch' ? boxH : item.heightMm * fit;
-          ctx.translate(x + w / 2, y + h / 2);
-          if (placement.rotated) ctx.rotate(Math.PI / 2);
-          ctx.drawImage(thumb, -fitW / 2, -fitH / 2, fitW, fitH);
-        } else if (placement.rotated) {
-          ctx.translate(x + w / 2, y + h / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(thumb, -h / 2, -w / 2, h, w);
-        } else ctx.drawImage(thumb, x, y, w, h);
+        // 서버와 같이 가운데에 비율을 지켜 놓고, 자리의 각도만큼 돌린다.
+        const boxW = placement.rotated ? h : w, boxH = placement.rotated ? w : h;
+        const mode = p.cfg.autoFitTrim ? p.cfg.fitMode : 'stretch';
+        const fit = (mode === 'cover' ? Math.max : Math.min)(boxW / Math.max(item.widthMm, EPS), boxH / Math.max(item.heightMm, EPS));
+        const fitW = mode === 'stretch' ? boxW : item.widthMm * fit;
+        const fitH = mode === 'stretch' ? boxH : item.heightMm * fit;
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(-placement.angle * Math.PI / 180);
+        ctx.drawImage(thumb, -fitW / 2, -fitH / 2, fitW, fitH);
       } else {
         ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#94a3b8'; ctx.font = '700 10px Pretendard'; ctx.textAlign = 'center'; ctx.fillText('뒷면 없음', x + w / 2, y + h / 2);
       }
@@ -387,6 +413,8 @@
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, cssW - 1, cssH - 1);
   }
 
+  const jobs = (cfg = settings()) => state.items.map((item, index) => ({ file_index: index, quantity: 1, keep_size: bleedOf(item, cfg) > 0 }));
+
   async function generatePdf() {
     if (!state.plan || state.busy) return;
     setBusy(true); status('출력용 PDF를 만드는 중...');
@@ -397,12 +425,12 @@
       const cfg = settings();
       const form = new FormData();
       form.append('settings', JSON.stringify({
-        jobs: state.items.map((item, index) => ({ file_index: index, quantity: 1 })),
+        jobs: jobs(cfg),
         paper: { width_mm: cfg.paperW, height_mm: cfg.paperH },
         margin_mm: cfg.margin, gap_mm: cfg.gap, allow_rotate: cfg.allowRotate,
         auto_fill: true, auto_fit_trim: cfg.autoFitTrim, fit_mode: cfg.fitMode,
         trim_width_mm: cfg.trimW, trim_height_mm: cfg.trimH,
-        side_mode: cfg.sideMode, flip_edge: cfg.flipEdge, crop_marks: cfg.cropMarks
+        side_mode: cfg.sideMode, flip_edge: cfg.flipEdge, back_upside_down: cfg.backUpsideDown, crop_marks: cfg.cropMarks
       }));
       const files = state.items.map(item => item.file);
       const saved = window.SmartPrintLayoutSessions?.reusableSourcePaths?.(files);
@@ -500,14 +528,14 @@
       const custom = event.target.value === 'custom'; $('paperWidth').readOnly = !custom; $('paperHeight').readOnly = !custom; recalculate();
     });
     ['paperWidth', 'paperHeight', 'marginMm', 'gapMm', 'trimGuideWidth', 'trimGuideHeight'].forEach(id => $(id)?.addEventListener('input', recalculate));
-    ['allowRotate', 'sideMode', 'flipEdge', 'cropMarks', 'autoFitTrim', 'fitMode'].forEach(id => $(id)?.addEventListener('change', recalculate));
+    ['allowRotate', 'sideMode', 'flipEdge', 'backUpsideDown', 'cropMarks', 'autoFitTrim', 'keepBleed', 'fitMode'].forEach(id => $(id)?.addEventListener('change', recalculate));
     $('prevSheet').onclick = () => { if (state.sheetIndex > 0) { state.sheetIndex--; updateControls(); drawPreview(); } };
     $('nextSheet').onclick = () => { if (state.plan && state.sheetIndex < state.plan.sheets.length - 1) { state.sheetIndex++; updateControls(); drawPreview(); } };
     $('frontBtn').onclick = () => { state.side = 'front'; updateControls(); drawPreview(); };
     $('backBtn').onclick = () => { if (state.plan?.duplex) { state.side = 'back'; updateControls(); drawPreview(); } };
     $('downloadBtn').onclick = generatePdf;
-    $('autoFitTrim')?.addEventListener('change', () => { if ($('fitMode')) $('fitMode').disabled = !$('autoFitTrim').checked; });
-    $('resetBtn').onclick = () => { state.items = []; state.plan = null; state.sheetIndex = 0; state.side = 'front'; renderFiles(); updateSummary(); updateControls(); drawPreview(); status('초기화했습니다.'); };
+    $('autoFitTrim')?.addEventListener('change', () => ['fitMode', 'keepBleed'].forEach(id => { if ($(id)) $(id).disabled = !$('autoFitTrim').checked; }));
+    $('resetBtn').onclick = () => { state.items = []; state.plan = null; state.sheetIndex = 0; state.side = 'front'; renderFiles(); updateSummary(); updateControls(); drawPreview(); describeFit(); status('초기화했습니다.'); };
     $('logoutBtn').onclick = () => window.auth?.signOut().then(() => location.replace('/'));
     window.addEventListener('resize', () => { clearTimeout(window.__smartLayoutResize); window.__smartLayoutResize = setTimeout(drawPreview, 100); });
   }
@@ -527,5 +555,5 @@
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
-  window.SmartPrintLayout = { state, recalculate, stage: 'auto-fill-centered-v2' };
+  window.SmartPrintLayout = { state, recalculate, jobs, placementOnSide, stage: 'auto-fill-centered-v2' };
 })();

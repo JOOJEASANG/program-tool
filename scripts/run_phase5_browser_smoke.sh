@@ -91,6 +91,7 @@ PY
 
 run_page "pdf-layout-sidebar-title-smoke.html" 'data-pdf-layout-sidebar-title-smoke="pass"' "PDF layout sidebar label cleanup smoke" "pdf-layout-sidebar-title-smoke-dom.html"
 run_page "pdf-preview-insert-persistence-smoke.html" 'data-pdf-preview-insert-persistence-smoke="pass"' "PDF preview blank/divider insertion smoke" "pdf-preview-insert-persistence-smoke-dom.html"
+run_page "pdf-idle-redraw-smoke.html" 'data-pdf-idle-redraw-smoke="pass"' "PDF preview idle redraw smoke" "pdf-idle-redraw-smoke-dom.html"
 run_page "pdf-result-download-delivery-smoke.html" 'data-pdf-result-download-delivery-smoke="pass"' "PDF result download delivery smoke" "pdf-result-download-delivery-smoke-dom.html"
 run_page "pdf-divider-ui-corrections-smoke.html" 'data-pdf-divider-ui-corrections-smoke="pass"' "PDF divider styles and shape preview smoke" "pdf-divider-ui-corrections-smoke-dom.html"
 run_page "pdf-editor-image-input-smoke.html" 'data-pdf-editor-image-input-smoke="pass"' "PDF editor and layout image input smoke" "pdf-editor-image-input-smoke-dom.html"
@@ -99,6 +100,7 @@ run_page "smart-print-layout-advanced-controls-smoke.html" 'data-smart-print-adv
 run_page "admin-workflow-v2-smoke.html" 'data-admin-v2-smoke="pass"' "Admin workflow v2 browser smoke" "admin-v2-smoke-dom.html"
 run_page "print-checker-smoke.html" 'data-print-checker-smoke="pass"' "Print checker real PDF browser smoke" "print-checker-smoke-dom.html"
 run_page "print-checker-file-only-adjustment-smoke.html" 'data-print-checker-file-only-adjustment-smoke="pass"' "Print checker file-only adjustment smoke" "print-checker-file-only-adjustment-smoke-dom.html"
+run_page "print-checker-file-check-smoke.html" 'data-print-checker-file-check-smoke="pass"' "Print checker file check smoke" "print-checker-file-check-smoke-dom.html"
 run_page "print-checker-spine-calculator-smoke.html" 'data-print-checker-spine-calculator-smoke="pass"' "Print checker spine calculator smoke" "print-checker-spine-calculator-smoke-dom.html"
 run_page "print-checker-product-transition-smoke.html" 'data-print-checker-product-transition-smoke="pass"' "Print checker product transition smoke" "print-checker-product-transition-smoke-dom.html"
 run_page "pdf-advanced-sidebar-hard-isolation-smoke.html" 'data-pdf-advanced-sidebar-hard-isolation-smoke="pass"' "Standalone advanced PDF isolation smoke" "pdf-advanced-sidebar-hard-isolation-smoke-dom.html"

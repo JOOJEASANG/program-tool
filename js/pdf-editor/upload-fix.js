@@ -171,6 +171,7 @@
     const options = {
       data: buffer,
       isEvalSupported: false,
+      ...window.PdfReadOptions,
       disableAutoFetch: !!heavyMode,
       disableStream: false,
       disableFontFace: !!heavyMode,

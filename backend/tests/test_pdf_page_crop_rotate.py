@@ -239,7 +239,7 @@ def test_client_exposes_crop_rotate_controls_in_advanced_runtime_order():
     assert "fine_rotation_deg" in engine
 
     module_block = core.split("const MODULES=Object.freeze([", 1)[1].split("]);", 1)[0]
-    assert module_block.count("src:'/js/pdf-editor/") == 8
+    assert module_block.count("src:'/js/pdf-editor/") == 7
     assert "pdfPageTransformEditScriptV1" not in core
     assert "pdfOrientationScaleRegressionScriptV1" not in core
     assert "pdfPrecisionEditToolsScriptV1" not in core

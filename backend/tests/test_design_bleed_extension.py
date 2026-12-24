@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 
 from services.design_bleed_extension import PT_PER_MM, extend_print_bleed
+from services.preflight_svc import page_color_model
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,7 +51,8 @@ def test_a4_trim_remains_vector_and_bleed_is_outside_trim():
         assert page.trimbox.height / PT_PER_MM == pytest.approx(297, abs=0.02)
         assert page.bleedbox.width == pytest.approx(page.mediabox.width, abs=0.02)
         assert "VECTOR PAGE 1" in page.get_text()
-        assert len(page.get_images(full=True)) >= 8
+        # 네 변의 도련 띠만 그림이고, 안쪽은 원본 그대로다.
+        assert len(page.get_images(full=True)) == 4
     finally:
         out.close()
 
@@ -70,6 +72,49 @@ def test_all_four_bleed_sides_are_filled_with_source_background():
             assert blue > 155 and green > 75 and red < 120, (
                 "Bleed has unfilled or unexpected background", (x, y), (red, green, blue)
             )
+    finally:
+        doc.close()
+
+
+def _filled_pdf(color, width=210, height=297):
+    doc = fitz.open()
+    try:
+        page = doc.new_page(width=width * PT_PER_MM, height=height * PT_PER_MM)
+        page.draw_rect(page.rect, fill=color, color=None)
+        return doc.tobytes()
+    finally:
+        doc.close()
+
+
+@pytest.mark.parametrize("mode", ["mirror", "edge"])
+@pytest.mark.parametrize("size", [(210, 297), (90, 50), (148.3, 210.7)])
+def test_bleed_has_the_same_colour_as_the_artwork_up_to_the_corner(mode, size):
+    # 쪽의 끝이 픽셀 중간에 걸리면 도련이 옅은 분홍으로 나오고 재단선에 흰 실선이 남았다.
+    result = extend_print_bleed(_filled_pdf((0.8, 0, 0), *size), filename="red.pdf", bleed_mm=3, edge_mode=mode)
+    doc = fitz.open(stream=result.pdf, filetype="pdf")
+    try:
+        pix = doc[0].get_pixmap(dpi=300, colorspace=fitz.csRGB, alpha=False)
+        inner = range(2, pix.width - 2)
+        rows = [pix.pixel(x, y) for y in (3, pix.height // 2, pix.height - 4) for x in inner]
+        columns = [pix.pixel(x, y) for x in (3, pix.width // 2, pix.width - 4) for y in range(2, pix.height - 2)]
+        for red, green, blue in rows + columns:
+            assert abs(red - 204) <= 3 and green <= 3 and blue <= 3, (red, green, blue)
+    finally:
+        doc.close()
+
+
+@pytest.mark.parametrize("color, model", [((0, 0, 0, 1), "cmyk"), ((0.1, 0.9, 0.8, 0), "cmyk"), ((0.2,), "gray"), ((0.8, 0, 0), "rgb")])
+def test_bleed_keeps_the_colour_model_of_the_print_file(color, model):
+    # 인쇄용 CMYK 파일에 RGB 도련 띠가 붙으면 재단선 안팎의 색이 달라진다.
+    result = extend_print_bleed(_filled_pdf(color, 90, 50), filename="print.pdf", bleed_mm=3)
+    doc = fitz.open(stream=result.pdf, filetype="pdf")
+    try:
+        assert page_color_model(doc, doc[0]) == model
+        if model == "cmyk":
+            pix = doc[0].get_pixmap(dpi=300, colorspace=fitz.csCMYK, alpha=False)
+            expected = [round(value * 255) for value in color]
+            got = pix.pixel(pix.width // 2, 12)
+            assert max(abs(a - b) for a, b in zip(got, expected)) <= 4, got
     finally:
         doc.close()
 
@@ -100,7 +145,8 @@ def test_png_receives_selected_output_size_and_white_background():
         page = out[0]
         assert page.trimbox.width / PT_PER_MM == pytest.approx(105, abs=.02)
         assert page.mediabox.width / PT_PER_MM == pytest.approx(111, abs=.02)
-        assert len(page.get_images(full=True)) >= 9
+        # 네 변의 도련 띠 + 원본 이미지
+        assert len(page.get_images(full=True)) == 5
     finally:
         out.close()
 

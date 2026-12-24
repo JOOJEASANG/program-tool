@@ -17,6 +17,7 @@ class SourceItem:
     height_mm: float
     page_count: int
     quantity: int
+    bleed_mm: float = 0.0  # 파일 크기에 이미 들어 있는 도련
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,12 @@ class Placement:
     width_mm: float
     height_mm: float
     rotated: bool
+    turned: bool = False  # 뒷면에서 앞면과 위아래를 맞추려고 180° 더 돌린 경우
+
+    @property
+    def angle(self) -> int:
+        """용지 위에서 그림이 반시계 방향으로 돌아간 각도."""
+        return (90 if self.rotated else 0) + (180 if self.turned else 0)
 
 
 @dataclass
@@ -36,8 +43,12 @@ class LayoutPlan:
     paper_height_mm: float
     duplex: bool
     flip_edge: str
+    back_upside_down: bool = False
     sheets: list[list[Placement]] = field(default_factory=list)
     source_items: list[SourceItem] = field(default_factory=list)
+
+    def back_placement(self, placement: Placement) -> Placement:
+        return mirror_back_placement(placement, self.paper_width_mm, self.paper_height_mm, self.flip_edge, self.back_upside_down)
 
     @property
     def total_copies(self) -> int:
@@ -260,7 +271,13 @@ def build_layout_plan(source_items: list[SourceItem], paper_width_mm: float, pap
     )
 
 
-def mirror_back_placement(placement: Placement, paper_width_mm: float, paper_height_mm: float, flip_edge: str) -> Placement:
+def mirror_back_placement(placement: Placement, paper_width_mm: float, paper_height_mm: float, flip_edge: str, upside_down: bool = False) -> Placement:
+    """앞면 자리의 바로 뒤쪽 자리와 방향.
+
+    종이를 좌우로 넘기면 위아래가 그대로이고, 위아래로 넘기면 뒤집힌다. 잘라 낸 한 장을 책장처럼
+    옆으로 넘겼을 때 뒷면이 바로 보이도록 필요한 자리만 180° 돌린다. upside_down은 탁상달력처럼
+    위로 넘겨 보는 인쇄물이다.
+    """
     portrait_or_square = paper_height_mm >= paper_width_mm
     mirror_x = (flip_edge == 'long' and portrait_or_square) or (flip_edge == 'short' and not portrait_or_square)
     if mirror_x:
@@ -277,6 +294,7 @@ def mirror_back_placement(placement: Placement, paper_width_mm: float, paper_hei
         width_mm=placement.width_mm,
         height_mm=placement.height_mm,
         rotated=placement.rotated,
+        turned=(mirror_x == placement.rotated) != upside_down,
     )
 
 
@@ -337,7 +355,7 @@ def render_layout_pdf(docs: list[fitz.Document], plan: LayoutPlan, *, gap_mm: fl
                 front.show_pdf_page(
                     rect, source, 0,
                     keep_proportion=fit != 'stretch',
-                    rotate=90 if placement.rotated else 0,
+                    rotate=placement.angle,
                     clip=_fit_cover_clip(source[0], placement) if fit == 'cover' else None,
                 )
                 if crop_marks:
@@ -347,14 +365,14 @@ def render_layout_pdf(docs: list[fitz.Document], plan: LayoutPlan, *, gap_mm: fl
                 back = output.new_page(width=width_pt, height=height_pt)
                 for placement in sheet:
                     doc = docs[placement.file_index]
-                    back_placement = mirror_back_placement(placement, plan.paper_width_mm, plan.paper_height_mm, plan.flip_edge)
+                    back_placement = plan.back_placement(placement)
                     if doc.page_count >= 2:
                         rect = _placement_rect_pt(back_placement)
                         fit = fit_mode if keep_proportion else 'stretch'
                         back.show_pdf_page(
                             rect, doc, 1,
                             keep_proportion=fit != 'stretch',
-                            rotate=90 if placement.rotated else 0,
+                            rotate=back_placement.angle,
                             clip=_fit_cover_clip(doc[1], placement) if fit == 'cover' else None,
                         )
                     if crop_marks:

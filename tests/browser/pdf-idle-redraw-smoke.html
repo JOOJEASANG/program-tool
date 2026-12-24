@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>PDF Idle Redraw Smoke</title>
+</head>
+<body>
+  <!-- 가만히 둔 미리보기를 여러 모듈이 서로 끝없이 고쳐 쓰지 않는지 확인한다. -->
+  <button id="zoomResetBtn" type="button">맞춤</button>
+  <div class="ps-statusbar"></div>
+  <input id="bookletCheck" type="checkbox">
+  <div id="thumbArea"></div>
+  <div id="previewScroll" data-lazy-preview="true"></div>
+  <script>
+    history.replaceState(null,'','/pdf-editor/index.html?app=layout&idle-redraw-smoke=1');
+    // 가상 시간에서는 화면 그리기 순서가 오지 않을 수 있어 시간으로 대신한다.
+    window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),16);
+    var parsedPages=Array.from({length:8},(_,i)=>({id:i+1,file_index:0,page_index:i,pageType:'pdf'}));
+    var uploadedFiles=[{name:'시험.pdf'}];
+    function groupByNup(pages){return [{n:2,pages}];}
+    function getLayout(){return {cols:2,rows:1};}
+    function buildPreviewInsertPoints(){return [0,2,4,6,8];}
+    function makeZone(name){
+      const zone=document.createElement('div');zone.className=name;
+      for(const text of ['+ 빈 페이지','+ 간지']){const b=document.createElement('button');b.className='prev-ins-btn';b.textContent=text;zone.append(b);}
+      return zone;
+    }
+    function makePreviewInsertZone(){return makeZone('prev-ins-zone');}
+    function makeVerticalInsertZone(){return makeZone('prev-ins-zone-v');}
+    const scroll=document.getElementById('previewScroll');
+    for(let i=0;i<4;i+=2){
+      const row=document.createElement('div');row.className='preview-row';
+      for(const index of [i,i+1]){
+        const face=document.createElement('div');face.className='page-preview';face.dataset.outputIndex=index;
+        const label=document.createElement('span');label.className='lazy-preview-face-label';label.textContent=index+1;
+        face.append(label);row.append(face);
+      }
+      scroll.append(row);
+    }
+  </script>
+  <script src="/js/pdf-editor/nup-helper.js"></script>
+  <script src="/js/pdf-editor/viewport-lazy-preview-guard.js"></script>
+  <script src="/js/pdf-editor/preview-insert-persistence.js"></script>
+  <script src="/js/pdf-editor/layout-ui-refinements.js"></script>
+  <script>
+    (async()=>{
+      const failures=[];
+      const check=(name,ok,seen)=>{if(!ok)failures.push(`${name}: ${JSON.stringify(seen)}`);};
+      const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+      const labels=()=>[...scroll.querySelectorAll('.page-preview')].map(face=>[...face.querySelectorAll('.pdf-output-source-label')].map(node=>node.textContent).join('|'));
+      const writes=async()=>{let count=0;const watcher=new MutationObserver(list=>{count+=list.length;});watcher.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});await wait(700);watcher.disconnect();return count;};
+      try{
+        for(let i=0;i<100&&labels().some(text=>!text);i+=1)await wait(30);
+        check('이름표',labels().join()==='출력 1쪽 · 원본 1 · 2,출력 2쪽 · 원본 3 · 4,출력 3쪽 · 원본 5 · 6,출력 4쪽 · 원본 7 · 8',labels());
+        check('화면 이름표',scroll.querySelectorAll('.lazy-preview-face-label')[1].textContent==='출력면 2',scroll.textContent);
+        check('끼워 넣기 단추',scroll.querySelectorAll('.prev-ins-zone,.prev-ins-zone-v').length===5,scroll.innerHTML);
+        const still=await writes();
+        check('가만히 두면 고쳐 쓰지 않음',still<=20,still);
+
+        // 쪽이 줄면 이름표를 새로 붙인다.
+        parsedPages=parsedPages.slice(2);
+        document.getElementById('bookletCheck').dispatchEvent(new Event('change',{bubbles:true}));
+        for(let i=0;i<100&&!labels()[3].endsWith('빈면');i+=1)await wait(20);
+        check('바뀐 이름표',labels()[3]==='출력 4쪽 · 원본 빈면',labels());
+        const again=await writes();
+        check('바뀐 뒤에도 고쳐 쓰지 않음',again<=20,again);
+      }catch(error){failures.push(String(error&&error.stack||error));}
+      document.documentElement.dataset.pdfIdleRedrawSmoke=failures.length?'fail':'pass';
+      const out=document.createElement('pre');out.id='result';
+      out.textContent=failures.length?`FAIL\n${failures.join('\n')}`:'PASS: 가만히 둔 미리보기를 다시 그리지 않고, 쪽이 바뀌면 이름표를 새로 붙입니다.';
+      document.body.append(out);
+    })();
+  </script>
+</body>
+</html>

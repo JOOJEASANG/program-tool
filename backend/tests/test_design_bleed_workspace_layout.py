@@ -31,7 +31,7 @@ def test_all_workflow_ids_are_unique_and_files_stay_upload_first():
                      "saveBtn","pageSelect","resetBtn","helpGuide"):
         assert required in ids
     assert 'id="generateBtn"' not in page
-    assert '/js/design-bleed-enhancer.js?v=20261223-2' in page
+    assert '/js/design-bleed-enhancer.js?v=20261224-5' in page
     assert '/css/design-bleed-enhancer.css?v=20261224-2' in page
 
 

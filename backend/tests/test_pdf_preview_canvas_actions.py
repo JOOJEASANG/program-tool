@@ -8,7 +8,7 @@ GUARD = ROOT / "js" / "pdf-editor" / "viewport-lazy-preview-guard.js"
 
 def test_layout_route_uses_updated_lazy_preview_canvas_guard_without_extra_asset():
     source = ROUTE.read_text(encoding="utf-8")
-    assert "/js/pdf-editor/viewport-lazy-preview-guard.js?v=20261224-2" in source
+    assert "/js/pdf-editor/viewport-lazy-preview-guard.js?v=20261224-5" in source
     assert "pdfPreviewCanvasActionSyncScriptV1" not in source
     assert "preview-canvas-action-sync.js" not in source
     assert "/js/image-pdf-adapter.js?v=20261224-2" in source

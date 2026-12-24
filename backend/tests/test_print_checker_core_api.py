@@ -10,9 +10,9 @@ def test_print_checker_core_api_is_loaded_immediately_after_core():
     index = INDEX.read_text(encoding="utf-8")
     source = CORE_API.read_text(encoding="utf-8")
 
-    core = "/js/print-checker/print-checker.js?v=20261224-2"
+    core = "/js/print-checker/print-checker.js?v=20261224-5"
     bridge = "/js/print-checker/core-api.js?v=20260912-1"
-    duplex = "/js/print-checker/invitation-duplex-fold.js?v=20261224-2"
+    duplex = "/js/print-checker/invitation-duplex-fold.js?v=20261224-5"
     assert core in index and bridge in index and duplex in index
     assert index.index(core) < index.index(bridge) < index.index(duplex)
     assert "window.PrintChecker = PrintChecker" in source

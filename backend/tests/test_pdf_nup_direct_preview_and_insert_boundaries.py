@@ -64,6 +64,6 @@ def test_nup_mouse_drag_paints_directly_into_visible_preview_before_final_rerend
     assert ".then(()=>loadNupDirectPreviewEdit())" in advanced
 
     module_block = core.split("const MODULES=Object.freeze([", 1)[1].split("]);", 1)[0]
-    assert module_block.count("src:'/js/pdf-editor/") == 8
+    assert module_block.count("src:'/js/pdf-editor/") == 7
     assert "pdf-editor-core-runtime-manifest-v1" in core
     assert "pdf-editor-advanced-runtime-v1" in advanced

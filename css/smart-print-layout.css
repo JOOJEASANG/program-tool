@@ -77,9 +77,9 @@ html[data-suite-screen] .data-panel button.ps-launch{justify-content:flex-start;
 .empty-preview{flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:pointer}
 .empty-preview:focus-visible{outline-offset:8px!important;border-radius:10px}
 .canvas-shell.smart-file-drag::after{content:"놓으면 파일을 추가합니다";position:absolute;z-index:40;inset:14px;display:grid;place-items:center;border:2px dashed var(--ps-teal);border-radius:14px;background:rgba(232,246,243,.94);color:var(--ps-teal-dark);font-size:16px;font-weight:700;pointer-events:none}
-.advanced-numbering-overlay,.numbering-preview-overlay{position:absolute;z-index:8;pointer-events:none;overflow:hidden}
+.numbering-preview-overlay{position:absolute;z-index:8;pointer-events:none;overflow:hidden}
 .numbering-preview-overlay{z-index:6}
-.advanced-numbering-label,.numbering-preview-label{position:absolute;white-space:nowrap;color:#111827;background:rgba(255,255,255,.84);border-radius:2px;padding:1px 3px;line-height:1.12;box-shadow:0 0 0 1px rgba(15,23,42,.08)}
+.numbering-preview-label{position:absolute;white-space:nowrap;color:#111827;background:rgba(255,255,255,.84);border-radius:2px;padding:1px 3px;line-height:1.12;box-shadow:0 0 0 1px rgba(15,23,42,.08)}
 .numbering-preview-label{font-family:Arial,sans-serif;font-weight:700}
 .numbering-preview-label.is-transparent{background:transparent;box-shadow:none;padding:0}
 .trim-guide-preview{position:absolute;border:1.5px dashed #e11d48}

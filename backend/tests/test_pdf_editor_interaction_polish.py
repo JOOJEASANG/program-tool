@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import fitz
-import pytest
 
 from models.schemas import PdfProcessRequest
 from services import pdf_engine
@@ -118,7 +117,7 @@ def test_polish_loads_in_advanced_runtime_without_changing_lightweight_core_mani
     advanced = ADVANCED.read_text(encoding="utf-8")
     module_block = core.split("const MODULES=Object.freeze([", 1)[1].split("]);", 1)[0]
 
-    assert module_block.count("src:'/js/pdf-editor/") == 8
+    assert module_block.count("src:'/js/pdf-editor/") == 7
     assert "pdfEditorInteractionPolishScriptV1" not in core
     direct = advanced.index(".then(()=>loadNupDirectPreviewEdit())")
     polish = advanced.index(".then(()=>loadEditorInteractionPolish())")

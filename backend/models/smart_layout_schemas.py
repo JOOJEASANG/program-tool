@@ -13,6 +13,7 @@ class SmartLayoutJob(BaseModel):
     file_index: int = Field(ge=0, le=49)
     back_file_index: int | None = Field(default=None, ge=0, le=49)
     quantity: int = Field(default=1, ge=1, le=2000)
+    keep_size: bool = False  # 도련이 들어 있는 파일: 완성 크기로 줄이지 않는다
 
 
 class SmartLayoutRequest(BaseModel):
@@ -26,6 +27,7 @@ class SmartLayoutRequest(BaseModel):
     fit_mode: Literal['contain', 'cover', 'stretch'] = 'contain'
     side_mode: Literal['auto', 'single', 'duplex'] = 'auto'
     flip_edge: Literal['long', 'short'] = 'long'
+    back_upside_down: bool = False
     crop_marks: bool = False
 
     @model_validator(mode='after')

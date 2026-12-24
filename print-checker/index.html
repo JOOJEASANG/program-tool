@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="/css/studio-shell.css?v=20261224-2">
-  <link rel="stylesheet" href="/css/print-checker.css?v=20261224-2">
+  <link rel="stylesheet" href="/css/print-checker.css?v=20261224-5">
 </head>
 <body class="print-checker-page">
   <div class="app-layout">
@@ -39,6 +39,8 @@
         </div>
         <input type="file" id="fileInput" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp">
         <span class="file-info hint" id="uploadFileInfo" hidden></span>
+        <span class="file-info hint file-size-notice" id="fileSizeNotice" aria-live="polite" hidden></span>
+        <button class="file-size-match" id="fileSizeMatchBtn" type="button" hidden></button>
         <span class="upload-error" id="uploadError" role="alert" hidden></span>
       </section>
 
@@ -83,7 +85,7 @@
     <aside class="ps-dock" id="printCheckerResults" aria-label="확인 결과">
       <section class="content-preflight-wrap" id="contentPreflightSection" hidden aria-live="polite">
         <h2 class="content-preflight-title">자동 인쇄 확인</h2>
-        <p class="hint content-preflight-note">글자 위치, 색상, 그림 선명도를 파일에서 직접 읽어 확인합니다.</p>
+        <p class="hint content-preflight-note">글자 위치, 색상, 글꼴, 사진 해상도를 확인합니다.</p>
         <div class="content-preflight-summary" id="contentPreflightSummary"></div>
         <div class="content-preflight-grid" id="contentPreflightGrid"></div>
       </section>
@@ -108,29 +110,30 @@
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script defer src="/js/pdf-read-options.js?v=20261224-5"></script>
   <script defer src="/js/firebase-config.js"></script>
+  <script defer src="/js/api.js?v=20261124-export-2"></script>
   <script defer src="/js/print-checker/access.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/canvas-dimension-cleanup.js?v=20260911-1"></script>
-  <script defer src="/js/print-checker/print-checker.js?v=20261224-2"></script>
+  <script defer src="/js/print-checker/print-checker.js?v=20261224-5"></script>
   <script defer src="/js/print-checker/core-api.js?v=20260912-1"></script>
-  <script defer src="/js/print-checker/session-persistence.js?v=20261224-2"></script>
+  <script defer src="/js/print-checker/session-persistence.js?v=20261224-5"></script>
   <script defer src="/js/print-checker/spine-calculator-v2.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/file-relative-preview.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/production-guides-v2.js?v=20261224-2"></script>
-  <script defer src="/js/print-checker/invitation-duplex-fold.js?v=20261224-2"></script>
+  <script defer src="/js/print-checker/invitation-duplex-fold.js?v=20261224-5"></script>
   <script defer src="/js/print-checker/preview-zoom.js?v=20261224-2"></script>
-  <script defer src="/js/print-checker/content-preflight.js?v=20261224-2"></script>
-  <script defer src="/js/print-checker/duplex-upload-v1.js?v=20261224-2"></script>
+  <script defer src="/js/print-checker/content-preflight.js?v=20261224-5"></script>
+  <script defer src="/js/print-checker/duplex-upload-v1.js?v=20261224-5"></script>
   <script defer src="/js/print-checker/spine-live-dimension.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/reliability.js?v=20260904-1"></script>
-  <script defer src="/js/print-checker/defaults-live.js?v=20261224-2"></script>
+  <script defer src="/js/print-checker/defaults-live.js?v=20261224-5"></script>
   <script defer src="/js/print-checker/booklet-layout-only.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/page-layout-v2.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/leaflet-layout-popover.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/product-transition-v1.js?v=20261224-2"></script>
   <script defer src="/js/print-checker/design-review-step1.js?v=20260930-5"></script>
   <script defer src="/js/print-checker/book-review.js?v=20260930-3"></script>
-  <script defer src="/js/print-checker/preview-surface.js?v=20260930-2"></script>
   <script>
     (() => {
       const url = new URL(location.href);

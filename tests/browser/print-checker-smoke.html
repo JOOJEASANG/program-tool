@@ -130,17 +130,12 @@
         const inviteBackOk=PrintChecker.getState().fileSide==='back'&&PrintChecker.getState().pdfPageCount===2;
         const inviteRan=PrintChecker.runCheck();
 
-        let duplexReportOk=false;
-        for(let attempt=0;attempt<50&&!duplexReportOk;attempt+=1){
-          window.PrintCheckerInvitationDuplexFold?.syncDuplexReport?.();
-          const duplexReport=document.getElementById('invitationDuplexReportCard')?.textContent||'';
-          duplexReportOk=duplexReport.includes('앞면 1쪽')&&duplexReport.includes('뒷면 2쪽');
-          if(!duplexReportOk)await delay(20);
-        }
+        const backFold=window.PrintCheckerInvitationDuplexFold?.foldOnSide?.('back');
+        const backFoldOk=Math.abs(backFold?.position-88)<0.01&&Math.abs(backFold.ratio-(88/148))<0.001;
 
-        const pass=autoSelected&&metaOk&&sideVisible&&sideOk&&ran&&actualOk&&uniqueInfoIds&&staleResultHidden&&failedLoaderRemoved&&invitationControlsReady&&inviteInspected&&variableFoldOk&&inviteSideVisible&&inviteBackOk&&inviteRan&&duplexReportOk&&guideRendered&&inviteUiOk;
+        const pass=autoSelected&&metaOk&&sideVisible&&sideOk&&ran&&actualOk&&uniqueInfoIds&&staleResultHidden&&failedLoaderRemoved&&invitationControlsReady&&inviteInspected&&variableFoldOk&&inviteSideVisible&&inviteBackOk&&inviteRan&&backFoldOk&&guideRendered&&inviteUiOk;
         document.documentElement.dataset.printCheckerSmoke=pass?'pass':'fail';
-        const out=document.createElement('pre');out.id='result';out.textContent=pass?'PASS: print checker renders duplex PDFs, switches sides, validates dimensions and supports variable invitation folds':`FAIL auto=${autoSelected} meta=${metaOk} side=${sideVisible}/${sideOk} ran=${ran} actual=${actualOk} stale=${staleResultHidden} retry=${failedLoaderRemoved} controls=${invitationControlsReady} invite=${inviteInspected}/${variableFoldOk}/${inviteSideVisible}/${inviteBackOk}/${inviteRan}/${duplexReportOk}/${guideRendered}/${inviteUiOk}`;document.body.appendChild(out);
+        const out=document.createElement('pre');out.id='result';out.textContent=pass?'PASS: print checker renders duplex PDFs, switches sides, validates dimensions and supports variable invitation folds':`FAIL auto=${autoSelected} meta=${metaOk} side=${sideVisible}/${sideOk} ran=${ran} actual=${actualOk} stale=${staleResultHidden} retry=${failedLoaderRemoved} controls=${invitationControlsReady} invite=${inviteInspected}/${variableFoldOk}/${inviteSideVisible}/${inviteBackOk}/${inviteRan}/${backFoldOk}/${guideRendered}/${inviteUiOk}`;document.body.appendChild(out);
       }catch(error){document.documentElement.dataset.printCheckerSmoke='fail';const out=document.createElement('pre');out.textContent='FAIL '+(error&&error.stack||error);document.body.appendChild(out);}
     });
   </script>

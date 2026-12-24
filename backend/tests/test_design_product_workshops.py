@@ -29,5 +29,5 @@ def test_new_name_and_help_are_consistent_and_original_route_survives():
     assert "name:'표지 디자인 제작'" in index
     assert "url:'ai-design-maker/'" in index
     assert '완성 파일 도련 추가</h1>' in page
-    assert '/js/design-bleed-enhancer.js?v=20261223-2' in page
+    assert '/js/design-bleed-enhancer.js?v=20261224-5' in page
     assert "name: '완성 파일 도련 추가'" in manual

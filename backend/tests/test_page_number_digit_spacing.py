@@ -19,7 +19,9 @@ def test_saved_page_number_uses_normal_digit_advances(number, style):
     chars = [char for span in spans for char in span['chars']]
     text = ''.join(char['c'] for char in chars)
     assert str(number) in text
-    assert all(span['font'] == 'Helvetica' for span in spans)
+    assert all('Nimbus' in span['font'] for span in spans)
+    # 확장자가 n/a이면 글꼴이 파일에 들어 있지 않다는 뜻입니다.
+    assert all(font[1] != 'n/a' for font in saved[0].get_fonts())
     for left, right in zip(chars, chars[1:]):
         if left['c'].isdigit() and right['c'].isdigit():
             assert right['origin'][0] - left['origin'][0] == pytest.approx(5.56, abs=0.02)
