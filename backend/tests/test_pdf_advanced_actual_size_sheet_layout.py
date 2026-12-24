@@ -131,7 +131,6 @@ def test_frontend_paper_module_keeps_source_dimensions_and_exposes_crop_marks():
     assert "return { width: 0, height: 0, name: '' };" in state
     assert "&& trim.width > 0 && trim.height > 0" in state
     sidebar = (root / "js" / "pdf-editor-advanced" / "paper-size.js").read_text(encoding="utf-8")
-    assert "입력한 재단사이즈 기준" in sidebar
     assert "advancedState.paper.trimMode === 'manual'" in sidebar
     smoke = (root / "scripts" / "run_pdf_program_shell_smoke.sh").read_text(encoding="utf-8")
     assert "pdf-advanced-manual-trim-only-smoke.html" in smoke

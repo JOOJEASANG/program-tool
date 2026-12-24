@@ -2,7 +2,7 @@
 <body data-status="running"><pre id="result">running</pre><script>
 (async()=>{
   const assert=(ok,message)=>{if(!ok)throw new Error(message);};
-  const source=await (await fetch('/ai-design-maker/index.html')).text();
+  const source=await (await fetch('/ai-design-maker/bleed.html')).text();
   const parsed=new DOMParser().parseFromString(source,'text/html');
   for(const old of ['generateBtn','additionalPrompt','generationQuality','galleryBtn']) {
     assert(!parsed.getElementById(old),'retired AI creator visible: '+old);
@@ -22,9 +22,8 @@
   const $=id=>w.document.getElementById(id);
   assert($('studio').hidden===false,'authenticated editor not opened');
   assert($('studio').classList.contains('layout-app'),'workspace is not editor-style two-pane layout');
-  assert($('studio').querySelector('aside.sidebar.controls'),'left settings sidebar missing');
-  assert($('studio').querySelector('main.workspace .preview-panel'),'right preview workspace missing');
-  assert($('studio').querySelector('.sidebar-top .top-actions'),'common program navigation missing');
+  assert($('studio').querySelector('.ps-rail')&&$('studio').querySelector('aside.ps-panel'),'tool rail or settings panel missing');
+  assert($('studio').querySelector('main.ps-main #previewGrid'),'preview workspace missing');
   assert($('enhancerHomeBtn')?.getAttribute('href')==='/','program home navigation missing');
   assert($('logoutBtn'),'logout action missing');
   assert($('previewGrid').dataset.previewMode==='compare','comparison should be initial view');
@@ -80,6 +79,7 @@
   $('edgeMode').value='ai';$('edgeMode').dispatchEvent(new w.Event('change'));
   assert(!$('aiBleedOptions').hidden,'AI option panel did not open');
   assert($('processBtn').disabled,'AI upload should require explicit data/cost consent');
+  assert($('outputSize').textContent.includes('도련을 넣으면'),'output size disappeared while waiting for AI consent');
   $('aiConsent').checked=true;$('aiConsent').dispatchEvent(new w.Event('change'));
   assert(!$('processBtn').disabled,'AI mode did not enable after consent');
   $('edgeMode').value='mirror';$('edgeMode').dispatchEvent(new w.Event('change'));
@@ -99,7 +99,7 @@
   $('guideToggle').dispatchEvent(new w.Event('change'));
   $('sizePreset').value='a4';$('sizePreset').dispatchEvent(new w.Event('change'));
   assert(Number($('trimWidth').value)===210&&Number($('trimHeight').value)===297,'paper preset failed');
-  assert($('outputSize').textContent.includes('216.0×303.0mm'),'3mm bleed size math failed');
+  assert(/216(\.0)? × 303(\.0)?mm/.test($('outputSize').textContent),'3mm bleed size math failed');
   $('trimWidth').value='';$('trimWidth').dispatchEvent(new w.Event('input'));
   assert($('processBtn').disabled,'invalid trim dimension did not block processing');
   $('trimWidth').value='210';$('trimWidth').dispatchEvent(new w.Event('input'));
@@ -136,7 +136,7 @@
   assert($('edgeInspectStatus').textContent.includes('끝 부분'),'edge inspector end-position selection failed');
   enhancer.setEdgeSide('left');
   await enhancer.state.renderQueue;
-  assert($('edgeInspectStatus').textContent.includes('90°'),'side-edge rotation inspection missing');
+  assert($('edgeInspectStatus').textContent.includes('옆으로 돌려'),'side-edge rotation inspection missing');
   assert($('edgeInspectCanvas').width>$('edgeInspectCanvas').height,'side edge should be displayed horizontally');
   $('resetBtn').click();
   assert($('processBtn').disabled,'reset retained invalid active file');

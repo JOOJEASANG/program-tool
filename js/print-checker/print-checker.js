@@ -7,11 +7,11 @@ const PrintChecker = (() => {
   const MAX_FILE_BYTES = 200 * 1024 * 1024;
   const PDF_MM_TOLERANCE = 0.8;
   const PRODUCTS = {
-    cover:      { label: '표지',         icon: '📚', desc: '앞표지 + 책등 + 뒤표지', hasFold: false, hasSpine: true,  isBooklet: false },
-    leaflet:    { label: '리플렛',       icon: '📄', desc: '2단·3단·4단 접지',       hasFold: true,  hasSpine: false, isBooklet: false },
-    flyer:      { label: '전단지/포스터', icon: '🖼️', desc: '단면 전단지·포스터',    hasFold: false, hasSpine: false, isBooklet: false },
-    invitation: { label: '초대장/안내장', icon: '💌', desc: '단면 평판 초대장',       hasFold: false, hasSpine: false, isBooklet: false },
-    booklet:    { label: '소책자',       icon: '📖', desc: '중철 4·8·12·16p',       hasFold: false, hasSpine: false, isBooklet: true  },
+    cover:      { label: '표지',         icon: 'M3.5 5h7v14h-7zM13.5 5h7v14h-7zM10.5 5h3M10.5 19h3', desc: '뒤표지, 책등, 앞표지를 펼친 한 장', hasFold: false, hasSpine: true,  isBooklet: false },
+    leaflet:    { label: '리플렛',       icon: 'M3.5 6 9 4l6 2 5.5-2v14L15 20l-6-2-5.5 2zM9 4v14M15 6v14', desc: '2단, 3단, 4단으로 접는 인쇄물', hasFold: true,  hasSpine: false, isBooklet: false },
+    flyer:      { label: '전단지/포스터', icon: 'M6 3.5h12v17H6zM8.5 7h7v5h-7zM8.5 15h7M8.5 17.5h4.5', desc: '접지 않는 낱장 인쇄물', hasFold: false, hasSpine: false, isBooklet: false },
+    invitation: { label: '초대장/안내장', icon: 'M3.5 6h17v12.5h-17zM3.5 6.5 12 13l8.5-6.5', desc: '단면·양면, 접는 위치 확인', hasFold: false, hasSpine: false, isBooklet: false },
+    booklet:    { label: '소책자',       icon: 'M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20', desc: '접어서 엮는 책의 쪽 배치', hasFold: false, hasSpine: false, isBooklet: true  },
   };
   const PRODUCT_ALIASES = { poster: 'flyer', notice: 'invitation' };
   const FOLD_TYPES = {
@@ -86,7 +86,7 @@ const PrintChecker = (() => {
       button.type = 'button';
       button.className = 'product-card';
       button.dataset.product = key;
-      button.innerHTML = `<span class="pc-icon">${product.icon}</span><strong class="pc-label">${product.label}</strong><small class="pc-desc">${product.desc}</small>`;
+      button.innerHTML = `<svg class="pc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${product.icon}"/></svg><strong class="pc-label">${product.label}</strong><small class="pc-desc">${product.desc}</small>`;
       button.addEventListener('click', () => selectProduct(key));
       grid.appendChild(button);
     });
@@ -96,7 +96,10 @@ const PrintChecker = (() => {
     const key = normalizeProduct(value);
     if (!key) return false;
     _product = key;
-    document.querySelectorAll('.product-card').forEach((card) => card.classList.toggle('selected', card.dataset.product === key));
+    document.querySelectorAll('.product-card').forEach((card) => {
+      card.classList.toggle('selected', card.dataset.product === key);
+      card.setAttribute('aria-pressed', String(card.dataset.product === key));
+    });
     renderSpecForm(key);
     const specSection = byId('specSection');
     if (specSection) specSection.hidden = false;
@@ -121,23 +124,23 @@ const PrintChecker = (() => {
     const mmField = (id, label, hint, placeholder) => {
       const wrap = document.createElement('div');
       wrap.className = 'spec-field';
-      wrap.innerHTML = `<label class="spec-label" for="${id}">${label}<small class="spec-hint">${hint}</small></label><div class="spec-input-row"><input class="spec-input" id="${id}" type="number" min="0" step="0.1" placeholder="${placeholder}" value="${_specs[id] ?? ''}"><span class="spec-unit">mm</span></div>`;
+      wrap.innerHTML = `<label class="spec-label" for="${id}">${label}${hint ? `<small class="spec-hint">${hint}</small>` : ''}</label><div class="spec-input-row"><input class="spec-input" id="${id}" type="number" min="0" step="0.1" placeholder="${placeholder}" value="${_specs[id] ?? ''}"><span class="spec-unit">mm</span></div>`;
       form.appendChild(wrap);
     };
 
-    mmField('trimW', product.isBooklet ? '완성판 폭' : '재단 폭 (Trim Width)', product.isBooklet ? '접은 후 가로 크기' : '재단 후 최종 가로', product.isBooklet ? '148' : '210');
-    mmField('trimH', product.isBooklet ? '완성판 높이' : '재단 높이 (Trim Height)', product.isBooklet ? '접은 후 세로 크기' : '재단 후 최종 세로', product.isBooklet ? '210' : '297');
+    mmField('trimW', '완성 가로', '', product.isBooklet ? '148' : '210');
+    mmField('trimH', '완성 세로', '', product.isBooklet ? '210' : '297');
 
     if (product.hasSpine) {
-      appendSelect(form, 'paperType', '종이 종류', '책등 두께 자동 계산', PAPER_TYPES, _specs.paperType || 'mojo80');
-      appendNumber(form, 'pageCount', '페이지 수', '총 페이지 (표지 제외)', '100', 'p', 2, 2);
-      mmField('spine', '책등 두께', '종이·페이지 선택 시 자동 계산', '0.0');
+      appendSelect(form, 'paperType', '본문 종이', '종이와 쪽수로 책등 두께를 계산합니다.', PAPER_TYPES, _specs.paperType || 'mojo80');
+      appendNumber(form, 'pageCount', '본문 쪽수', '', '100', '쪽', 2, 2);
+      mmField('spine', '책등 두께', ' ', '0.0');
       const spineHint = byId('spine')?.closest('.spec-field')?.querySelector('.spec-hint');
       if (spineHint) spineHint.id = 'spineHint';
 
       const wing = document.createElement('div');
       wing.className = 'spec-field wing-group';
-      wing.innerHTML = `<label class="spec-check-row"><input type="checkbox" id="hasWing" ${_specs.hasWing ? 'checked' : ''}><span>날개(플랩) 포함</span></label><div id="wingWGroup" style="margin-top:8px" ${_specs.hasWing ? '' : 'hidden'}><div class="spec-input-row"><input class="spec-input" id="wingW" type="number" min="0" step="1" placeholder="90" value="${_specs.wingW ?? ''}"><span class="spec-unit">mm</span></div><small class="spec-hint">날개 폭 (앞·뒷날개 동일)</small></div>`;
+      wing.innerHTML = `<label class="spec-check-row"><input type="checkbox" id="hasWing" ${_specs.hasWing ? 'checked' : ''}><span>표지에 날개가 있음</span></label><div id="wingWGroup" ${_specs.hasWing ? '' : 'hidden'}><div class="spec-input-row"><input class="spec-input" id="wingW" type="number" min="0" step="1" placeholder="90" value="${_specs.wingW ?? ''}"><span class="spec-unit">mm</span></div><small class="spec-hint">앞날개와 뒷날개에 똑같이 적용합니다.</small></div>`;
       form.appendChild(wing);
 
       const autoSpine = () => {
@@ -149,7 +152,7 @@ const PrintChecker = (() => {
           if (value !== null) {
             spine.value = value;
             const hint = byId('spineHint');
-            if (hint) hint.textContent = `자동 계산: ${value}mm`;
+            if (hint) hint.textContent = '자동 계산';
           }
         }
         readSpecs();
@@ -160,7 +163,7 @@ const PrintChecker = (() => {
       byId('spine')?.addEventListener('input', (event) => {
         event.target.dataset.manual = event.target.value ? '1' : '';
         const hint = byId('spineHint');
-        if (hint) hint.textContent = event.target.value ? '직접 입력 중' : '종이·페이지 선택 시 자동 계산';
+        if (hint) hint.textContent = event.target.value ? '직접 입력' : '자동 계산';
       });
       byId('hasWing')?.addEventListener('change', (event) => {
         const group = byId('wingWGroup');
@@ -169,30 +172,30 @@ const PrintChecker = (() => {
     }
 
     if (product.hasFold) {
-      appendSelect(form, 'foldType', '접지 방식', '접지 유형 선택', FOLD_TYPES, _specs.foldType || '3roll');
-      mmField('gutterMargin', '거터 (Gutter)', '패널 사이 여백 기준', '3');
+      appendSelect(form, 'foldType', '접는 방식', '', FOLD_TYPES, _specs.foldType || '3roll');
+      mmField('gutterMargin', '접는 선 옆 여백', '', '3');
     }
 
     if (product.isBooklet) {
-      appendNumber(form, 'bookletPages', '총 페이지 수', '4의 배수 권장 (중철 기준)', '8', 'p', 4, 1);
-      appendSelect(form, 'paperType', '종이 종류', '두께 참고용', PAPER_TYPES, _specs.paperType || 'mojo80');
+      appendNumber(form, 'bookletPages', '전체 쪽수', '', '8', '쪽', 4, 1);
+      appendSelect(form, 'paperType', '본문 종이', '', PAPER_TYPES, _specs.paperType || 'mojo80');
     }
 
-    mmField('bleed', '재단선 여유 (Bleed)', '재단선 바깥 여분 (보통 3mm)', '3');
-    mmField('safeZone', '안전 영역 (Safe Zone)', '텍스트·로고 여백 (보통 3mm)', '3');
+    mmField('bleed', '잘림 여분(도련)', '', '3');
+    mmField('safeZone', '안쪽 여백', '', '3');
   }
 
   function appendSelect(form, id, label, hint, options, selected) {
     const wrap = document.createElement('div');
     wrap.className = 'spec-field';
-    wrap.innerHTML = `<label class="spec-label" for="${id}">${label}<small class="spec-hint">${hint}</small></label><select class="spec-input spec-select" id="${id}">${Object.entries(options).map(([value, item]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${item.label}</option>`).join('')}</select>`;
+    wrap.innerHTML = `<label class="spec-label" for="${id}">${label}${hint ? `<small class="spec-hint">${hint}</small>` : ''}</label><select class="spec-input spec-select" id="${id}">${Object.entries(options).map(([value, item]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${item.label}</option>`).join('')}</select>`;
     form.appendChild(wrap);
   }
 
   function appendNumber(form, id, label, hint, placeholder, unit, min, step) {
     const wrap = document.createElement('div');
     wrap.className = 'spec-field';
-    wrap.innerHTML = `<label class="spec-label" for="${id}">${label}<small class="spec-hint">${hint}</small></label><div class="spec-input-row"><input class="spec-input" id="${id}" type="number" min="${min}" step="${step}" placeholder="${placeholder}" value="${_specs[id] ?? ''}"><span class="spec-unit">${unit}</span></div>`;
+    wrap.innerHTML = `<label class="spec-label" for="${id}">${label}${hint ? `<small class="spec-hint">${hint}</small>` : ''}</label><div class="spec-input-row"><input class="spec-input" id="${id}" type="number" min="${min}" step="${step}" placeholder="${placeholder}" value="${_specs[id] ?? ''}"><span class="spec-unit">${unit}</span></div>`;
     form.appendChild(wrap);
   }
 
@@ -348,7 +351,7 @@ const PrintChecker = (() => {
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (serial !== _loadSerial) return;
-    const loadingTask = lib.getDocument({ data: bytes });
+    const loadingTask = lib.getDocument({ isEvalSupported:false, data: bytes });
     const documentProxy = await loadingTask.promise;
     if (serial !== _loadSerial) {
       try { await documentProxy.destroy?.(); } catch (_) {}
@@ -462,8 +465,8 @@ const PrintChecker = (() => {
     row.hidden = !visible;
     const front = row.querySelector('[data-side="front"]');
     const back = row.querySelector('[data-side="back"]');
-    if (front) front.textContent = '앞면 · PDF 1p';
-    if (back) back.textContent = '뒷면 · PDF 2p';
+    if (front) front.textContent = '앞면 · PDF 1쪽';
+    if (back) back.textContent = '뒷면 · PDF 2쪽';
     if (!visible && _fileSide === 'back') _fileSide = 'front';
   }
 
@@ -484,7 +487,7 @@ const PrintChecker = (() => {
       const pageNumber = sidePageNumber(_fileSide) || 1;
       const meta = _pdfMeta.pages[pageNumber];
       const size = meta ? `${meta.widthMm.toFixed(1)} × ${meta.heightMm.toFixed(1)}mm` : '규격 확인 중';
-      setFileInfo(`PDF ${_pdfMeta.pageCount}p · 현재 ${pageNumber}p · ${size}`);
+      setFileInfo(`PDF ${_pdfMeta.pageCount}쪽 중 ${pageNumber}쪽 · ${size}`);
       return;
     }
     if (_fileKind === 'image' && _naturalW && _naturalH) {
@@ -550,10 +553,10 @@ const PrintChecker = (() => {
     context.fillStyle = '#cbd5e1';
     context.textAlign = 'center';
     context.font = '600 14px Pretendard, sans-serif';
-    context.fillText('왼쪽에서 제품 유형을 선택하고', width / 2, 175);
-    context.fillText('사양을 입력하면 안내선이 표시됩니다', width / 2, 197);
+    context.fillText('왼쪽에서 인쇄물 종류를 고르면', width / 2, 175);
+    context.fillText('완성 크기에 맞춘 안내선이 나옵니다', width / 2, 197);
     context.font = '12px Pretendard, sans-serif';
-    context.fillText('파일 없이도 작업 전 규격 확인 가능합니다', width / 2, 225);
+    context.fillText('파일이 없어도 크기를 먼저 확인할 수 있습니다', width / 2, 225);
   }
 
   function drawTemplateCanvas(canvas, context) {
@@ -934,12 +937,12 @@ const PrintChecker = (() => {
 
   function runCheck() {
     if (!_product) {
-      alert('제품 유형을 먼저 선택해 주세요.');
+      alert('인쇄물 종류를 먼저 골라 주세요.');
       return false;
     }
     const specs = readSpecs();
     if (!specs.trimW || !specs.trimH) {
-      alert('재단 폭과 높이를 입력해 주세요.');
+      alert('완성 가로와 세로를 입력해 주세요.');
       return false;
     }
     drawCanvas();
@@ -956,12 +959,12 @@ const PrintChecker = (() => {
 
   function checkBleed(specs) {
     const ok = specs.bleed >= 3;
-    addItem('재단선 여유', ok ? 'pass' : 'warn', `${specs.bleed}mm`, ok ? '권장(3mm) 이상' : '3mm 미만 — 흰 테두리가 생길 수 있습니다.');
+    addItem('잘림 여분(도련)', ok ? 'pass' : 'warn', `${specs.bleed}mm`, ok ? '권장 3mm를 채웠습니다.' : '3mm보다 좁아 가장자리에 흰 선이 보일 수 있습니다.');
   }
 
   function checkSafeZone(specs) {
     const ok = specs.safeZone >= 3;
-    addItem('안전 영역', ok ? 'pass' : 'warn', `${specs.safeZone}mm`, ok ? '권장(3mm) 이상' : '3mm 미만 — 텍스트가 재단될 수 있습니다.');
+    addItem('안쪽 여백', ok ? 'pass' : 'warn', `${specs.safeZone}mm`, ok ? '권장 3mm를 채웠습니다.' : '3mm보다 좁아 글자가 잘릴 수 있습니다.');
   }
 
   function checkSpine(specs) {
@@ -970,12 +973,12 @@ const PrintChecker = (() => {
       return;
     }
     const total = specs.trimW * 2 + specs.spine + (specs.hasWing ? (specs.wingW || 0) * 2 : 0) + (_fileHasBleed ? (specs.bleed || 0) * 2 : 0);
-    addItem('책등 구성', 'pass', `전체 ${total.toFixed(1)}mm`, '뒤표지 + 책등 + 앞표지 + 날개/도련을 합산했습니다.');
+    addItem('책등 구성', 'pass', `전체 ${total.toFixed(1)}mm`, '뒤표지, 책등, 앞표지와 날개·도련을 더한 너비입니다.');
   }
 
   function checkFold(specs) {
     const fold = FOLD_TYPES[specs.foldType] || FOLD_TYPES['3roll'];
-    addItem(`접지(${fold.label})`, 'pass', `패널 ${fold.panels}개`, `패널 기준 폭 ${(specs.trimW / fold.panels).toFixed(2)}mm · 거터 ${specs.gutterMargin || 0}mm`);
+    addItem(`접기(${fold.label})`, 'pass', `${fold.panels}면으로 나눔`, `한 면의 너비 ${(specs.trimW / fold.panels).toFixed(2)}mm · 접는 선 옆 여백 ${specs.gutterMargin || 0}mm`);
   }
 
   function checkDimensions(specs) {
@@ -986,37 +989,37 @@ const PrintChecker = (() => {
       { w: 100, h: 210, n: 'DL' },
     ];
     const match = standard.find((item) => Math.abs(item.w - specs.trimW) < 1 && Math.abs(item.h - specs.trimH) < 1);
-    addItem('재단 규격', match ? 'pass' : 'info', `${specs.trimW} × ${specs.trimH}mm`, match ? `표준 규격(${match.n})` : '비표준 규격 — 인쇄소 사양과 대조하세요.');
+    addItem('완성 크기', match ? 'pass' : 'info', `${specs.trimW} × ${specs.trimH}mm`, match ? `${match.n} 표준 크기입니다.` : '표준 크기가 아닙니다. 인쇄소에 가능한지 확인하세요.');
   }
 
   function checkUploadedFile(specs) {
     if (!_file) {
-      addItem('업로드 파일', 'info', '미업로드', '파일을 올리면 실제 PDF 페이지 규격과 페이지 수까지 비교합니다.');
+      addItem('업로드 파일', 'info', '아직 올리지 않음', '파일을 올리면 실제 크기와 쪽수까지 비교합니다.');
       return;
     }
     if (_fileKind === 'image') {
-      addItem('이미지 원본', 'info', `${_naturalW} × ${_naturalH}px`, '이미지 파일은 브라우저에서 신뢰할 수 있는 물리 DPI를 일관되게 읽기 어려워 mm 자동 판정은 PDF에서 수행합니다.');
+      addItem('이미지 원본', 'info', `${_naturalW} × ${_naturalH}px`, '이미지에는 인쇄 크기 정보가 없어 mm 비교는 PDF에서만 합니다.');
       return;
     }
     if (!_pdfMeta) {
-      addItem('PDF 분석', 'fail', '분석 정보 없음', 'PDF를 다시 업로드해 주세요.');
+      addItem('PDF 분석', 'fail', '읽지 못함', 'PDF를 다시 올려 주세요.');
       return;
     }
 
     const pageCount = _pdfMeta.pageCount;
     let pageStatus = 'pass';
-    let pageGuide = `${pageCount}페이지 PDF입니다.`;
+    let pageGuide = '올린 파일의 쪽수입니다.';
     if (_product === 'leaflet' && pageCount < 2) {
       pageStatus = 'warn';
-      pageGuide = '양면 리플렛은 보통 앞면/뒷면 2페이지 PDF를 사용합니다.';
+      pageGuide = '양면 리플렛이면 앞면과 뒷면이 든 2쪽 PDF가 필요합니다.';
     } else if (_product === 'booklet' && specs.bookletPages && pageCount !== specs.bookletPages) {
       pageStatus = 'warn';
-      pageGuide = `입력한 ${specs.bookletPages}p와 PDF ${pageCount}p가 다릅니다.`;
+      pageGuide = `입력한 ${specs.bookletPages}쪽과 PDF ${pageCount}쪽이 다릅니다.`;
     } else if (_product === 'cover' && pageCount > 1) {
       pageStatus = 'info';
-      pageGuide = '전체 표지는 보통 앞·책등·뒤가 연결된 1페이지 펼침 PDF입니다.';
+      pageGuide = '표지는 뒤표지, 책등, 앞표지를 이은 1쪽짜리 PDF가 보통입니다.';
     }
-    addItem('PDF 페이지 수', pageStatus, `${pageCount}p`, pageGuide);
+    addItem('PDF 쪽수', pageStatus, `${pageCount}쪽`, pageGuide);
 
     const layout = getLayout();
     const pagesToCheck = canUseBackSide() ? [1, 2] : [1];
@@ -1030,8 +1033,8 @@ const PrintChecker = (() => {
       const detail = `${meta.widthMm.toFixed(1)} × ${meta.heightMm.toFixed(1)}mm`;
       const expected = `${layout.fileW.toFixed(1)} × ${layout.fileH.toFixed(1)}mm`;
       const status = ok ? 'pass' : 'fail';
-      const guide = ok ? `설정 규격 ${expected}와 일치합니다.` : swapped ? `설정 규격 ${expected}와 가로·세로 방향이 뒤바뀌었습니다.` : `설정 규격 ${expected}와 다릅니다.`;
-      addItem(`PDF 실제 규격${pagesToCheck.length > 1 ? ` (${pageNumber}p)` : ''}`, status, detail, guide);
+      const guide = ok ? `정한 크기 ${expected}와 같습니다.` : swapped ? `정한 크기 ${expected}와 가로·세로가 뒤바뀌었습니다.` : `정한 크기 ${expected}와 다릅니다.`;
+      addItem(`PDF 실제 크기${pagesToCheck.length > 1 ? ` (${pageNumber}쪽)` : ''}`, status, detail, guide);
     });
   }
 
@@ -1050,13 +1053,13 @@ const PrintChecker = (() => {
       counts[item.status] = (counts[item.status] || 0) + 1;
       const card = document.createElement('div');
       card.className = `report-card status-${item.status}`;
-      const icon = { pass: '✅', warn: '⚠️', fail: '❌', info: 'ℹ️' }[item.status] || 'ℹ️';
+      const icon = { pass: '✓', warn: '!', fail: '×', info: 'i' }[item.status] || 'i';
       card.innerHTML = `<div class="rc-head"><span class="rc-icon">${icon}</span><strong class="rc-label">${item.label}</strong></div><div class="rc-detail">${item.detail}</div><div class="rc-guide">${item.guide}</div>`;
       grid.appendChild(card);
     });
     const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
     summary.className = `report-summary status-${overall}`;
-    summary.innerHTML = `<strong>${{ pass: '이상 없음', warn: '주의 필요', fail: '조치 필요' }[overall]}</strong> — 통과 ${counts.pass}, 주의 ${counts.warn}, 오류 ${counts.fail}`;
+    summary.innerHTML = `<strong>${{ pass: '문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' }[overall]}</strong><span>정상 ${counts.pass} · 확인 ${counts.warn} · 문제 ${counts.fail}</span>`;
     section.hidden = false;
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

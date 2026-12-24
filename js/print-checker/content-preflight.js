@@ -74,8 +74,8 @@
       if (current !== serial) return;
       console.warn('[print-checker content-preflight] analysis failed', error);
       renderEvaluation({
-        title: '자동 내용·인쇄 검사',
-        items: [{ status: 'info', label: '내용 심층 분석', detail: '파일 미리보기와 기본 규격 검사는 계속 사용할 수 있습니다.', guide: '이 파일에서는 문자·색상 심층 분석을 완료하지 못했습니다.' }],
+        title: '자동 인쇄 확인',
+        items: [{ status: 'info', label: '파일 내용 확인', detail: '미리보기와 크기 확인은 그대로 쓸 수 있습니다.', guide: '이 파일에서는 문자·색상 심층 분석을 완료하지 못했습니다.' }],
       });
     }
   }
@@ -107,7 +107,7 @@
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (current !== serial) throw new Error('stale PDF analysis');
-    const task = lib.getDocument({ data: bytes, disableAutoFetch: true });
+    const task = lib.getDocument({ isEvalSupported:false, data: bytes, disableAutoFetch: true });
     const doc = await task.promise;
     const pages = [];
     const fonts = new Set();
@@ -287,11 +287,11 @@
     const items = [];
     if (result.kind === 'image') evaluateImage(result, cfg, items);
     else evaluatePdf(result, cfg, items);
-    return { title: '자동 내용·인쇄 검사', items };
+    return { title: '자동 인쇄 확인', items };
   }
 
   function evaluateImage(result, cfg, items) {
-    items.push({ status: 'pass', label: '이미지 내용 로드', detail: `${result.widthPx} × ${result.heightPx}px`, guide: '업로드 이미지를 실제 캔버스에 표시해 안내선과 대조합니다.' });
+    items.push({ status: 'pass', label: '이미지 읽기', detail: `${result.widthPx} × ${result.heightPx}px`, guide: '올린 이미지를 미리보기에 놓고 안내선과 견줍니다.' });
     if (cfg.fileW > 0 && cfg.fileH > 0) {
       const dpiX = result.widthPx / (cfg.fileW / 25.4);
       const dpiY = result.heightPx / (cfg.fileH / 25.4);
@@ -299,58 +299,58 @@
       const status = effective >= 300 ? 'pass' : effective >= 200 ? 'warn' : 'fail';
       items.push({
         status,
-        label: '이미지 유효 해상도',
+        label: '이미지 선명도',
         detail: `선택한 작업크기 ${cfg.fileW.toFixed(1)} × ${cfg.fileH.toFixed(1)}mm 기준 약 ${Math.round(effective)}dpi`,
         guide: effective >= 300 ? '일반적인 고품질 인쇄 권장 수준입니다.' : effective >= 200 ? '대형 출력이나 관람거리에 따라 사용할 수 있으나 작은 글자·세부 이미지는 확인하세요.' : '확대 인쇄 시 픽셀 깨짐이 보일 가능성이 높습니다.',
       });
     } else {
-      items.push({ status: 'info', label: '이미지 유효 해상도', detail: '제품 규격을 입력하면 최종 인쇄크기 기준 DPI를 계산합니다.', guide: '픽셀 수만으로는 실제 인쇄 DPI를 확정할 수 없습니다.' });
+      items.push({ status: 'info', label: '이미지 선명도', detail: '제품 규격을 입력하면 최종 인쇄크기 기준 DPI를 계산합니다.', guide: '픽셀 수만으로는 실제 인쇄 DPI를 확정할 수 없습니다.' });
     }
     const color = result.color || { family: 'unknown', label: '확인 제한' };
     const colorStatus = color.family === 'rgb' ? 'warn' : color.family === 'gray' ? 'info' : 'info';
-    items.push({ status: colorStatus, label: '이미지 색상 계열', detail: color.label, guide: color.family === 'rgb' ? '상업 인쇄가 CMYK 공정이면 변환 후 색상 차이를 확인하세요.' : color.family === 'cmyk-possible' ? '4채널 JPEG는 CMYK 또는 YCCK일 수 있어 최종 출력 프로파일 확인이 필요합니다.' : '색상 프로파일은 인쇄소 출력 조건에서 최종 확인하세요.' });
-    items.push({ status: 'info', label: '이미지 문자 위치 인식', detail: '이미지 파일은 현재 픽셀 전체를 하나의 인쇄물로 취급합니다.', guide: 'OCR 없이 이미지 안의 개별 글자·로고 위치까지 자동 판정하지는 않습니다. 안내선을 겹쳐 육안 점검할 수 있습니다.' });
+    items.push({ status: colorStatus, label: '이미지 색상', detail: color.label, guide: color.family === 'rgb' ? '상업 인쇄가 CMYK 공정이면 변환 후 색상 차이를 확인하세요.' : color.family === 'cmyk-possible' ? '4채널 JPEG는 CMYK 또는 YCCK일 수 있어 최종 출력 프로파일 확인이 필요합니다.' : '색상 프로파일은 인쇄소 출력 조건에서 최종 확인하세요.' });
+    items.push({ status: 'info', label: '이미지 속 글자', detail: '이미지 파일은 현재 픽셀 전체를 하나의 인쇄물로 취급합니다.', guide: 'OCR 없이 이미지 안의 개별 글자·로고 위치까지 자동 판정하지는 않습니다. 안내선을 겹쳐 육안 점검할 수 있습니다.' });
   }
 
   function evaluatePdf(result, cfg, items) {
     if (result.skippedLarge) {
-      items.push({ status: 'info', label: 'PDF 심층 분석 범위', detail: '80MB를 초과해 문자·색상 심층 분석을 생략했습니다.', guide: '대용량 파일은 메모리 안정성을 위해 기본 PDF 규격·미리보기 점검만 수행합니다.' });
+      items.push({ status: 'info', label: '확인 범위', detail: '80MB가 넘어 글자와 색상은 확인하지 않았습니다.', guide: '큰 파일은 크기와 미리보기만 확인합니다.' });
       return;
     }
     const totalText = result.pages.reduce((sum, page) => sum + page.textCount, 0);
     items.push({
       status: totalText ? 'pass' : 'info',
-      label: 'PDF 문자 내용 인식',
-      detail: totalText ? `${result.analyzedPages}개 페이지에서 텍스트 객체 ${totalText}개를 인식했습니다.` : '인식 가능한 PDF 텍스트 객체가 없습니다.',
-      guide: totalText ? '문자 위치를 이용해 안쪽 여백과 접는선 침범을 자동 점검합니다.' : '스캔 PDF 또는 글자를 윤곽선으로 변환한 PDF는 OCR 없이는 개별 문자 위치를 판정할 수 없습니다.',
+      label: '글자 읽기',
+      detail: totalText ? `${result.analyzedPages}쪽에서 글자 묶음 ${totalText}개를 찾았습니다.` : '읽을 수 있는 글자가 없습니다.',
+      guide: totalText ? '이 글자들이 안쪽 여백과 접는 선에 걸리는지 확인합니다.' : '스캔했거나 글자를 윤곽선으로 바꾼 PDF는 글자 위치를 알 수 없으니 눈으로 확인하세요.',
     });
-    if (result.truncated) items.push({ status: 'info', label: '분석 페이지 범위', detail: `전체 ${result.pageCount}p 중 앞 ${result.analyzedPages}p를 심층 분석했습니다.`, guide: '대용량 문서의 브라우저 성능을 위해 심층 분석은 최대 24페이지입니다.' });
+    if (result.truncated) items.push({ status: 'info', label: '확인한 쪽', detail: `전체 ${result.pageCount}쪽 가운데 앞 ${result.analyzedPages}쪽을 확인했습니다.`, guide: '글자와 색상은 앞 24쪽까지만 확인합니다.' });
 
     const fonts = result.fonts || [];
-    items.push({ status: 'info', label: '사용 글꼴', detail: fonts.length ? `${fonts.length}종 감지 · ${fonts.slice(0, 6).join(', ')}${fonts.length > 6 ? ' 외' : ''}` : '텍스트 글꼴 정보를 찾지 못했습니다.', guide: '글꼴 이름은 확인하지만 PDF.js만으로 모든 폰트의 임베딩 상태를 확정하지는 않습니다.' });
+    items.push({ status: 'info', label: '사용 글꼴', detail: fonts.length ? `${fonts.length}종 · ${fonts.slice(0, 6).join(', ')}${fonts.length > 6 ? ' 외' : ''}` : '글꼴 정보를 찾지 못했습니다.', guide: '글꼴이 파일 안에 들어 있는지는 여기서 확인하지 못합니다. PDF로 저장할 때 글꼴 포함을 켜 두세요.' });
 
     const colors = result.colors || {};
     const rgb = colors.rgb || 0;
     const cmyk = colors.cmyk || 0;
     const other = colors.other || 0;
     let colorStatus = 'info';
-    let colorDetail = '명시적인 RGB/CMYK 색상 명령을 찾지 못했습니다.';
-    let colorGuide = 'ICC·별색·이미지 내부 프로파일은 별도 전문 프리플라이트가 필요할 수 있습니다.';
+    let colorDetail = 'RGB나 CMYK 색상을 찾지 못했습니다.';
+    let colorGuide = '별색이나 사진 속 색상은 인쇄소에서 따로 확인해야 합니다.';
     if (rgb > 0) {
       colorStatus = 'warn';
-      colorDetail = `RGB 색상 명령 ${rgb}회${cmyk ? ` · CMYK ${cmyk}회` : ''} 감지`;
-      colorGuide = 'CMYK 인쇄라면 RGB 객체의 변환 결과를 확인하세요. PDF 내부 이미지 색상은 이 수치에 모두 포함되지 않을 수 있습니다.';
+      colorDetail = `RGB 색상 ${rgb}곳${cmyk ? ` · CMYK ${cmyk}곳` : ''}`;
+      colorGuide = '인쇄하면 색이 달라질 수 있으니 CMYK로 바꾼 결과를 확인하세요. 사진 속 색상은 빠져 있을 수 있습니다.';
     } else if (cmyk > 0) {
       colorStatus = other > 0 ? 'info' : 'pass';
-      colorDetail = `CMYK 색상 명령 ${cmyk}회${other ? ` · 기타 색상 명령 ${other}회` : ''} 감지`;
-      colorGuide = '감지된 벡터·문자 색상은 CMYK 계열입니다. 이미지 ICC 프로파일은 별도 확인 대상입니다.';
+      colorDetail = `CMYK 색상 ${cmyk}곳${other ? ` · 그 밖의 색상 ${other}곳` : ''}`;
+      colorGuide = '글자와 도형은 인쇄용 색상입니다. 사진 색상은 따로 확인하세요.';
     }
-    items.push({ status: colorStatus, label: 'PDF 색상 공간', detail: colorDetail, guide: colorGuide });
+    items.push({ status: colorStatus, label: '색상', detail: colorDetail, guide: colorGuide });
 
     if (!totalText || !cfg.product || cfg.fileW <= 0 || cfg.fileH <= 0) return;
     const comparable = result.pages.filter((page) => dimensionsMatch(page, cfg));
     if (!comparable.length) {
-      items.push({ status: 'info', label: '문자 배치 자동 판정', detail: '현재 입력한 작업규격과 PDF 실제 크기가 달라 위치 판정을 보류했습니다.', guide: '먼저 재단크기·도련 포함 여부·표지 책등 값을 실제 PDF에 맞추면 정확한 여백 점검이 가능합니다.' });
+      items.push({ status: 'info', label: '글자 위치', detail: '정한 크기와 PDF 크기가 달라 확인하지 못했습니다.', guide: '완성 크기, 도련, 책등을 PDF에 맞추면 글자가 여백에 걸리는지 확인합니다.' });
       return;
     }
 
@@ -358,9 +358,9 @@
     if (safe.checked > 0) {
       items.push({
         status: safe.violations ? 'warn' : 'pass',
-        label: cfg.product === 'cover' ? '앞·뒤 표지 안쪽 여백' : '안쪽 여백 문자 점검',
-        detail: safe.violations ? `${safe.checked}개 문자 객체 중 ${safe.violations}개가 안쪽 여백에 걸리거나 바깥에 있습니다.` : `${safe.checked}개 문자 객체가 설정한 안쪽 여백 안에 배치되어 있습니다.`,
-        guide: safe.violations ? '캔버스의 초록 안내선을 기준으로 해당 문자를 안쪽으로 이동하는 것을 권장합니다.' : '텍스트 객체 기준 자동 점검 결과입니다.',
+        label: cfg.product === 'cover' ? '앞·뒤 표지 안쪽 여백' : '안쪽 여백의 글자',
+        detail: safe.violations ? `글자 묶음 ${safe.checked}개 중 ${safe.violations}개가 안쪽 여백에 걸리거나 바깥에 있습니다.` : `글자 묶음 ${safe.checked}개가 모두 안쪽 여백 안에 있습니다.`,
+        guide: safe.violations ? '초록 안내선 안쪽으로 글자를 옮기세요.' : '읽을 수 있는 글자를 기준으로 확인했습니다.',
       });
     }
 
@@ -369,9 +369,9 @@
       const overlap = countFoldTextOverlaps(comparable, cfg, folds);
       items.push({
         status: overlap ? 'warn' : 'pass',
-        label: '접는선 문자 겹침',
-        detail: overlap ? `${overlap}개 문자 객체가 접는선 ±${FOLD_TEXT_TOLERANCE_MM}mm 범위와 겹칩니다.` : '인식된 문자가 접는선 주변에 걸리지 않습니다.',
-        guide: overlap ? '접히는 위치의 작은 글자·연락처·로고는 접는선에서 더 떨어뜨려 주세요.' : '주황 접는선과 인식된 PDF 문자 위치를 대조했습니다.',
+        label: '접는 선의 글자',
+        detail: overlap ? `글자 묶음 ${overlap}개가 접는 선에서 ${FOLD_TEXT_TOLERANCE_MM}mm 안쪽에 있습니다.` : '접는 선에 걸린 글자가 없습니다.',
+        guide: overlap ? '작은 글자, 연락처, 로고는 접는 선에서 더 떨어뜨리세요.' : '주황 안내선과 글자 위치를 견줬습니다.',
       });
     }
   }
@@ -454,7 +454,7 @@
     section.hidden = false;
     section.dataset.state = 'loading';
     summary.className = 'content-preflight-summary is-loading';
-    summary.textContent = `${file.name || '파일'} 내용 분석 중…`;
+    summary.textContent = `${file.name || '파일'} 확인하는 중…`;
     grid.replaceChildren();
   }
 
@@ -483,7 +483,7 @@
     });
     const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
     summary.className = `content-preflight-summary status-${overall}`;
-    summary.textContent = `${overall === 'fail' ? '수정 필요' : overall === 'warn' ? '확인 필요' : '자동 검사 완료'} · 정상 ${counts.pass} · 확인 ${counts.warn} · 정보 ${counts.info}${counts.fail ? ` · 오류 ${counts.fail}` : ''}`;
+    summary.textContent = `${overall === 'fail' ? '고칠 곳이 있습니다' : overall === 'warn' ? '확인이 필요합니다' : '문제가 없습니다'} · 정상 ${counts.pass} · 확인 ${counts.warn}${counts.fail ? ` · 문제 ${counts.fail}` : ''}`;
     section.hidden = false;
     section.dataset.state = 'ready';
   }

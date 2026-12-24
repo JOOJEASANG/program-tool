@@ -19,21 +19,15 @@ def text(path: Path) -> str:
 
 def test_print_checker_is_renamed_and_defaults_to_cover():
     page = text(PRINT_CHECKER)
-    assert "디자인 검토 · Program Studio" in page
-    assert '<span class="sb-nav-title">디자인 검토</span>' in page
+    assert "인쇄물 검토 · Program Studio" in page
     assert "url.searchParams.set('product', 'cover')" in page
 
 
 def test_layout_sidebar_removes_requested_clutter_but_keeps_page_selection_and_collapse_working():
     source = text(APP_BOUNDARY)
-    assert "aside.querySelector(':scope>.sub')?.remove()" in source
-    assert "pdfUploadOrderQuickBarV1" in source
     assert "byId('pageSelectionToolbar')?.remove();" not in source
-    assert "연속 추가" in source and "새 묶음 추가" in source
-    assert "다중 선택" in source and "페이지 번호" in source
     assert "syncPageSectionState" in source
     assert "event.stopImmediatePropagation()" in source
-    assert 'data-file-collapsed="true"' in source
 
 
 def test_layout_runtime_cache_chain_is_versioned_to_new_boundary():
@@ -41,8 +35,8 @@ def test_layout_runtime_cache_chain_is_versioned_to_new_boundary():
     boot = text(SW_REGISTER)
     config = text(FIREBASE_CONFIG)
     version = json.loads(text(VERSION_FILE))["version"]
-    assert "app-boundary.js?v=20261112-1" in route
-    assert "route-runtime.js?v=20261021-6" in boot
+    assert "app-boundary.js?v=20261223-1" in route
+    assert "route-runtime.js?v=20261223-1" in boot
     assert f"const VERSION='{version}'" in boot
     assert f"sw-register.js?v={version}" in config
 
@@ -50,7 +44,7 @@ def test_layout_runtime_cache_chain_is_versioned_to_new_boundary():
 def test_advanced_editor_accepts_preview_drop_and_preserves_erase_mode():
     page = text(ADVANCED_INDEX)
     source = text(ADVANCED_POLISH)
-    assert "workspace-input-polish.js?v=20261027-2" in page
+    assert "workspace-input-polish.js?v=20261223-1" in page
     assert "zone.addEventListener('drop'" in source
     assert "input.dispatchEvent(new Event('change', { bubbles: true }))" in source
     assert "stickyErase" in source

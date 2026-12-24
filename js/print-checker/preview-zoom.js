@@ -79,13 +79,11 @@
 
   function fitAvailableHeight(wrap) {
     if (!wrap) return 0;
-    const rect = wrap.getBoundingClientRect();
-    const viewportBottom = Math.max(0, window.innerHeight || document.documentElement.clientHeight || 0);
     const style = getComputedStyle(wrap);
     const topPad = parseFloat(style.paddingTop) || 0;
     const bottomPad = parseFloat(style.paddingBottom) || 0;
-    // 실시간 치수는 캔버스 밖 상단 툴바에 있으므로 wrap 높이에서 다시 차감하지 않는다.
-    return Math.max(180, viewportBottom - rect.top - topPad - bottomPad - 8);
+    // 미리보기 칸의 높이는 화면 틀이 정한다. 치수와 확대 단추는 그 칸 밖에 있다.
+    return Math.max(180, wrap.clientHeight - topPad - bottomPad);
   }
 
   function fitToScreen() {
@@ -134,6 +132,8 @@
     window.addEventListener('programstudio:print-checker-product-stable', () => scheduleFit({ force: true }));
     window.addEventListener('programstudio:print-checker-file-rendered', () => scheduleFit());
     window.addEventListener('resize', () => scheduleFit(), { passive: true });
+    // 오른쪽에 확인 결과가 열리면 미리보기 칸이 좁아진다.
+    if (viewport && typeof ResizeObserver === 'function') new ResizeObserver(() => scheduleFit()).observe(viewport);
 
     mode = 'fit';
     scheduleFit({ force: true, delay: 40 });

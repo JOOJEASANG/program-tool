@@ -51,7 +51,6 @@ def test_advanced_output_page_size_requires_width_and_height_together():
 def test_advanced_paper_size_and_autofit_frontend_contract():
     paper = (ROOT / "js" / "pdf-editor-advanced" / "paper-size.js").read_text(encoding="utf-8")
     layout = (ROOT / "js" / "pdf-editor-advanced" / "layout-v3.js").read_text(encoding="utf-8")
-    layout_css = (ROOT / "css" / "pdf-editor-advanced-layout-v3.css").read_text(encoding="utf-8")
     facing = (ROOT / "js" / "pdf-editor-advanced" / "facing-upload.js").read_text(encoding="utf-8")
     state = (ROOT / "js" / "pdf-editor-advanced" / "state.js").read_text(encoding="utf-8")
 
@@ -79,6 +78,3 @@ def test_advanced_paper_size_and_autofit_frontend_contract():
     assert "--advanced-page-max-width" in layout
     assert "--advanced-page-max-height" in layout
     assert "const gap = mobile ? 18 : window.innerWidth <= 980 ? 22 : 28" in layout
-    assert "#emptyState[hidden]{display:none!important}" in layout_css
-    assert "gap:var(--advanced-pair-gap,28px)!important" in layout_css
-    assert "max-height:var(--advanced-page-max-height" in layout_css

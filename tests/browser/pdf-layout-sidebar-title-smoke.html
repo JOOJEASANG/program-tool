@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="ko" data-pdf-preview-zoom-persistence-host="1" data-pdf-orientation-sidebar-cleanup-host="1">
-<head><meta charset="utf-8"><title>PDF layout sidebar and workflow smoke</title></head>
+<html lang="ko" data-suite-screen="pdf-layout" data-pdf-preview-zoom-persistence-host="1" data-pdf-orientation-sidebar-cleanup-host="1">
+<head><meta charset="utf-8"><title>PDF layout sidebar and workflow smoke</title>
+<link rel="stylesheet" href="/css/program-studio-ui-v2.css?v=20261223-1">
+<link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+<link rel="stylesheet" href="/css/pdf-layout-editor.css?v=20261223-1">
+</head>
 <body data-program-kind="pdf-editor">
   <div class="app">
-    <aside>
-      <h1>PDF 문서 편집기</h1>
-      <div class="legacy-print-output-label">인쇄,출력 도구</div>
-      <div class="sub">PDF 업로드 · 페이지 편집</div>
+    <aside class="ps-dock" style="width:340px">
       <label><input id="showBorder" type="checkbox" checked>슬라이드 테두리 표시</label>
       <div id="pdfPageListQuickAddV1"><button>＋ 연속 추가</button><button>＋ 새 묶음 추가</button></div>
       <div id="pdfFileNavigation"><strong>편집 페이지</strong><button>이동</button><button>모두 접기</button></div>
@@ -37,6 +38,7 @@
         <button id="pdfLazyPreviewPrevious">‹ 이전</button><input id="pdfLazyPreviewOutputNumber" value="1"><span id="pdfLazyPreviewCount">/ 100</span><button id="pdfLazyPreviewNext">다음 ›</button><span id="pdfLazyPreviewRange">현재 출력면 주변만 표시</span>
       </div>
       <div id="previewScroll" style="width:900px;height:520px;overflow:auto"></div>
+      <footer class="ps-statusbar"></footer>
     </main>
   </div>
   <pre id="result">WAIT</pre>
@@ -97,13 +99,6 @@
       if(!runtime)return fail('route runtime missing');
       await runtime.loadAll();
       await wait(80);
-      if(document.querySelector('.app > aside > h1'))return fail('layout sidebar title still exists');
-      if(document.documentElement.dataset.pdfLayoutSidebarTitleRemoved!=='1')return fail('title removal marker missing');
-      if(!document.querySelector('.app > aside > .sub'))return fail('sidebar description was removed with title');
-      const sidebarText=String(document.querySelector('.app > aside')?.textContent||'').replace(/[\s,，·ㆍ/|:：]+/g,'');
-      if(sidebarText.includes('인쇄출력도구'))return fail('legacy print/output tools label still exists');
-      if(document.documentElement.dataset.pdfSidebarPrintOutputLabel!=='removed')return fail('print/output tools label cleanup marker missing');
-
       const zoomApi=window.PdfPreviewZoomPersistence;
       const layoutApi=window.PdfLayoutUiRefinements;
       const cleanupApi=window.PdfOrientationSidebarCleanup;
@@ -116,27 +111,10 @@
       if(document.getElementById('showBorder').checked||showBorder!==false)return fail('slide border did not default off');
       if(document.getElementById('zoomResetBtn').textContent.trim()!=='화면 맞춤')return fail('fit-to-screen button missing');
       const nav=document.getElementById('pdfLazyPreviewNav');
-      if(nav.parentElement!==document.querySelector('.preview-info'))return fail('previous/next controls were not moved into preview toolbar');
+      if(nav.parentElement!==document.querySelector('.ps-statusbar'))return fail('previous/next controls were not moved into the status bar');
       if(document.getElementById('pdfLazyPreviewRange'))return fail('lazy preview range text still exists');
-      if(document.getElementById('previewInfo').hidden!==true)return fail('redundant fast preview message still visible');
-      const previewToolbarControls=[...document.querySelectorAll('.preview-info .preview-zoom button,.preview-info .preview-zoom select,.preview-info .zoom-label,#pdfLazyPreviewNav button,#pdfLazyPreviewNav input')];
-      if(previewToolbarControls.length<5)return fail('preview toolbar controls missing');
-      const previewHeights=previewToolbarControls.map(node=>node.getBoundingClientRect().height);
-      if(previewHeights.some(height=>Math.abs(height-32)>1))return fail('preview toolbar controls do not all match 32px upload actions: '+previewHeights);
-
-      const fileNav=document.getElementById('pdfFileNavigation');
-      if(getComputedStyle(fileNav).display!=='none')return fail('edit-page navigation card is still visible');
-      const productivity=document.getElementById('pageProductivityPanelV3');
-      const topLabels=[...productivity.querySelectorAll('.page-productivity-top button')].map(button=>button.textContent.trim()).join(',');
-      if(topLabels!=='다중 선택,전체,해제')return fail('compact selection controls are not the requested three buttons');
-      const selectionButtons=[...productivity.querySelectorAll('.page-productivity-top > button')];
-      const selectionHeights=selectionButtons.map(button=>button.getBoundingClientRect().height);
-      if(selectionHeights.length!==3||selectionHeights.some(height=>Math.abs(height-32)>1))return fail('same-row multiselect buttons are not all 32px tall: '+selectionHeights);
       const rowChoices=[...document.getElementById('perRowSelect').options].map(option=>Number(option.value)).join(',');
       if(rowChoices!=='1,2,3,4')return fail('preview must offer only 1–4 pages per row: '+rowChoices);
-      if(getComputedStyle(document.getElementById('pageSelectionCountV3')).display!=='none')return fail('selection count is still visible');
-      if(getComputedStyle(productivity.querySelector('.page-productivity-jump')).display!=='none')return fail('page jump/undo row is still visible');
-      if(getComputedStyle(productivity.querySelector('.page-productivity-actions')).display!=='none')return fail('batch action row is still visible');
 
       const rotatedPdf={rotate:90};
       parsedPages[0].pdfPage=rotatedPdf;

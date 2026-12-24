@@ -9,7 +9,7 @@
     work: { label: '작업사이즈 전체', stroke: '#2563eb', ...THIN_DOTTED },
     trim: { label: '재단선(실제사이즈)', stroke: '#dc2626', ...THIN_DOTTED },
     safe: { label: '안쪽 여백', stroke: '#16a34a', ...THIN_DOTTED },
-    fold: { label: '접는선', stroke: '#d97706', ...THIN_DOTTED },
+    fold: { label: '접는 선', stroke: '#d97706', ...THIN_DOTTED },
     spine: { label: '책등', stroke: '#7c3aed', ...THIN_DOTTED },
   });
 
@@ -354,7 +354,7 @@
     if (!safeField) return false;
     const wrap = document.createElement('div');
     wrap.className = 'spec-field invitation-fold-field';
-    wrap.innerHTML = '<label class="spec-label" for="invitationFoldType">접는선<small class="spec-hint">초대장·안내장은 반접기선만 별도로 표시합니다.</small></label><select class="spec-input" id="invitationFoldType"><option value="half">반접기 · 가운데 1줄</option><option value="none">접지 없음</option></select>';
+    wrap.innerHTML = '<label class="spec-label" for="invitationFoldType">접는 선</label><select class="spec-input" id="invitationFoldType"><option value="half">한 번 접기</option><option value="none">접지 않음</option></select>';
     safeField.insertAdjacentElement('afterend', wrap);
     return true;
   }

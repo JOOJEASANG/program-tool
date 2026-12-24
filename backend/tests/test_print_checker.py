@@ -10,16 +10,16 @@ def read(path: str) -> str:
 
 def test_print_checker_html_loads_stabilized_tool():
     html = read("print-checker/index.html")
-    assert "디자인 검토" in html
+    assert "인쇄물 검토" in html
     assert "design-cover-maker.js" not in html
     assert "design-cover-maker.css" not in html
-    assert "print-checker.js?v=20260904-2" in html
-    assert "print-checker.css?v=20260907-4" in html
+    assert "print-checker.js?v=20261223-1" in html
+    assert "print-checker.css?v=20261223-1" in html
     assert "reliability.js?v=20260904-1" in html
     assert "firebase-firestore-compat.js" in html
-    assert "js/print-checker/access.js?v=20260916-1" in html
+    assert "js/print-checker/access.js?v=20261223-1" in html
     assert "js/pdf-daily-free.js" not in html
-    assert "js/print-checker/defaults-live.js?v=20260916-1" in html
+    assert "js/print-checker/defaults-live.js?v=20261223-1" in html
     for element_id in (
         "productGrid", "uploadZone", "specForm", "reportSection", "previewCanvas",
         "uploadFileInfo", "canvasFileInfo", "sideSelectRow",
@@ -48,12 +48,12 @@ def test_print_checker_covers_all_product_types_and_query_aliases():
 def test_print_checker_uses_real_pdf_rendering_and_physical_mm_checks():
     js = read("js/print-checker/print-checker.js")
     assert "pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.js" in js
-    assert "getDocument({ data: bytes })" in js
+    assert "getDocument({ isEvalSupported:false, data: bytes })" in js
     assert "page.getViewport({ scale: 1 })" in js
     assert "25.4 / 72" in js
     assert "renderPdfPage" in js
-    assert "PDF 실제 규격" in js
-    assert "PDF 페이지 수" in js
+    assert "PDF 실제 크기" in js
+    assert "PDF 쪽수" in js
     assert "PDF_MM_TOLERANCE" in js
 
 
@@ -62,8 +62,8 @@ def test_print_checker_switches_two_page_pdf_front_and_back():
     assert "canUseBackSide" in js
     assert "sidePageNumber" in js
     assert "setFileSide" in js
-    assert "앞면 · PDF 1p" in js
-    assert "뒷면 · PDF 2p" in js
+    assert "앞면 · PDF 1쪽" in js
+    assert "뒷면 · PDF 2쪽" in js
     assert "documentProxy.numPages > 1" in js
 
 
@@ -97,7 +97,7 @@ def test_print_checker_report_has_pass_warn_fail_info():
     assert "renderReport" in js
     for cls in ("status-pass", "status-warn", "status-fail", "status-info"):
         assert cls in css
-    for label in ("이상 없음", "주의 필요", "조치 필요"):
+    for label in ("문제가 없습니다", "확인이 필요합니다", "고칠 곳이 있습니다"):
         assert label in js
 
 

@@ -161,27 +161,6 @@
     return Boolean(window.__pdfEditorFastMode || window.__pdfEditorExtremeMode || count > ACTIVE_OUTPUT_THRESHOLD);
   }
 
-  function installStyles() {
-    if (byId('pdfViewportLazyPreviewStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfViewportLazyPreviewStyles';
-    style.textContent = `
-      #pdfLazyPreviewNav{display:none;align-items:center;gap:6px;padding:7px 9px;border:1px solid #dbe5ee;border-radius:9px;background:#f8fafc;flex-wrap:wrap}
-      #pdfLazyPreviewNav[data-active="true"]{display:flex}
-      #pdfLazyPreviewNav button{border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;padding:5px 9px;font:inherit;font-size:10px;font-weight:850;cursor:pointer}
-      #pdfLazyPreviewNav button:disabled{opacity:.42;cursor:not-allowed}
-      #pdfLazyPreviewNav input{width:68px;border:1px solid #cbd5e1;border-radius:7px;padding:5px 7px;font:inherit;font-size:10px;font-weight:800;text-align:center;background:#fff}
-      #pdfLazyPreviewNav .lazy-preview-count{font-size:10px;font-weight:850;color:#475569;white-space:nowrap}
-      #pdfLazyPreviewNav .lazy-preview-range{margin-left:auto;font-size:9px;font-weight:750;color:#64748b;white-space:nowrap}
-      #previewScroll[data-lazy-preview="true"] .page-preview{position:relative}
-      #previewScroll[data-lazy-preview="true"] .page-preview[data-lazy-selected="true"]{outline:3px solid #2563eb;outline-offset:3px}
-      .lazy-preview-face-label{position:absolute;top:5px;right:5px;z-index:3;border-radius:999px;padding:3px 7px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:850;pointer-events:none}
-      .lazy-preview-source-note{position:absolute;left:5px;bottom:5px;z-index:3;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:5px;padding:3px 6px;background:rgba(255,255,255,.9);color:#475569;font-size:8px;font-weight:750;pointer-events:none}
-      @media(max-width:700px){#pdfLazyPreviewNav .lazy-preview-range{width:100%;margin-left:0}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensureNavigation() {
     let nav = byId('pdfLazyPreviewNav');
     if (nav) return nav;
@@ -195,7 +174,7 @@
     const previous = document.createElement('button');
     previous.id = 'pdfLazyPreviewPrevious';
     previous.type = 'button';
-    previous.textContent = '‹ 이전';
+    previous.textContent = '이전 면';
     previous.addEventListener('click', () => navigateOutput(Math.max(0, currentOutputIndex - 1)));
 
     const input = document.createElement('input');
@@ -222,7 +201,7 @@
     const next = document.createElement('button');
     next.id = 'pdfLazyPreviewNext';
     next.type = 'button';
-    next.textContent = '다음 ›';
+    next.textContent = '다음 면';
     next.addEventListener('click', () => navigateOutput(Math.min(currentWindow.total - 1, currentOutputIndex + 1)));
 
     const range = document.createElement('span');
@@ -302,7 +281,7 @@
       const buffer = await file.arrayBuffer();
       const safety = window.PdfImportTransactionSafety;
       if (typeof safety?.safePdfGetDocument === 'function') return safety.safePdfGetDocument(buffer, true);
-      return pdfjsLib.getDocument({ data: buffer, disableAutoFetch: true, disableFontFace: true }).promise;
+      return pdfjsLib.getDocument({ isEvalSupported:false, data: buffer, disableAutoFetch: true, disableFontFace: true }).promise;
     })();
     cache.set(fileIndex, promise);
     return promise;
@@ -449,7 +428,6 @@
     currentWindow = windowRange;
     window.__pdfEditorLazyPreviewActive = true;
 
-    installStyles();
     ensureNavigation();
     updateNavigation(windowRange, currentOutputIndex);
     const visibleDescriptors = descriptors.slice(windowRange.start, windowRange.end);
@@ -655,7 +633,7 @@
   }
 
   function install() {
-    installStyles();
+
     ensureNavigation();
     installEvents();
     installCoordinatorDelegate();

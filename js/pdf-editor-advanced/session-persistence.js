@@ -1,6 +1,6 @@
 import { advancedState, clearHistory, emitStateChange } from './state.js';
 // Match the exact module URL in index.html so app.js initializes only once.
-import { loadPdfFiles, syncAdditionalOverlayControls } from './app.js?v=20261211-1';
+import { loadPdfFiles, syncAdditionalOverlayControls } from './app.js?v=20261223-1';
 
 const $ = id => document.getElementById(id);
 const MAX_SESSIONS = 10;
@@ -39,34 +39,7 @@ function setOperationBusy(busy, message = '') {
   if (message) setStatus(message);
 }
 
-function installStyles() {
-  if ($('pdfAdvancedSessionPersistenceStyles')) return;
-  const style = document.createElement('style');
-  style.id = 'pdfAdvancedSessionPersistenceStyles';
-  style.textContent = `
-    .sidebar-top{padding-top:12px!important;padding-bottom:12px!important}
-    .sidebar-top>.top-actions{display:grid!important;grid-template-columns:34px minmax(0,1fr) minmax(0,1.18fr) 34px!important;gap:6px!important;margin-top:0!important;align-items:center}
-    .sidebar-top>.top-actions .advanced-nav-icon{width:34px;min-width:34px;padding:0!important;font-size:0!important;line-height:0}
-    .sidebar-top>.top-actions .advanced-nav-icon svg{width:15px;height:15px}
-    .sidebar-top>.top-actions .advanced-session-btn{min-width:0;padding:0 7px;white-space:nowrap;font-size:12px}
-    .advanced-session-backdrop{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.38);display:flex;align-items:center;justify-content:center;padding:18px}
-    .advanced-session-backdrop[hidden]{display:none!important}
-    .advanced-session-dialog{width:min(460px,94vw);max-height:min(620px,86vh);overflow:auto;background:#fff;border:1px solid #dbe3ec;border-radius:14px;box-shadow:0 22px 60px rgba(15,23,42,.24);padding:16px}
-    .advanced-session-head{display:flex;align-items:center;gap:10px;margin-bottom:13px}.advanced-session-head strong{font-size:15px;color:#172033}.advanced-session-head button{margin-left:auto;width:30px;height:30px;border:1px solid #dbe3ec;border-radius:8px;background:#fff;color:#64748b;cursor:pointer}
-    .advanced-session-field{display:block;font-size:12px;font-weight:800;color:#475569}.advanced-session-field input{width:100%;height:38px;margin-top:6px;border:1px solid #cfd8e3;border-radius:8px;padding:0 10px;outline:none}.advanced-session-field input:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.08)}
-    .advanced-session-status{min-height:18px;margin-top:9px;font-size:12px;line-height:1.45;color:#64748b}
-    .advanced-session-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}.advanced-session-actions button{min-height:34px;padding:0 12px;border:1px solid #d5dee8;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer}.advanced-session-actions button.primary{border-color:#12396d;background:#12396d;color:#fff}
-    .advanced-session-list{display:flex;flex-direction:column;gap:8px}.advanced-session-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #dce4ec;border-radius:10px;background:#f8fafc}.advanced-session-copy{min-width:0}.advanced-session-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#1e293b}.advanced-session-copy span{display:block;margin-top:3px;font-size:12px;color:#64748b}.advanced-session-item-actions{display:flex;gap:5px}.advanced-session-item-actions button{height:30px;padding:0 9px;border:1px solid #cdd7e2;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:800;cursor:pointer}.advanced-session-item-actions button.delete{color:#b91c1c}.advanced-session-empty{padding:22px 8px;text-align:center;color:#94a3b8;font-size:12px}
-    .advanced-session-recovery{margin-top:12px;padding:12px;border:1px solid #fecaca;background:#fff8f8;border-radius:9px;font-size:12px;line-height:1.6;color:#991b1b}
-    .advanced-session-recovery[hidden]{display:none!important}
-    .advanced-session-recovery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
-    .advanced-session-recovery-actions button{border:1px solid #cbd5e1;background:white;color:#1e293b;border-radius:7px;min-height:34px;padding:0 10px;font-size:12px;font-weight:800;cursor:pointer}
-  `;
-  document.head.appendChild(style);
-}
-
 function ensureUi() {
-  installStyles();
   if (!$('advancedSessionSaveModal')) {
     const save = document.createElement('div');
     save.id = 'advancedSessionSaveModal';

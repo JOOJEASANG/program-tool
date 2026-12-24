@@ -141,7 +141,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
 
 
 (() => {
-  const UI_VERSION = '20261007-03';
+  const UI_VERSION = '20261223-1';
   const existingUiStyles = document.getElementById('programStudioUiV2Styles')
     || document.querySelector('link[data-program-studio-ui]');
   if (existingUiStyles) {
@@ -160,22 +160,6 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
     script.defer = true;
     document.head.appendChild(script);
   }
-
-  if (!document.getElementById('programStudioHomeSidebarContrast')) {
-    const style = document.createElement('style');
-    style.id = 'programStudioHomeSidebarContrast';
-    style.textContent = `
-      body[data-home-suite] .sidebar{--sb-text:#e2edf8;--sb-dim:#b7c9dc}
-      body[data-home-suite] .sidebar .nav-item{color:#e2edf8!important;font-weight:800!important}
-      body[data-home-suite] .sidebar .nav-item:hover{color:#fff!important}
-      body[data-home-suite] .sidebar .sb-section-label,
-      body[data-home-suite] .sidebar .sb-sub,
-      body[data-home-suite] .sidebar .sb-user-email{color:#b7c9dc!important}
-      body[data-home-suite] .sidebar .sb-logout-btn{color:#e5edf7!important;font-weight:800!important;background:rgba(255,255,255,.055)!important}
-      body[data-home-suite] .sidebar .sb-logout-btn:hover{color:#fecaca!important;background:rgba(239,68,68,.18)!important}
-    `;
-    document.head.appendChild(style);
-  }
 })();
 
 (() => {
@@ -183,7 +167,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   const directPrintPath = [
     '/smart-print-layout', '/smart-print-layout/index.html',
     '/pdf-editor', '/pdf-editor/index.html', '/tools/pdf-editor.html',
-    '/ai-design-maker', '/ai-design-maker/index.html'
+    '/ai-design-maker', '/ai-design-maker/index.html', '/ai-design-maker/bleed', '/ai-design-maker/bleed.html'
   ].some(item => path.endsWith(item));
   if (!directPrintPath || document.getElementById('programStudioDirectPrintScript')) return;
   const script = document.createElement('script');
@@ -197,7 +181,7 @@ window.uploadSessionSourceWithApproval = async function(path, file, metadata, sd
   if (document.getElementById('programStudioCacheBootstrap')) return;
   const script = document.createElement('script');
   script.id = 'programStudioCacheBootstrap';
-  script.src = '/js/sw-register.js?v=2026.12.14.001';
+  script.src = '/js/sw-register.js?v=2026.12.23.002';
   script.defer = true;
   document.head.appendChild(script);
 })();
@@ -283,6 +267,7 @@ window.ProgramAccess = {
     const cached = this._cacheGet(cacheKey);
     if (cached !== undefined) return cached;
 
+    let profileFailed = false;
     const adminPromise = this.isAdmin(user).catch(() => false);
     const profilePromise = (async () => {
       try {
@@ -293,12 +278,17 @@ window.ProgramAccess = {
           const snapshot = await db.collection('user_permissions').doc(user.uid).get();
           return snapshot.exists ? snapshot.data() : null;
         } catch (_) {
+          profileFailed = true;
           return null;
         }
       }
     })();
 
     const [admin, profile] = await Promise.all([adminPromise, profilePromise]);
+    if (!admin && profileFailed) {
+      // Not the same as "pending". Leave it uncached so a retry reads again.
+      return { loggedIn: true, admin: false, approved: false, status: 'error', profile: null };
+    }
     const status = admin ? 'approved' : String(profile?.status || 'pending');
     return this._cacheSet(cacheKey, {
       loggedIn: true,
@@ -345,7 +335,7 @@ window.ProgramAccess = {
     if (['/print-checker', '/print-checker/index.html'].some(item => path.endsWith(item))) {
       return 'print-checker';
     }
-    if (['/ai-design-maker', '/ai-design-maker/index.html'].some(item => path.endsWith(item))) {
+    if (['/ai-design-maker', '/ai-design-maker/index.html', '/ai-design-maker/bleed', '/ai-design-maker/bleed.html'].some(item => path.endsWith(item))) {
       return 'ai-design-maker';
     }
     if (['/smart-print-layout', '/smart-print-layout/index.html'].some(item => path.endsWith(item))) {
@@ -356,9 +346,6 @@ window.ProgramAccess = {
     }
     if (['/tools/pdf-editor.html', '/pdf-editor', '/pdf-editor/index.html', '/pdf-editor-advanced', '/pdf-editor-advanced/index.html', '/booklet', '/booklet/index.html'].some(item => path.endsWith(item))) {
       return 'pdf-editor';
-    }
-    if (['/tools/preflight.html', '/tools/pdf-Checker.html', '/pdf-preflight', '/pdf-preflight/index.html'].some(item => path.endsWith(item))) {
-      return 'preflight';
     }
     if (['/tools/perfect-binding-cover.html', '/perfect-binding-cover', '/perfect-binding-cover/index.html'].some(item => path.endsWith(item))) {
       return 'design-studio';

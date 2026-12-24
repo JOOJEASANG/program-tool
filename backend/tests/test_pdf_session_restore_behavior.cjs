@@ -9,7 +9,7 @@ assert.ok(start >= 0 && end > start);
 const controls = new Map();
 const element = id => {
   if (!controls.has(id)) controls.set(id, {
-    id, value:'', checked:false, disabled:false, textContent:'', style:{},
+    id, value:'', checked:false, disabled:false, textContent:'', style:{}, dataset:{},
     classList:{toggle(){}, add(){}, remove(){}}, setAttribute(){},
     remove(){this.removed=true;}
   });

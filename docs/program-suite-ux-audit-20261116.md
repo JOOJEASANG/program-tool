@@ -1,5 +1,7 @@
 # Program Studio 전체 프로그램 UX/UI 점검 및 개선 (2026-11-16)
 
+> 2026-11-16의 점검 기록입니다. 화면은 2026-12-23에 공통 틀(`css/studio-shell.css`, `js/studio-rail.js`)로 다시 만들었고, 아래에 적힌 CSS와 점검 파일은 `scripts/run_studio_workspace_smoke.mjs`로 바뀌었습니다. `/pdf-preflight/`는 PDF 유틸리티에 합쳤습니다. 지금 구조는 [PROGRAM_STRUCTURE.md](../PROGRAM_STRUCTURE.md)를 보세요.
+
 ## 대상
 운영 중인 6개 프로그램과 메인 런처, PDF 검사/보안 전문 경로를 대상으로 가독성과 조작성을 개선했습니다.
 

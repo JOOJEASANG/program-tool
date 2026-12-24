@@ -51,7 +51,7 @@ PDF 편집기는 하나의 canonical 엔진을 사용하고, 경로별 보조 �
 - 소책자 sheet preview
 - standalone layout/booklet 경계
 - 이미지 입력 bridge
-- 사이드바 액션 통일
+- 페이지 목록의 접는 칸 정리
 
 각 스크립트 ID와 경로는 중복 없이 manifest에서 한 곳만 소유해야 합니다.
 

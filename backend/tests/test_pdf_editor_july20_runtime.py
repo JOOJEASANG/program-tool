@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOADER = ROOT / "js" / "pdf-editor" / "loader.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 DIVIDER_HELPER = ROOT / "js" / "pdf-editor" / "divider-helper.js"
 TOOL = ROOT / "tools" / "pdf-editor.html"
 ROUTE = ROOT / "pdf-editor" / "index.html"

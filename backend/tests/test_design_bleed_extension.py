@@ -130,12 +130,12 @@ def test_invalid_size_file_and_option_are_rejected():
 
 
 def test_replaced_ui_has_upload_compare_and_relevant_product_types():
-    html = (ROOT / "ai-design-maker" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "ai-design-maker" / "bleed.html").read_text(encoding="utf-8")
     script = (ROOT / "js" / "design-bleed-enhancer.js").read_text(encoding="utf-8")
     service = (ROOT / "backend" / "services" / "design_bleed_extension.py").read_text(encoding="utf-8")
     router = (ROOT / "backend" / "routers" / "design_bleed.py").read_text(encoding="utf-8")
     main = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
-    for marker in ("인쇄 디자인 보완", 'id="fileInput"', 'id="trimWidth"', 'id="bleedMm"',
+    for marker in ("완성 파일 도련 추가", 'id="fileInput"', 'id="trimWidth"', 'id="bleedMm"',
                    'id="edgeMode"', 'id="beforeCanvas"', 'id="afterCanvas"', 'id="saveBtn"',
                    'value="leaflet2"', 'value="leaflet3"', 'value="invitation"'):
         assert marker in html
@@ -153,14 +153,12 @@ def test_replaced_ui_has_upload_compare_and_relevant_product_types():
 
 def test_program_name_updated_across_home_and_help():
     index = (ROOT / "index.html").read_text(encoding="utf-8")
-    home = (ROOT / "js" / "pdf-suite-home-launcher.js").read_text(encoding="utf-8")
-    manual = (ROOT / "js" / "program-manuals" / "ai-design-maker.js").read_text(encoding="utf-8")
-    for content in (index, home):
-        assert "name:'인쇄 디자인 보완'" in content
-        assert "name:'표지 디자인'" not in content
-        assert "url:'ai-design-maker/'" in content
-    assert "name:'인쇄 디자인 보완'" in manual
-    assert "거울 확장" in manual
+    manual = (ROOT / "js" / "program-manuals" / "design-bleed.js").read_text(encoding="utf-8")
+    assert "name:'표지 디자인 제작'" in index
+    assert "name:'표지 디자인'" not in index
+    assert "url:'ai-design-maker/'" in index
+    assert "name: '완성 파일 도련 추가'" in manual
+    assert "거울처럼 비추기" in manual
     assert "도련" in manual
 
 

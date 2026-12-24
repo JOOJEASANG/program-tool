@@ -90,14 +90,14 @@
       .desktop-tool-mobile-notice{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.68);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
       .desktop-tool-mobile-notice-panel{width:min(430px,100%);overflow:hidden;border:1px solid rgba(148,163,184,.45);border-radius:18px;background:#fff;box-shadow:0 28px 80px rgba(15,23,42,.38)}
       .desktop-tool-mobile-notice-head{padding:21px 21px 14px;background:linear-gradient(135deg,#eff6ff,#ecfeff)}
-      .desktop-tool-mobile-notice-badge{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:26px;margin-bottom:11px;border-radius:999px;background:#12396d;color:#fff;font-size:11px;font-weight:950;letter-spacing:.04em}
+      .desktop-tool-mobile-notice-badge{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:26px;margin-bottom:11px;border-radius:999px;background:#12396d;color:#fff;font-size:12px;font-weight:950;letter-spacing:.04em}
       .desktop-tool-mobile-notice-title{margin:0;color:#0f172a;font-size:21px;font-weight:950;letter-spacing:-.025em}
       .desktop-tool-mobile-notice-summary{margin:8px 0 0;color:#475569;font-size:13px;font-weight:700;line-height:1.65}
       .desktop-tool-mobile-notice-body{padding:16px 21px 21px}
       .desktop-tool-mobile-notice-list{display:grid;gap:7px;margin:0;padding:0;list-style:none;color:#475569;font-size:12px;line-height:1.55}
       .desktop-tool-mobile-notice-list li{position:relative;padding-left:14px}
       .desktop-tool-mobile-notice-list li::before{content:'';position:absolute;left:0;top:.65em;width:5px;height:5px;border-radius:50%;background:#1d9bb2}
-      .desktop-tool-mobile-notice-choice{display:flex;align-items:center;gap:8px;margin-top:16px;color:#64748b;font-size:11px;font-weight:750;cursor:pointer}
+      .desktop-tool-mobile-notice-choice{display:flex;align-items:center;gap:8px;margin-top:16px;color:#64748b;font-size:12px;font-weight:750;cursor:pointer}
       .desktop-tool-mobile-notice-choice input{width:16px;height:16px;accent-color:#12396d}
       .desktop-tool-mobile-notice-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-top:16px}
       .desktop-tool-mobile-notice-actions a,.desktop-tool-mobile-notice-actions button{display:flex;align-items:center;justify-content:center;min-height:43px;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:900;text-decoration:none;cursor:pointer}

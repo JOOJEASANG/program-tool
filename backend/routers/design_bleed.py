@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import tempfile
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 from flask import Blueprint, Response, request
 
 from routers.preflight import _deliver_pdf_response, _error, _request_id, _safe_pdf_name
-from services.design_bleed_extension import ALLOWED_EXTENSIONS, extend_print_bleed
+from services.design_bleed_extension import ALLOWED_EXTENSIONS, ai_page_count, extend_print_bleed
 from services.ai_bleed_outpainting import outpaint_bleed
 from services.ai_cover_image import AiCoverImageError
 from services.ai_usage_guard import AiUsageGuardError, guard_ai_usage
@@ -18,6 +19,7 @@ from utils.auth import require_auth
 from utils.storage import get_bucket
 
 design_bleed_bp = Blueprint("design_bleed", __name__)
+logger = logging.getLogger(__name__)
 MAX_DIRECT = 20 * 1024 * 1024
 MAX_STAGED = 100 * 1024 * 1024
 SESSION = re.compile(r"^[A-Za-z0-9_-]{8,40}$")
@@ -72,10 +74,16 @@ def _run(uid: str, filename: str, source, *, storage_result: bool = False):
                 # The callable runs once per PDF page. Only generated pixels in
                 # the outside BleedBox are composited over the original vector page.
                 def ai_processor(image, bleed, width, height):
-                    return outpaint_bleed(
+                    generated = outpaint_bleed(
                         image, bleed, width, height,
                         uid=uid, quality=quality, direction=direction,
                     )
+                    # Each page is one paid call; record it even if a later page fails.
+                    record_image_generation({
+                        "model": "gpt-image-2",
+                        "geometry": {"quality_mode": "high" if quality == "high" else "standard"},
+                    })
+                    return generated
             return extend_print_bleed(
                 source,
                 filename=filename,
@@ -88,12 +96,10 @@ def _run(uid: str, filename: str, source, *, storage_result: bool = False):
                 ai_side=side,
             )
         if edge_mode == "ai":
-            with guard_ai_usage(uid, "image"):
+            # Rejects unreadable or oversized files before any usage is reserved.
+            pages = ai_page_count(source, filename)
+            with guard_ai_usage(uid, "image", units=pages):
                 result = run_extension()
-            record_image_generation({
-                "model": "gpt-image-2",
-                "geometry": {"quality_mode": "high" if quality == "high" else "standard"},
-            })
         else:
             result = run_extension()
     except AiUsageGuardError as exc:
@@ -123,6 +129,7 @@ def _run(uid: str, filename: str, source, *, storage_result: bool = False):
     except ValueError as exc:
         return _error(str(exc), 400, "DESIGN_BLEED_INVALID")
     except Exception:
+        logger.exception("Design bleed generation failed request_id=%s", _request_id())
         return _error("도련을 생성하는 중 오류가 발생했습니다.", 500, "DESIGN_BLEED_INTERNAL")
 
     outfile = _safe_pdf_name(filename, "bleed")
@@ -188,9 +195,10 @@ def extend_storage(uid):
                 return _error("파일은 100MB 이하만 지원합니다.", 413, "DESIGN_BLEED_TOO_LARGE")
             return _run(uid, safe_filename, source.read_bytes(), storage_result=True)
         except Exception:
+            logger.exception("Design bleed staged upload failed request_id=%s", _request_id())
             return _error("임시 업로드 파일을 처리하지 못했습니다.", 500, "DESIGN_BLEED_STORAGE_ERROR")
         finally:
             try:
                 get_bucket().blob(storage_path).delete()
             except Exception:
-                pass
+                logger.warning("Design bleed temp cleanup failed path=%s", storage_path, exc_info=True)

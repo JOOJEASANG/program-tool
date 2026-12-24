@@ -121,7 +121,6 @@
     return margins;
   }
 
-
   // Each explicit source margin replaces its global counterpart. Missing
   // overrides inherit the current global margin, while explicit zero means 0.
   function sourcePages() {
@@ -359,38 +358,6 @@
         setTimeout(() => triggerPreview(), 50);
       }
     } catch (_) {}
-  }
-
-  function installMarginStyles() {
-    if ($('pdfIndependentMarginStylesV2')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfIndependentMarginStylesV2';
-    style.textContent = `
-      .pdf-legacy-paired-margin{display:none!important}
-      .pdf-margin-panel-v2{margin:2px 0 9px;padding:10px;border:1px solid #dbe5ef;border-radius:11px;background:linear-gradient(180deg,#fbfdff,#f7fafc)}
-      .pdf-margin-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#334155;font-size:10px;font-weight:900}
-      .pdf-margin-panel-head small{color:#94a3b8;font-size:9px;font-weight:700}
-      .pdf-margin-grid-v2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-      .pdf-margin-grid-v2 .field{min-width:0;margin:0!important}
-      .pdf-margin-grid-v2 label{font-size:10px;text-align:center;color:#475569}
-      .pdf-margin-grid-v2 input{padding:7px 5px!important;text-align:center;font-weight:800}
-      .pdf-margin-facing-note{margin-top:8px;padding-top:7px;border-top:1px solid #e5eaf0;color:#64748b;font-size:9px;font-weight:700;line-height:1.5}
-      .pdf-cell-margin-panel{background:#fff;border-color:#cbd5e1}
-      .pdf-cell-margin-panel select{width:100%;margin-bottom:8px;padding:7px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:11px}
-      .pdf-cell-margin-inputs{margin-bottom:7px}
-      .pdf-cell-margin-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-      .pdf-cell-margin-actions button{padding:7px 5px;border:1px solid #cbd5e1;border-radius:7px;font-size:10px;font-weight:800;color:#334155;background:#f8fafc;cursor:pointer}
-      .pdf-cell-margin-actions button:first-child{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-      .pdf-cell-margin-actions button:disabled{opacity:.45;cursor:not-allowed}
-      .pdf-cell-margin-tip{display:block;margin-top:6px;color:#64748b;font-size:9px;line-height:1.5}
-      .pdf-paper-spacing-grid-v2>.field:not(.pdf-legacy-paired-margin){grid-column:1/-1}
-      .pdf-page-number-reserve-row{display:flex;align-items:flex-start;gap:7px;margin:7px 0 2px;padding:8px 9px;border:1px solid #dbeafe;border-radius:9px;background:#eff6ff;line-height:1.45}
-      .pdf-page-number-reserve-row input{flex:0 0 auto;margin-top:2px}
-      .pdf-page-number-reserve-row strong{display:block;font-size:11px;color:#1e3a8a}
-      .pdf-page-number-reserve-row small{display:block;margin-top:2px;font-size:9px;font-weight:650;color:#64748b}
-      @media(max-width:900px){.pdf-margin-grid-v2{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    `;
-    document.head.appendChild(style);
   }
 
   function updateFacingNote() {
@@ -914,7 +881,7 @@
   }
 
   function boot(attempt) {
-    installMarginStyles();
+
     const marginUiReady = installMarginUi();
     const cellMarginUiReady = installPageCellMarginUi();
     const pageNumberUiReady = installPageNumberReserveUi();

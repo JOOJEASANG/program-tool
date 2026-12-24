@@ -1,4 +1,5 @@
 """Protect upload-free re-save and PDF export across the three stateful editors."""
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +33,7 @@ def test_print_checker_skips_upload_only_if_its_source_is_identical():
     assert "if (!committed && storage && !reused) await cleanupStoragePaths([storagePath], storage)" in source
     assert "await db.runTransaction(async transaction" in source
     assert "loadedSession = {uid:window.auth.currentUser.uid,docId" in source
-    assert "/js/print-checker/session-persistence.js?v=20261022-1" in read("print-checker/index.html")
+    assert "/js/print-checker/session-persistence.js?v=20261223-1" in read("print-checker/index.html")
 
 def test_smart_final_export_reuses_inputs_and_authorizes_saved_sources():
     client = read("js/smart-print-layout/app.js")
@@ -75,13 +76,15 @@ def test_update_rules_preserve_creation_time_and_require_new_revision():
         assert "request.resource.data.updatedAt == request.time" in section
 
 def test_local_programs_avoid_unnecessary_server_uploads():
-    design = read("js/ai-design-maker.js")
-    merge = read("js/pdf-utility/local-processing.js")
+    design = read("js/cover-studio/export.js")
+    merge = read("js/pdf-suite/tools.js")
     checker = read("js/print-checker/print-checker.js")
-    assert "async function exportPdf(vector=true)" in design
-    assert "const url=URL.createObjectURL(pdf)" in design
-    assert "mergeLocally(files)" in merge
-    assert "서버 업로드 없이 완료했습니다." in merge
+    assert "PDFDocument.create()" in design
+    assert "URL.createObjectURL(blob)" in design
+    assert "fetch(" not in design and "/api/" not in design
+    assert "const LOCAL_BYTES = 120 * 1024 * 1024;" in merge
+    result = subprocess.run(["node", "backend/tests/pdf_suite_local_first_behavior.cjs"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
     assert "function runCheck()" in checker
 
 def test_smart_layout_cached_json_requests_keep_final_output_adapters():

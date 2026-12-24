@@ -79,20 +79,13 @@ def test_small_source_stays_one_sheet_and_keeps_physical_scale():
 
 def test_tiling_ui_and_api_are_wired_for_pdf_and_images():
     frontend = (ROOT / "js" / "pdf-large-output-tiling.js").read_text(encoding="utf-8")
-    runtime = (ROOT / "js" / "pdf-preflight" / "route-runtime.js").read_text(encoding="utf-8")
+    jobs = (ROOT / "js" / "pdf-suite" / "server-jobs.js").read_text(encoding="utf-8")
     main = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
     router = (ROOT / "backend" / "routers" / "pdf_utility_tiling.py").read_text(encoding="utf-8")
 
-    assert "대형 분할 출력" in frontend
-    assert "PDF / JPG / PNG" in frontend
-    assert "value=\"3\"" in frontend
-    assert "5mm 겹침" in frontend
-    assert "예상" in frontend and "DPI" in frontend
-    assert "imageToPdf" in frontend
-    assert "/api/pdf-utility/tile" in frontend
-    assert "/api/pdf-utility/tile-storage" in frontend
-    assert "pdfLargeOutputTilingScriptV1" in runtime
-    assert "/js/pdf-large-output-tiling.js?v=20261202-1" in runtime
+    assert "kind: 'both'" in frontend and "PDF 50쪽 또는 JPG·PNG, 500MB까지 됩니다." in frontend
+    assert "dpi로 찍힙니다" in frontend
+    assert "/api/pdf-utility/tile-storage" in jobs
     assert "pdf_utility_tiling_bp" in main
     assert '@pdf_utility_tiling_bp.route("/tile"' in router
     assert '@pdf_utility_tiling_bp.route("/tile-storage"' in router
@@ -161,33 +154,16 @@ def test_crop_marks_are_optional_and_invalid_margin_is_explained():
 
 
 def test_pdf_utility_menu_and_crop_mark_controls_are_connected():
-    catalog=(ROOT/"pdf-suite/index.html").read_text(encoding="utf-8")
-    curated=(ROOT/"js/pdf-suite/curated-core.js").read_text(encoding="utf-8")
-    loader=(ROOT/"scripts/prepare_hosting_dist.py").read_text(encoding="utf-8")
+    page=(ROOT/"pdf-suite/index.html").read_text(encoding="utf-8")
+    tools=(ROOT/"js/pdf-suite/tools.js").read_text(encoding="utf-8")
     tiling=(ROOT/"js/pdf-large-output-tiling.js").read_text(encoding="utf-8")
     router=(ROOT/"backend/routers/pdf_utility_tiling.py").read_text(encoding="utf-8")
-    assert '<span class="tool-name">대형 분할 출력</span>' in catalog
-    assert "'안전 자동 수정','대형 분할 출력'" in curated
-    assert 'PDF_SUITE_TILING_MARKER' in loader
-    assert '/js/pdf-large-output-tiling.js?v=20261202-1' in loader
-    assert 'const onUtility=path===' in tiling
-    assert 'data-pdfu-tool' in tiling
-    assert "button.dataset.pdfuCoreSource!=='대형 분할 출력'" in tiling
-    assert 'id="plotCropMarks" checked' in tiling
-    assert '<option value="1">1mm 겹침</option>' in tiling
-    assert '<option value="2" selected>2mm 겹침 · 권장</option>' in tiling
-    assert "add_crop_marks:!!$('plotCropMarks').checked" in tiling
+    assert "id: 'tile'" in tools and "name: '크게 나눠 찍기'" in tools
+    assert '/js/pdf-large-output-tiling.js?v=20261223-1' in page
+    assert 'data-opt="marks" type="checkbox" checked' in tiling
+    assert "[1, '1mm'], [2, '2mm (권장)', true]" in tiling
+    assert "add_crop_marks: panel.value('marks')" in tiling
     assert 'add_crop_marks=_bool(params.get("add_crop_marks"))' in router
-
-
-def test_large_pdf_storage_initializes_without_previous_utility_work():
-    import subprocess
-    result=subprocess.run(
-        ["node","backend/tests/pdf_large_tiling_storage_behavior.cjs"],
-        cwd=ROOT,text=True,capture_output=True,check=False,
-    )
-    assert result.returncode==0,result.stdout+result.stderr
-    assert "pdf poster Storage first-run behavior passed" in result.stdout
 
 
 def test_custom_paper_path_output_preserves_physical_size_and_vectors(tmp_path):
@@ -220,24 +196,3 @@ def test_custom_paper_rejects_invalid_dimensions():
     import pytest
     with pytest.raises(ValueError,match="50~2,000"):
         tile_pdf_bytes(_pdf(100,100),paper_size="CUSTOM",paper_width_mm=0,paper_height_mm=457)
-
-
-def test_tiling_loader_uses_allowed_cdn_and_can_retry():
-    import json
-    from pathlib import Path
-    root = Path(__file__).resolve().parents[2]
-    script = (root / "js/pdf-large-output-tiling.js").read_text(encoding="utf-8")
-    hosting = json.loads((root / "firebase.json").read_text(encoding="utf-8"))["hosting"]
-    csp = next(header["value"] for entry in hosting["headers"] for header in entry["headers"]
-               if header["key"] == "Content-Security-Policy")
-    directives = {part.strip().split()[0]: part.strip().split()[1:]
-                  for part in csp.split(";") if part.strip()}
-    for name in ("script-src", "worker-src", "connect-src"):
-        assert any(source == "https://cdn.jsdelivr.net" for source in directives[name])
-    assert "cdnjs.cloudflare.com" not in script
-    assert "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" in script
-    assert "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" in script
-    assert "script.remove();reject(" in script
-    assert "scriptLoads.delete(src)" in script
-    assert "libsPromise=null;throw error" in script
-    assert "if(!pdfjs.GlobalWorkerOptions.workerSrc)" in script

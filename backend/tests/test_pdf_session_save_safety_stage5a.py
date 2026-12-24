@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "js" / "pdf-editor" / "session-save-safety.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 EDITOR = ROOT / "pdf-editor" / "index.html"
 
 
@@ -114,8 +114,8 @@ def test_capture_phase_intercepts_legacy_session_save_handlers_once():
 
 def test_session_safety_runtime_is_loaded_after_final_pdf_save_recovery():
     register = REGISTER.read_text(encoding="utf-8")
-    recovery = "/js/pdf-editor/save-recovery.js?v=20260803-1"
+    recovery = "/js/pdf-editor/save-recovery.js?v=20261223-1"
     session = "/js/pdf-editor/session-save-safety.js?v=20261021-5"
-    assert register.count("pdfSessionSaveSafetyScript") == 1
+    assert register.count("pdfSessionSaveSafetyScriptV1") == 1
     assert register.count(session) == 1
     assert register.index(recovery) < register.index(session)

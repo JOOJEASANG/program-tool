@@ -7,18 +7,16 @@ from routers import pdf_utility as pdf_utility_router
 ROOT = Path(__file__).resolve().parents[2]
 SW_REGISTER = ROOT / "js" / "sw-register.js"
 APP_VERSION = ROOT / "js" / "app-version.js"
-PREFLIGHT_RUNTIME = ROOT / "js" / "pdf-preflight" / "route-runtime.js"
+SERVER_JOBS = ROOT / "js" / "pdf-suite" / "server-jobs.js"
 DIVIDER_UPLOAD = ROOT / "js" / "pdf-divider-local-image-upload.js"
 EDITOR_POLICY = ROOT / "js" / "pdf-editor" / "transfer-limit-guard.js"
 SESSION_SAVE = ROOT / "js" / "pdf-editor" / "session-save-safety.js"
-UTILITY_POLICY = ROOT / "js" / "pdf-utility-cost-guard-v2.js"
 GLOBAL_UI = ROOT / "js" / "program-studio-ui-v2.js"
 STORAGE_RULES = ROOT / "storage.rules"
 STORAGE_LIFECYCLE = ROOT / "storage-lifecycle.json"
 MAIN = ROOT / "backend" / "main.py"
 PDF_UTILITY = ROOT / "backend" / "routers" / "pdf_utility.py"
 LARGE_TOOL = ROOT / "backend" / "routers" / "pdf_utility_large_tools.py"
-DIRECT_LARGE = ROOT / "js" / "pdf-suite" / "direct-tool-large-storage.js"
 
 MB = 1024 * 1024
 
@@ -68,19 +66,17 @@ def test_pdf_utility_large_storage_routes_use_disk_not_multi_file_memory_buffers
 
 def test_large_direct_tools_auto_route_storage_and_keep_direct_http_small():
     backend = LARGE_TOOL.read_text(encoding="utf-8")
-    bridge = DIRECT_LARGE.read_text(encoding="utf-8")
+    bridge = SERVER_JOBS.read_text(encoding="utf-8")
     assert "MAX_FILE_BYTES = 500 * 1024 * 1024" in backend
     assert 'route("/remove-blank-storage"' in backend
     assert "download_to_filename" in backend
     assert "TemporaryDirectory" in backend
-    assert "const DIRECT_MAX=20*MIB" in bridge
-    assert "const MAX_FILE_BYTES=500*MIB" in bridge
-    assert "/api/preflight/check-storage" in bridge
+    assert "const DIRECT_LIMIT = 20 * 1024 * 1024;" in bridge
+    assert "_preflightStorageRequest('check-storage', file, opts)" in (ROOT / "js" / "api.js").read_text(encoding="utf-8")
     assert "/api/preflight/auto-fix-storage" in bridge
     assert "/api/preflight/compress-storage" in bridge
     assert "/api/pdf-utility/security-storage" in bridge
     assert "/api/pdf-utility/remove-blank-storage" in bridge
-    assert "Storage 업로드 중" in bridge
 
 
 def test_retired_cover_large_file_runtime_policy_is_removed():
@@ -106,7 +102,6 @@ def test_divider_source_upload_is_local_only_and_internal_embedding_is_bounded()
 def test_pdf_editor_workspace_stays_bounded_while_utility_gets_separate_roomy_limits():
     editor = EDITOR_POLICY.read_text(encoding="utf-8")
     session = SESSION_SAVE.read_text(encoding="utf-8")
-    utility = UTILITY_POLICY.read_text(encoding="utf-8")
 
     assert "MAX_FILE_BYTES = 500 * 1024 * 1024" in editor
     assert "MAX_SESSION_FILE_BYTES = 500 * 1024 * 1024" in editor
@@ -118,7 +113,6 @@ def test_pdf_editor_workspace_stays_bounded_while_utility_gets_separate_roomy_li
     assert "maxSessionTotalBytes: MAX_SESSION_TOTAL_BYTES" in editor
     assert "document.addEventListener('change', onChange, true)" in editor
     assert "document.addEventListener('drop', onDrop, true)" in editor
-    assert ".thumb-item[hidden],.thumb-item[data-file-collapsed=\"true\"]{display:none!important;}" in editor
 
     assert "MAX_FILE_BYTES = 500 * 1024 * 1024" in session
     assert "MAX_SESSION_BYTES = 800 * 1024 * 1024" in session
@@ -130,12 +124,6 @@ def test_pdf_editor_workspace_stays_bounded_while_utility_gets_separate_roomy_li
     assert "totalBytes: snapshotMeta.totalBytes" in session
     assert "원본 PDF 전체 합계는 최대 800MB" in session
 
-    compact = "".join(utility.split())
-    assert "constMAX_FILE_BYTES=500*1024*1024" in compact
-    assert "constMAX_TOTAL_BYTES=800*1024*1024" in compact
-    assert "500MB" in utility
-    assert "800MB" in utility
-    assert "500mb-file-800mb-job-v4" in utility
 
 
 def test_storage_rules_allow_500mb_transient_and_session_pdf_sources():
@@ -173,21 +161,17 @@ def test_persistent_pdf_sessions_are_not_accidentally_put_in_temp_lifecycle():
     assert '"design_projects"' in main
 
 
-def test_active_runtime_uses_single_pdf_and_preflight_owners():
+def test_active_runtime_uses_a_single_pdf_owner():
     sw = executable_js(SW_REGISTER)
     app = executable_js(APP_VERSION)
-    preflight = PREFLIGHT_RUNTIME.read_text(encoding="utf-8")
 
-    assert "/js/pdf-editor/route-runtime.js?v=20261021-6" in sw
+    assert "/js/pdf-editor/route-runtime.js?v=20261223-1" in sw
     assert "pdf-editor/transfer-limit-guard.js" not in sw
     assert "pdf-divider-local-image-upload.js" not in sw
     assert "pdfEditorTransferLimitGuardScriptV1" not in app
     assert "pdfDividerLocalImageUploadScriptV1" not in app
 
-    assert "/js/pdf-preflight/route-runtime.js?v=20260831-1" in sw
-    assert "pdfUtilityCostGuardScriptV2" in preflight
-    assert "pdfPreflightPanelBalanceScriptV1" in preflight
-    assert "20260915-1" in preflight
+    assert "pdf-preflight" not in sw
     assert "pdfUtilityCostGuardScriptV2" not in app
     assert "pdfPreflightPanelBalanceScriptV1" not in app
     assert "pdf-utility-first-paint.js" not in app
@@ -208,4 +192,4 @@ def test_retired_admin_catalog_runtime_stays_removed_and_admin_workflow_remains_
     ):
         assert filename not in runtime
         assert not (ROOT / "js" / filename).exists()
-    assert "/js/admin-workflow-v2.js?v=20260916-1" in ui
+    assert "/js/admin-workflow-v2.js?v=20261223-1" in ui

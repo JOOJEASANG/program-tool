@@ -221,7 +221,7 @@ def test_admin_ai_cost_dashboard_contract():
         'id="aiCostDaily"',
         'id="aiCostLineItems"',
         'id="aiCostModels"',
-        '/js/admin-ai-costs.js?v=20261014-1',
+        '/js/admin-ai-costs.js?v=20261223-1',
     ):
         assert marker in html
 
@@ -233,7 +233,7 @@ def test_admin_ai_cost_dashboard_contract():
     assert '"detail": str(exc)' not in router
     assert "def require_admin" in auth
     assert 'decoded.get("admin") is not True' in auth
-    assert preflight.count("record_image_generation(result)") == 2
+    assert preflight.count("record_image_generation(result)") == preflight.count("@blueprint.route(") == 1
     assert "OPENAI_ADMIN_KEY=" in env
     assert "OPENAI_PROJECT_ID=" in env
     assert '_openai_secrets = ["OPENAI_API_KEY"]' in router_init

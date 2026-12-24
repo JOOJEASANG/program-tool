@@ -64,10 +64,6 @@
     if(api&&input)input.accept=api.acceptString();
     const zone=$('uploadZone');
     if(zone)zone.setAttribute('aria-label','PDF 또는 이미지 파일 선택');
-    const text=$('uploadZoneText');
-    if(text)text.textContent='PDF / 이미지 클릭 또는 드래그';
-    const sub=$('uploadZoneSub');
-    if(sub)sub.textContent='PDF · JPG · PNG · WEBP · 이미지는 300dpi 기준 1페이지로 가져와 기존 회전·배치 편집에 그대로 사용합니다';
     document.documentElement.dataset.pdfImageInput='ready';
   }
 

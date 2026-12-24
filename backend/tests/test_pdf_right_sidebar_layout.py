@@ -26,9 +26,7 @@ def test_pdf_page_list_has_moved_to_right_of_preview_without_duplication():
     assert 'id="pageSidebarToggle"' in source
     assert 'id="pageSidebarResize"' in source
     assert 'id="pageSidebarBackdrop"' in source
-    assert 'page-sidebar-open' in source
-    assert 'grid-template-columns:360px minmax(0,1fr) var(--page-sidebar-width)!important' in source
-    assert 'pdf-editor/page-sidebar.js?v=20261116-1' in source
+    assert 'pdf-editor/page-sidebar.js?v=20261223-1' in source
 
 
 def test_right_panel_keeps_existing_thumbnail_editing_dom_hooks():
@@ -52,8 +50,6 @@ def test_right_panel_keeps_existing_thumbnail_editing_dom_hooks():
     assert 'data-sec="pages"' in source
     assert 'id="pageSidebarClose"' in source
     assert 'id="pageSidebarEmpty"' in source
-    assert 'max-width:1180px' in source
-    assert 'max-width:980px' in source
 
 
 def test_right_panel_script_parses_and_manual_browser_check_updated():

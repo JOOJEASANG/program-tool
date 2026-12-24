@@ -213,9 +213,7 @@ function install(){
             if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(bytes);
             rows=csv(decoded.replace(/^\uFEFF/,''));
           }else if(/\.xlsx?$/i.test(file.name)){
-            await ctx.library('xlsx');
-            const wb=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-            rows=window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+            rows=await ctx.readSheet(file);
           }else throw Error('엑셀·CSV 형식만 지원합니다.');
           useRoster(rows);
         }catch(error){records=[];status(error.message,true);preview();}
@@ -229,7 +227,7 @@ function install(){
           if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw Error('PDF 형식만 지원합니다.');
           await ctx.library('pdfjs');
           const bytes=new Uint8Array(await file.arrayBuffer());
-          const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(bytes)}).promise;
+          const doc=await window.pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(bytes)}).promise;
           if(doc.numPages!==1){await doc.destroy();throw Error('원본 PDF는 정확히 1페이지여야 합니다.');}
           const page=await doc.getPage(1);
           if(((page.rotate||0)%360+360)%360!==0){await doc.destroy();throw Error('원본 PDF의 회전값을 먼저 0도로 정리하세요.');}

@@ -12,26 +12,12 @@ function pdfFiles(fileList) {
   );
 }
 
-function installStyles() {
-  if ($('pdfAdvancedWorkspaceInputPolishStylesV1')) return;
-  const style = document.createElement('style');
-  style.id = 'pdfAdvancedWorkspaceInputPolishStylesV1';
-  style.textContent = `
-    #previewScroll.pdf-advanced-file-drop-active{
-      outline:3px solid rgba(37,99,235,.48);
-      outline-offset:-6px;
-      background:#eaf2fb;
-    }
-  `;
-  document.head.appendChild(style);
-}
-
 function syncEraseVisuals() {
   const button = $('eraseModeBtn');
   const stage = $('pageStage');
   if (button) {
     button.classList.toggle('active', !!advancedState.eraseMode);
-    button.textContent = advancedState.eraseMode ? '부분 지우기 종료' : '부분 지우기';
+    button.textContent = advancedState.eraseMode ? '지우기 끝내기' : '부분 지우기';
   }
   stage?.classList.toggle('erase-active', !!advancedState.eraseMode);
   document.documentElement.dataset.pdfAdvancedEraseSticky = stickyErase ? 'true' : 'false';
@@ -181,7 +167,6 @@ function installObserver() {
 }
 
 function boot() {
-  installStyles();
   bindWorkspaceDrop();
   bindStickyErase();
   installObserver();

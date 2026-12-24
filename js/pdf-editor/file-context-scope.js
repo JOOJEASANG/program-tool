@@ -147,8 +147,7 @@
     menu.querySelector('.ctx-file-scope-note')?.remove();
     const note = document.createElement('div');
     note.className = 'ctx-file-scope-note';
-    note.textContent = `비연속 추가 파일 · ${scope.label} · ${scope.pages.length}p`;
-    note.style.cssText = 'padding:7px 10px 6px;font-size:9px;font-weight:850;color:#6d28d9;background:#f5f3ff;border-bottom:1px solid #ddd6fe;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    note.textContent = `${scope.label} · ${scope.pages.length}쪽`;
     menu.prepend(note);
 
     const existing = [...menu.querySelectorAll('.ctx-item.all-rotate')];
@@ -241,8 +240,8 @@
       scroll.replaceChildren();
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      const title = document.createElement('p');
-      title.textContent = 'PDF 파일을 추가하면 미리보기가 표시됩니다.';
+      const title = document.createElement('strong');
+      title.textContent = 'PDF를 올리면 배치 결과가 여기에 나옵니다';
       empty.appendChild(title);
       scroll.appendChild(empty);
     }
@@ -307,7 +306,7 @@
         scroll.replaceChildren();
         const message = document.createElement('p');
         message.className = 'empty-state';
-        message.textContent = '변경된 PDF 미리보기를 생성 중입니다.';
+        message.textContent = '미리보기를 다시 그리는 중입니다.';
         scroll.appendChild(message);
       }
       if (typeof schedulePreview === 'function') schedulePreview(0);

@@ -5,8 +5,11 @@ When you change a user-visible Program Studio feature, update the matching user 
 Manual source files:
 
 - `js/program-manuals/print-checker.js` for 인쇄물 사전 검토
+- `js/program-manuals/ai-design-maker.js` for 표지 디자인 제작
+- `js/program-manuals/design-bleed.js` for 완성 파일 도련 추가
 - `js/program-manuals/smart-print-layout.js` for 스마트 인쇄배치
 - `js/program-manuals/pdf-editor.js` for PDF배치
+- `js/program-manuals/pdf-booklet.js` for PDF 소책자·중철 배치
 - `js/program-manuals/pdf-editor-advanced.js` for PDF편집
 - `js/program-manuals/pdf-suite.js` for PDF 유틸리티
 - `js/program-manuals/catalog.js` for the manual catalog
@@ -19,7 +22,8 @@ Repository architecture rules:
 
 - Do not reintroduce the retired `design-editor`, `document-editor`, `image-editor`, or `simple-editor` runtimes.
 - Print-design routes use `print-checker`.
-- `/apps/pdf-layout` and `/apps/booklet` reuse the canonical `pdf-editor` engine rather than duplicating it.
+- Program screens share one frame: `css/studio-shell.css` and `js/studio-rail.js`. Register a new tool in `SCREENS` instead of adding a separate toolbar.
+- `/apps/pdf-layout` and `/apps/booklet` only redirect to the canonical `pdf-editor`.
 - Compatibility routes should remain thin entry points to canonical runtimes.
 
 Before completing a change, follow the current validation commands in `README.md` and the GitHub Actions quality gates under `.github/workflows/`.

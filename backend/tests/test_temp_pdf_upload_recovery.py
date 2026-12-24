@@ -11,10 +11,10 @@ def test_server_approved_temp_pdf_upload_recovery():
 
 
 def test_recovered_path_reaches_processing_and_cache():
-    tiling = (ROOT / "js/pdf-large-output-tiling.js").read_text(encoding="utf-8")
     smart = (ROOT / "js/smart-print-layout/app.js").read_text(encoding="utf-8")
-    assert "storagePath=await window.recoverTemporaryPdfUpload(error,pdfFile,user)" in tiling
-    assert "storage_path:storagePath" in tiling
+    # PDF 유틸리티의 같은 흐름은 pdf_suite_server_jobs_behavior.cjs가 실제로 돌려 본다.
+    jobs = (ROOT / "js/pdf-suite/server-jobs.js").read_text(encoding="utf-8")
+    assert "onPath(await window.recoverTemporaryPdfUpload(error, file, user, root), path);" in jobs
     assert "path=await window.recoverTemporaryPdfUpload(error,files[index],user)" in smart
     assert "paths[paths.length-1]=path" in smart
     assert "newlyUploaded[newlyUploaded.length-1]=path" in smart

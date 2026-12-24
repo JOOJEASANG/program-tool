@@ -18,7 +18,7 @@ SPEC.loader.exec_module(smoke)
 def deployed_assets(monkeypatch):
     assets = {
         "/smart-print-layout": (ROOT / "smart-print-layout/index.html").read_text(encoding="utf-8"),
-        "/js/pdf-suite-home-launcher.js": (ROOT / "js/pdf-suite-home-launcher.js").read_text(encoding="utf-8"),
+        "/": (ROOT / "index.html").read_text(encoding="utf-8"),
     }
 
     def fetch_text(base_url, path, timeout):
@@ -35,13 +35,12 @@ def test_production_smoke_accepts_current_deployment_assets(deployed_assets):
 @pytest.mark.parametrize(
     ("current", "stale"),
     [
-        ("pdf-home-unified-design-five-programs-v11", "pdf-home-six-programs-v10"),
-        ("name:'인쇄 디자인 보완'", "name:'AI 디자인 제작'"),
+        ('data-home-static-professional="1"', ""),
+        ("name:'표지 디자인 제작'", "name:'인쇄 디자인 보완'"),
         ("url:'smart-print-layout/'", "url:'missing-layout/'"),
     ],
 )
-def test_production_smoke_rejects_stale_or_broken_launcher(deployed_assets, current, stale):
-    path = "/js/pdf-suite-home-launcher.js"
-    deployed_assets[path] = deployed_assets[path].replace(current, stale)
-    with pytest.raises(RuntimeError, match="운영 홈 런처에서 필수 항목"):
+def test_production_smoke_rejects_a_stale_or_broken_home(deployed_assets, current, stale):
+    deployed_assets["/"] = deployed_assets["/"].replace(current, stale)
+    with pytest.raises(RuntimeError, match="운영 홈에서 필수 항목"):
         smoke.verify("https://example.test", 1)

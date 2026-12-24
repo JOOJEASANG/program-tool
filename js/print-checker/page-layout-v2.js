@@ -28,11 +28,11 @@
 
   function pageCell(page, fold) {
     const role = page === fold.cover ? '앞표지' : page === fold.back ? '뒷면' : '';
-    return `<div class="pc-layout-page${role ? ' is-key-page' : ''}"><strong>P${page}</strong>${role ? `<span>${role}</span>` : '<span>내지</span>'}</div>`;
+    return `<div class="pc-layout-page${role ? ' is-key-page' : ''}"><strong>${page}</strong>${role ? `<span>${role}</span>` : '<span>내지</span>'}</div>`;
   }
 
   function sidePanel(title, subtitle, body, side) {
-    return `<section class="pc-layout-side pc-layout-${side}"><header><span>${side === 'front' ? 'LEFT' : 'RIGHT'}</span><div><h4>${title}</h4><p>${subtitle}</p></div></header>${body}</section>`;
+    return `<section class="pc-layout-side pc-layout-${side}"><header><div><h4>${title}</h4><p>${subtitle}</p></div></header>${body}</section>`;
   }
 
   function renderLeaflet(current) {
@@ -48,7 +48,7 @@
     const outside = `<div class="pc-layout-panel-grid panels-${fold.outside.length}">${fold.outside.map((page) => pageCell(page, fold)).join('')}</div>`;
     const inside = `<div class="pc-layout-panel-grid panels-${fold.inside.length}">${fold.inside.map((page) => pageCell(page, fold)).join('')}</div>`;
     target.classList.add('pc-page-layout-board');
-    target.innerHTML = `<div class="pc-layout-heading"><div><span class="pc-layout-kicker">리플렛 페이지 배치</span><h3>${fold.label}</h3></div><p>왼쪽은 앞면 인쇄, 오른쪽은 뒷면 인쇄입니다. 각 패널은 왼쪽→오른쪽 순서입니다.</p></div><div class="pc-layout-columns">${sidePanel('앞면 배치', '외부면 · 인쇄 1면', outside, 'front')}${sidePanel('뒷면 배치', '내부면 · 인쇄 2면', inside, 'back')}</div>`;
+    target.innerHTML = `<div class="pc-layout-heading"><div><h3>${fold.label}</h3></div><p>펼친 종이를 왼쪽부터 본 순서입니다.</p></div><div class="pc-layout-columns">${sidePanel('앞면 배치', '접었을 때 바깥쪽', outside, 'front')}${sidePanel('뒷면 배치', '접었을 때 안쪽', inside, 'back')}</div>`;
     target.hidden = false;
   }
 
@@ -73,15 +73,15 @@
 
   function bookletPage(page, sourcePages, markBack) {
     const blank = page === null || page === undefined || Number(page) > Number(sourcePages || 0);
-    if (blank) return '<div class="pc-booklet-page is-blank"><strong>빈 페이지</strong><span>자동 배치</span></div>';
+    if (blank) return '<div class="pc-booklet-page is-blank"><strong>빈 쪽</strong></div>';
     const isBack = markBack && Number(page) === Number(sourcePages);
-    return `<div class="pc-booklet-page${isBack ? ' is-back-cover' : ''}"><strong>P${page}</strong><span>${isBack ? '뒤표지' : '페이지'}</span></div>`;
+    return `<div class="pc-booklet-page${isBack ? ' is-back-cover' : ''}"><strong>${page}</strong>${isBack ? '<span>뒤표지</span>' : ''}</div>`;
   }
 
   function bookletSheets(plan, side) {
     const rows = plan.result.map((sheet) => {
       const pages = side === 'front' ? sheet.front : sheet.back;
-      return `<div class="pc-booklet-sheet"><div class="pc-booklet-sheet-title">시트 ${sheet.sheet}</div><div class="pc-booklet-pair">${bookletPage(pages[0], plan.sourcePages, plan.useLastPageAsBackCover)}${bookletPage(pages[1], plan.sourcePages, plan.useLastPageAsBackCover)}</div></div>`;
+      return `<div class="pc-booklet-sheet"><div class="pc-booklet-sheet-title">${sheet.sheet}번째 장</div><div class="pc-booklet-pair">${bookletPage(pages[0], plan.sourcePages, plan.useLastPageAsBackCover)}${bookletPage(pages[1], plan.sourcePages, plan.useLastPageAsBackCover)}</div></div>`;
     }).join('');
     return `<div class="pc-booklet-sheets">${rows}</div>`;
   }
@@ -101,9 +101,9 @@
 
     target.classList.remove('pc-booklet-only-hidden');
     target.classList.add('pc-page-layout-board');
-    const blankText = plan.blank ? ` · 빈 페이지 ${plan.blank}p 자동 배치` : '';
-    const coverText = plan.useLastPageAsBackCover ? ` · P${sourcePages} 뒤표지 고정` : '';
-    target.innerHTML = `<div class="pc-layout-heading"><div><span class="pc-layout-kicker">소책자 페이지 배치</span><h3>${sourcePages}p → ${plan.pages}p / ${plan.sheets}장${blankText}${coverText}</h3></div><p>각 시트의 인쇄면을 크게 나눠 표시합니다. 왼쪽은 앞면, 오른쪽은 뒤집어 인쇄할 뒷면입니다.</p></div><div class="pc-layout-columns pc-booklet-layout-columns">${sidePanel('앞면 배치', '모든 시트의 앞면', bookletSheets(plan, 'front'), 'front')}${sidePanel('뒷면 배치', '모든 시트의 뒷면', bookletSheets(plan, 'back'), 'back')}</div>`;
+    const blankText = plan.blank ? ` · 빈 쪽 ${plan.blank}개` : '';
+    const coverText = plan.useLastPageAsBackCover ? ` · ${sourcePages}쪽이 뒤표지` : '';
+    target.innerHTML = `<div class="pc-layout-heading"><div><h3>${sourcePages}쪽 소책자 · 종이 ${plan.sheets}장${blankText}${coverText}</h3></div><p>한 장마다 앞면과 뒷면에 어떤 쪽이 놓이는지 보여 줍니다.</p></div><div class="pc-layout-columns pc-booklet-layout-columns">${sidePanel('앞면 배치', '먼저 인쇄하는 면', bookletSheets(plan, 'front'), 'front')}${sidePanel('뒷면 배치', '뒤집어 인쇄하는 면', bookletSheets(plan, 'back'), 'back')}</div>`;
     target.hidden = false;
   }
 

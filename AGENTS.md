@@ -7,8 +7,11 @@ Program Studio의 사용자에게 보이는 기능을 추가, 삭제, 변경하�
 설명서 원본:
 
 - `js/program-manuals/print-checker.js` — 인쇄물 사전 검토
+- `js/program-manuals/ai-design-maker.js` — 표지 디자인 제작
+- `js/program-manuals/design-bleed.js` — 완성 파일 도련 추가
 - `js/program-manuals/smart-print-layout.js` — 스마트 인쇄배치
 - `js/program-manuals/pdf-editor.js` — PDF배치
+- `js/program-manuals/pdf-booklet.js` — PDF 소책자·중철 배치
 - `js/program-manuals/pdf-editor-advanced.js` — PDF편집
 - `js/program-manuals/pdf-suite.js` — PDF 유틸리티
 - `js/program-manuals/catalog.js` — 설명서 카탈로그
@@ -33,6 +36,7 @@ Program Studio의 사용자에게 보이는 기능을 추가, 삭제, 변경하�
 - 사용자에게 보이는 변경은 저장소의 버전 동기화 규칙을 따른다.
 - 제거된 `design-editor`, `document-editor`, `image-editor`, `simple-editor` 런타임을 다시 추가하지 않는다.
 - 인쇄물 디자인 계열은 `print-checker`, PDF layout/booklet 계열은 canonical `pdf-editor`를 사용한다.
+- 작업 화면의 틀은 `css/studio-shell.css`와 `js/studio-rail.js`가 소유한다. 프로그램마다 따로 막대나 단추 모양을 만들지 않는다.
 
 ## PR 전 검증
 
@@ -49,7 +53,12 @@ python scripts/validate_static_references.py
 python scripts/validate_runtime_assets.py
 python scripts/validate_route_budgets.py
 python scripts/validate_modular_apps.py
+# CI와 같은 배포용 HTML을 만든 뒤 검사합니다. 바뀐 HTML은 커밋하지 않습니다.
+python scripts/inject_boot_guard.py
 python scripts/validate_release_hygiene.py
+# 배포본의 모든 화면을 Chrome에서 엽니다(npm ci 필요).
+python scripts/prepare_hosting_dist.py
+node scripts/run_studio_workspace_smoke.mjs
 ```
 
 Firebase Rules 변경 시에는 `npm run test:rules`도 실행한다.

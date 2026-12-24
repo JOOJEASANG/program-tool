@@ -94,9 +94,8 @@
     if (!anchor) return;
     const panel = document.createElement('section');
     panel.className = 'panel smart-numbering-panel';
+    panel.dataset.psTool = 'number';
     panel.innerHTML = `
-      <div class="step">STEP 5</div>
-      <h2>자동 넘버링</h2>
       <label class="check-row"><input id="numberingEnabled" type="checkbox"><span>배치된 인쇄물마다 번호 인쇄</span></label>
       <div id="numberingOptions" class="numbering-options is-disabled">
         <div class="grid2">
@@ -217,7 +216,7 @@
     const readiness = $('downloadReadiness');
     if (!readiness) return;
     const reason = !hasItems ? ''
-      : needsTrim && !validTrim ? 'STEP 3의 재단 가로·세로를 모두 입력하면 PDF 저장 버튼이 활성화됩니다.'
+      : needsTrim && !validTrim ? '‘완성 크기’에서 가로·세로를 입력하면 출력용 PDF를 만들 수 있습니다.'
       : !layout.state?.plan ? '현재 크기와 출력 용지에 배치할 수 없습니다. 위 오류 안내와 용지·여백 설정을 확인해 주세요.'
       : pendingSizes ? '이미지 크기 변경을 PDF에 적용하는 중입니다.'
       : layout.state.busy ? '파일을 처리하는 중입니다.'
@@ -228,13 +227,13 @@
 
   function syncTrimRequiredUi() {
     const required = trimRequired();
-    for (const [id, label] of [['trimGuideWidth', '재단 가로 mm'], ['trimGuideHeight', '재단 세로 mm']]) {
+    for (const [id, label] of [['trimGuideWidth', '완성 가로 mm'], ['trimGuideHeight', '완성 세로 mm']]) {
       const input = $(id);
       if (!input) continue;
       input.required = required;
       input.setAttribute('aria-required', String(required));
       const heading = input.closest('label')?.querySelector('span');
-      if (heading) heading.textContent = label + (required ? ' · 필수' : ' · 선택');
+      if (heading) heading.textContent = label + (required ? '' : ' (선택)');
     }
     refreshDownloadState();
   }

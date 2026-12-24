@@ -28,7 +28,6 @@
   let capturedFrame = null;
   let resizeTimer = 0;
   let resizeObserver = null;
-  let stackObserver = null;
   let dragState = null;
   let guideCaptureRaf = 0;
   let guideRefreshRequested = true;
@@ -87,21 +86,6 @@
     dispatchSource(sourceScale, 100);
   }
 
-  function stabilizeStack(stack) {
-    if (!stack) return;
-    const summary = byId('printCheckerLiveSummary');
-    if (summary && summary.parentElement === stack && stack.parentElement) {
-      stack.parentElement.insertBefore(summary, stack);
-    }
-  }
-
-  function watchStack(stack) {
-    if (!stack || stack.dataset.fileLayerObserved === '1' || typeof MutationObserver !== 'function') return;
-    stack.dataset.fileLayerObserved = '1';
-    stackObserver = new MutationObserver(() => stabilizeStack(stack));
-    stackObserver.observe(stack, { childList: true });
-  }
-
   function ensureStack() {
     const canvas = byId('previewCanvas');
     if (!canvas) return null;
@@ -112,8 +96,6 @@
       canvas.parentNode?.insertBefore(stack, canvas);
       stack.appendChild(canvas);
     }
-    stabilizeStack(stack);
-    watchStack(stack);
     return stack;
   }
 
@@ -401,9 +383,9 @@
     if (!panel || byId('fileOnlyAdjustmentNote')) return;
     const note = document.createElement('div');
     note.id = 'fileOnlyAdjustmentNote';
-    note.textContent = '안내선과 미리보기 캔버스는 완전히 고정됩니다. 첨부 파일만 슬라이더 또는 미리보기에서 마우스로 끌어 이동할 수 있습니다.';
-    note.style.cssText = 'margin:0 0 9px;padding:8px 9px;border-radius:8px;background:#eff6ff;color:#1e40af;font-size:10px;font-weight:800;line-height:1.45';
-    const kicker = panel.querySelector('.adj-kicker');
+    note.className = 'hint';
+    note.textContent = '안내선은 그대로 있고 올린 파일만 움직입니다. 미리보기에서 끌어도 됩니다.';
+    const kicker = panel.querySelector('.adj-title');
     if (kicker) kicker.insertAdjacentElement('afterend', note);
     else panel.prepend(note);
   }
@@ -485,7 +467,7 @@
     window.addEventListener('resize', () => {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
-        stabilizeStack(ensureStack());
+        ensureStack();
         syncVisualLayerSizes();
         drawFileLayer();
       }, 80);
@@ -497,7 +479,6 @@
         resizeObserver = new ResizeObserver(() => {
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(() => {
-            stabilizeStack(wrap);
             syncVisualLayerSizes();
             drawFileLayer();
           }, 60);
@@ -511,7 +492,6 @@
     captureGuideLayer,
     drawFileLayer,
     requestGuideRefresh,
-    stabilizeStack,
     stage: 'v5-hard-guide-lock',
   });
 

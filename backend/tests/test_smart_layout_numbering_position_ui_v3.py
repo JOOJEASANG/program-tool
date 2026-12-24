@@ -109,7 +109,6 @@ def test_numbering_ui_uses_one_space_selectable_fonts_and_exposes_side_xy_wheel_
         '넘버링 출력위치는 좌우·상하 입력칸에서 마우스 휠로 조절할 수 있습니다.',
         "input.addEventListener('wheel'",
         "event.preventDefault()",
-        '#numberingPrefix:focus{box-shadow:none!important}',
     ):
         assert marker in polish
 

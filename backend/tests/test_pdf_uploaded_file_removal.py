@@ -13,7 +13,7 @@ def test_pdf_layout_file_removal_is_loaded_once_outside_advanced_profile():
     route = ROUTE.read_text(encoding="utf-8")
     assert route.count("pdfFileContextScopeScript") == 1
     assert route.count("/js/pdf-editor/file-context-scope.js") == 1
-    assert route.count("{id:") == 22
+    assert route.count("{id:") == 21
 
 
 def test_pdf_layout_has_a_delete_action_for_each_uploaded_file_header():

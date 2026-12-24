@@ -145,7 +145,7 @@ venv/bin/python scripts/sync_admin_claims.py --verify
 ## 7-1. AI 서비스 전체 사용 한도 점검
 
 관리자 AI 비용 화면에서 이미지 생성의 일간·월간 서비스 전체 시도 횟수 한도 설정 여부를 확인합니다.
-`AI_IMAGE_DAILY_LIMIT` 또는 `AI_IMAGE_MONTHLY_LIMIT`가 0이거나 미설정이면 해당 기간 한도는 비활성입니다.
+운영 환경에서 `AI_IMAGE_DAILY_LIMIT`, `AI_IMAGE_MONTHLY_LIMIT`를 설정하지 않으면 기본값(일 5회·월 50회)이 적용됩니다. 0은 한도 해제가 아니며 AI 요청이 차단됩니다.
 한도 설정은 실제 USD 비용이나 청구액의 상한을 의미하지 않으며, 실비는 OpenAI 관리 비용과 함께 모니터링합니다.
 
 ## 8. 대용량 PDF 부하 테스트

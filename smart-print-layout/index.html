@@ -6,45 +6,36 @@
   <title>스마트 인쇄배치 · Program Studio</title>
   <meta name="description" content="PDF와 이미지의 실제 크기를 읽어 선택한 용지를 자동으로 채우고 앞면·뒷면 양면 위치까지 맞춰 출력용 PDF를 만드는 스마트 인쇄배치 도구">
   <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-  <link rel="stylesheet" href="/css/smart-print-layout.css?v=20260916-3">
-  <link rel="stylesheet" href="/css/program-suite-ux-20261116.css?v=20261116-1">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/smart-print-layout.css?v=20261223-1">
 </head>
 <body>
   <div class="layout-app">
-    <aside class="sidebar">
-      <div class="sidebar-top">
-        <div class="top-actions">
-          <a class="sidebar-action sidebar-nav-icon" id="smartHomeBtn" href="/index.html" title="프로그램 목록" aria-label="프로그램 목록">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-          </a>
-          <button class="sidebar-action sidebar-session-btn" id="smartSessionSaveBtn" type="button">편집저장</button>
-          <button class="sidebar-action sidebar-session-btn" id="smartSessionLoadBtn" type="button">불러오기</button>
-          <button class="sidebar-action sidebar-nav-icon" id="logoutBtn" type="button" title="로그아웃" aria-label="로그아웃">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H8"/></svg>
-          </button>
-        </div>
-        <span id="userName" class="sidebar-user-name" aria-live="polite">확인 중…</span>
-      </div>
-
-      <section class="panel first-panel">
-        <div class="step">STEP 1</div>
-        <h2>PDF · 이미지 파일</h2>
+    <nav class="ps-rail" aria-label="스마트 인쇄배치 도구">
+      <a id="smartHomeBtn" href="/index.html">홈</a>
+      <button id="smartSessionSaveBtn" type="button">편집저장</button>
+      <button id="smartSessionLoadBtn" type="button">불러오기</button>
+      <button id="logoutBtn" type="button">로그아웃</button>
+    </nav>
+    <aside class="sidebar" aria-label="스마트 인쇄배치 설정">
+      <section class="panel file-panel" data-ps-tool="file">
         <label class="upload-zone" id="uploadZone" for="fileInput" tabindex="0">
-          <span class="upload-icon">📂</span>
+          <span class="upload-icon" aria-hidden="true"></span>
           <strong>PDF / 이미지 올리기</strong>
-          <small>PDF · JPG · PNG · WEBP<br>이미지는 300dpi 기준 1페이지 PDF로 안전하게 변환합니다.</small>
+          <small>PDF · JPG · PNG · WEBP<br>이미지는 300dpi 기준으로 바꿔 배치합니다.</small>
         </label>
         <input id="fileInput" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
         <div id="fileList" class="file-list"></div>
       </section>
 
-      <section class="panel">
-        <div class="step">STEP 2</div>
-        <h2>출력 용지</h2>
+      <section class="panel data-panel" id="variableDataPanel" data-ps-tool="data">
+        <p class="hint">디자인 PDF 한 장과 엑셀·CSV 명단으로 이름, 번호, QR이 서로 다른 인쇄물을 만듭니다. 지금 화면의 배치와는 따로 저장됩니다.</p>
+      </section>
+
+      <section class="panel" data-ps-tool="paper">
         <label class="field">
           <span>용지 규격</span>
           <select id="paperPreset">
@@ -56,30 +47,34 @@
             <option value="custom">직접 입력</option>
           </select>
         </label>
-        <div class="smart-paper-presets">
-          <label class="field"><span>내 용지 규격 이름</span><input id="paperPresetName" type="text" maxlength="32" placeholder="예: 디지털출력 305×457"></label>
-          <div class="smart-paper-preset-actions"><button id="paperSavePreset" type="button">현재 용지 저장</button><button id="paperDeletePreset" type="button" disabled>선택한 저장 규격 삭제</button></div>
-          <p class="hint" id="paperPresetMessage">저장한 용지는 이 브라우저에서 다음 방문 시 선택할 수 있습니다.</p>
-        </div>
         <div class="grid2">
           <label class="field"><span>가로 mm</span><input id="paperWidth" type="number" min="50" max="2000" step="0.1" value="210"></label>
           <label class="field"><span>세로 mm</span><input id="paperHeight" type="number" min="50" max="2000" step="0.1" value="297"></label>
         </div>
         <div class="grid2">
-          <label class="field"><span>바깥 여백</span><input id="marginMm" type="number" min="0" max="80" step="0.5" value="5"></label>
-          <label class="field"><span>제품 간격</span><input id="gapMm" type="number" min="0" max="50" step="0.5" value="3"></label>
+          <label class="field"><span>바깥 여백 mm</span><input id="marginMm" type="number" min="0" max="80" step="0.5" value="5"></label>
+          <label class="field"><span>제품 간격 mm</span><input id="gapMm" type="number" min="0" max="50" step="0.5" value="3"></label>
         </div>
         <label class="check-row"><input id="allowRotate" type="checkbox"><span>90° 회전도 계산해서 더 많이 배치</span></label>
+        <details class="smart-paper-presets">
+          <summary>내 용지 규격 저장</summary>
+          <label class="field"><span>이름</span><input id="paperPresetName" type="text" maxlength="32" placeholder="예: 디지털출력 305×457"></label>
+          <div class="grid2"><button id="paperSavePreset" type="button">현재 용지 저장</button><button id="paperDeletePreset" type="button" disabled>저장 규격 삭제</button></div>
+          <p class="hint" id="paperPresetMessage">저장한 용지는 이 브라우저에서 다음 방문 시 선택할 수 있습니다.</p>
+        </details>
       </section>
 
-      <section class="panel smart-trim-panel">
-        <div class="step">STEP 3</div>
-        <h2>완성 크기 · 원본 자동 맞춤</h2>
+      <section class="panel smart-trim-panel" data-ps-tool="trim">
         <input id="trimGuideEnabled" type="checkbox" checked hidden aria-hidden="true">
         <div id="trimGuideOptions" class="trim-options">
           <div class="grid2">
-            <label class="field"><span>재단 가로 mm · 필수</span><input id="trimGuideWidth" type="number" min="2" max="2000" step="0.1" placeholder="예: 90" required aria-required="true"></label>
-            <label class="field"><span>재단 세로 mm · 필수</span><input id="trimGuideHeight" type="number" min="2" max="2000" step="0.1" placeholder="예: 50" required aria-required="true"></label>
+            <label class="field"><span>완성 가로 mm</span><input id="trimGuideWidth" type="number" min="2" max="2000" step="0.1" placeholder="예: 90" required aria-required="true"></label>
+            <label class="field"><span>완성 세로 mm</span><input id="trimGuideHeight" type="number" min="2" max="2000" step="0.1" placeholder="예: 50" required aria-required="true"></label>
+          </div>
+          <div class="trim-size-row" role="group" aria-label="자주 쓰는 완성 크기">
+            <button type="button" data-trim-size="90x50">명함 90×50</button>
+            <button type="button" data-trim-size="100x148">엽서 100×148</button>
+            <button type="button" data-trim-size="148x210">A5 148×210</button>
           </div>
           <label class="check-row"><input id="autoFitTrim" type="checkbox" checked><span>원본을 입력한 완성 크기에 자동 맞춤</span></label>
           <label class="field smart-fit-mode"><span>원본 비율이 다를 때</span><select id="fitMode">
@@ -91,91 +86,90 @@
         </div>
       </section>
 
-      <section class="panel">
-        <div class="step">STEP 4</div>
-        <h2>앞면 · 뒷면</h2>
+      <section class="panel" data-ps-tool="sides">
         <label class="field">
-          <span>양면 방식</span>
+          <span>인쇄 면</span>
           <select id="sideMode">
-            <option value="auto" selected>자동 · 2페이지 PDF가 있으면 양면</option>
+            <option value="auto" selected>자동 (2페이지 파일은 양면)</option>
             <option value="single">단면</option>
-            <option value="duplex">양면 강제</option>
+            <option value="duplex">항상 양면</option>
           </select>
         </label>
         <div id="flipOptions">
           <label class="field">
-            <span>용지 뒤집기</span>
+            <span>종이를 넘기는 방향</span>
             <select id="flipEdge">
-              <option value="long" selected>긴쪽 넘김</option>
-              <option value="short">짧은쪽 넘김</option>
+              <option value="long" selected>긴쪽으로 넘김</option>
+              <option value="short">짧은쪽으로 넘김</option>
             </select>
           </label>
           <p class="hint">뒷면의 배치 위치를 뒤집는 방향에 맞춰 자동 반전합니다. 뒷면 그림 자체를 거울처럼 뒤집지는 않습니다.</p>
         </div>
-        <label class="check-row"><input id="cropMarks" type="checkbox"><span>입력한 재단크기로 완성 PDF에 재단표시 추가</span></label>
+        <label class="check-row"><input id="cropMarks" type="checkbox"><span>PDF에 자르는 위치 표시 추가</span></label>
       </section>
 
-      <section class="summary-card" id="summaryCard" aria-live="polite">
-        <div class="summary-empty">PDF 또는 이미지를 올리면 용지 한 장에 들어가는 최대 개수를 자동 계산합니다.</div>
-      </section>
-
-      <div class="actions">
-        <button id="downloadBtn" class="primary-btn" type="button" disabled>출력용 PDF 만들기</button>
-        <button id="resetBtn" class="secondary-btn" type="button">전체 초기화</button>
+      <div class="ps-panel-foot">
+        <p id="downloadReadiness" class="download-readiness" role="status" aria-live="polite" hidden></p>
+        <div class="status" id="statusLine" role="status"></div>
       </div>
-      <p id="downloadReadiness" class="hint" role="status" aria-live="polite" hidden></p>
-      <div class="status" id="statusLine" role="status"></div>
     </aside>
 
-    <main class="workspace">
-      <section class="workspace-head">
-        <div>
-          <span class="workspace-kicker">AUTO LAYOUT PREVIEW</span>
-          <h1>출력 방향과 파일 크기에 맞춰 용지를 자동으로 채웁니다</h1>
-        </div>
+    <main class="workspace ps-main">
+      <div class="workspace-head ps-topbar">
+        <h1 class="ps-title">스마트 인쇄배치</h1>
+        <span class="ps-space"></span>
         <div class="preview-controls">
-          <button id="prevSheet" type="button" disabled>‹</button>
-          <span id="sheetLabel">용지 0 / 0</span>
-          <button id="nextSheet" type="button" disabled>›</button>
-          <span class="divider"></span>
-          <button id="frontBtn" class="side-btn active" type="button">앞면</button>
-          <button id="backBtn" class="side-btn" type="button" disabled>뒷면</button>
+          <div class="ps-group">
+            <button id="prevSheet" class="ps-icon" type="button" title="이전 용지" aria-label="이전 용지" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+            <span id="sheetLabel">용지 0 / 0</span>
+            <button id="nextSheet" class="ps-icon" type="button" title="다음 용지" aria-label="다음 용지" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="ps-group">
+            <button id="frontBtn" class="side-btn active" type="button">앞면</button>
+            <button id="backBtn" class="side-btn" type="button" disabled>뒷면</button>
+          </div>
         </div>
-      </section>
+        <button id="resetBtn" class="ps-danger" type="button">전체 초기화</button>
+        <button id="downloadBtn" class="ps-navy" type="button" disabled>출력용 PDF 만들기</button>
+      </div>
 
       <section class="canvas-shell" id="canvasShell">
         <canvas id="layoutCanvas" aria-label="스마트 인쇄배치 미리보기"></canvas>
-        <div id="emptyPreview" class="empty-preview">
-          <div class="empty-icon">▦</div>
+        <div id="emptyPreview" class="empty-preview ps-empty">
           <strong>PDF 또는 이미지를 올리면 바로 자동배치됩니다</strong>
-          <span>클릭하거나 이 미리보기 영역에 파일을 끌어놓아도 업로드됩니다.</span>
+          <span>이곳에 끌어다 놓거나 눌러서 파일을 고르세요.</span>
         </div>
       </section>
+
+      <div class="ps-statusbar" id="summaryCard" aria-live="polite">
+        <div class="summary-empty">PDF 또는 이미지를 올리면 용지 한 장에 들어가는 최대 개수를 자동 계산합니다.</div>
+      </div>
     </main>
   </div>
 
+  <script defer src="/js/studio-rail.js?v=20261223-1"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
   <script defer src="/js/firebase-config.js"></script>
-  <script defer src="/js/image-pdf-adapter.js?v=20260915-1"></script>
-  <script defer src="/js/smart-print-layout/app.js?v=20261123-3"></script>
-  <script defer src="/js/smart-print-layout/size-numbering.js?v=20261123-3"></script>
-  <script defer src="/js/smart-print-layout/image-input-bridge.js?v=20260915-2"></script>
-  <script defer src="/js/smart-print-layout/preview-upload.js?v=20260916-1"></script>
-  <script defer src="/js/smart-print-layout/advanced-controls.js?v=20261022-1"></script>
-  <script defer src="/js/smart-print-layout/final-controls.js?v=20261123-3"></script>
+  <script defer src="/js/image-pdf-adapter.js?v=20261224-1"></script>
+  <script defer src="/js/smart-print-layout/app.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/size-numbering.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/image-input-bridge.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/preview-upload.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/advanced-controls.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/final-controls.js?v=20261223-1"></script>
   <script defer src="/js/smart-print-layout/numbering-preview-sync.js?v=20261022-1"></script>
-  <script defer src="/js/smart-print-layout/numbering-ui-polish.js?v=20260916-2"></script>
-  <script defer src="/js/smart-print-layout/duplex-preview.js?v=20260916-2"></script>
+  <script defer src="/js/smart-print-layout/numbering-ui-polish.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/duplex-preview.js?v=20261223-1"></script>
   <script defer src="/js/smart-print-layout/session-persistence.js?v=20261123-3"></script>
-  <script defer src="/js/shared-paper-favorites.js?v=20261124-1"></script>
-  <script defer src="/js/smart-print-layout/paper-presets.js?v=20261123-1"></script>
-  <script defer src="/js/print-specialists/ui.js?v=20261029-1"></script>
-  <script defer src="/js/print-specialists/variable-data.js?v=20261028-1"></script>
-  <script defer src="/js/print-specialists/certificate-variable.js?v=20261102-2"></script>
-  <script defer src="/js/print-specialists/variable-multiup.js?v=20261102-1"></script>
+  <script defer src="/js/shared-paper-favorites.js?v=20261223-1"></script>
+  <script defer src="/js/smart-print-layout/paper-presets.js?v=20261223-1"></script>
+  <script defer src="/js/print-specialists/ui.js?v=20261223-1"></script>
+  <script defer src="/js/print-specialists/variable-data.js?v=20261223-1"></script>
+  <script defer src="/js/print-specialists/certificate-variable.js?v=20261223-1"></script>
+  <script defer src="/js/print-specialists/variable-multiup.js?v=20261223-1"></script>
   <script defer src="/js/print-specialists/variable-hub.js?v=20261102-1"></script>
 </body>
 </html>

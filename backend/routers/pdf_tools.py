@@ -8,6 +8,7 @@ import re
 import fitz
 from flask import Blueprint, Response, jsonify, request
 
+from services.pdf_blank_pages import is_blank_page
 from utils.auth import require_auth
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
@@ -366,7 +367,8 @@ def encrypt(uid):
     source = None
     try:
         data = _read_pdf()
-        password = (request.form.get("password") or "").strip()
+        # Never trim: the file must open with exactly what the user typed.
+        password = request.form.get("password") or ""
         if len(password) < 4:
             return _error("비밀번호는 4자 이상 입력하세요.", 400, "PASSWORD_TOO_SHORT")
         if len(password) > 32:
@@ -424,31 +426,6 @@ def decrypt(uid):
             source.close()
 
 
-def _is_blank(page: fitz.Page, threshold: float = 0.005) -> bool:
-    try:
-        if page.first_annot is not None or page.first_widget is not None or page.get_links() or page.get_drawings():
-            return False
-        if page.get_text("text").strip():
-            return False
-    except Exception:
-        return False
-    pixmap = page.get_pixmap(dpi=72, alpha=False, colorspace=fitz.csRGB)
-    samples = pixmap.samples
-    count = pixmap.width * pixmap.height
-    if count == 0:
-        return True
-    non_white = 0
-    step = 1
-    for index in range(0, count, step):
-        offset = index * 3
-        red, green, blue = samples[offset], samples[offset + 1], samples[offset + 2]
-        if red < 240 or green < 240 or blue < 240:
-            non_white += 1
-    sampled = max(1, count // step)
-    # A small printed mark must not be lost through a percentage threshold.
-    return non_white == 0
-
-
 @pdf_tools_bp.route("/remove-blank", methods=["POST"])
 @require_auth
 def remove_blank(uid):
@@ -462,7 +439,7 @@ def remove_blank(uid):
                 413,
                 "BLANK_PAGE_LIMIT",
             )
-        keep = [index for index, page in enumerate(source) if not _is_blank(page)]
+        keep = [index for index, page in enumerate(source) if not is_blank_page(page)]
         if not keep:
             return _error(
                 "모든 페이지가 빈 페이지로 감지되었습니다.",

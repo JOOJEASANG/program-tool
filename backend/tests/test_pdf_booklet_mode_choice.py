@@ -26,11 +26,9 @@ def test_explicit_mode_switch_wired_to_original_booklet_state():
     css=read("css/pdf-layout-booklet-mode.css")
     assert html.count('id="pdfLayoutModeTabs"') == 1
     assert html.index('id="sb-nup"') < html.index('id="pdfLayoutModeTabs"')
-    assert '2 · 페이지 배치' in html
-    assert '3 · 용지·여백' in html
     assert html.index('id="sb-nup"') < html.index('id="sb-paper"')
-    assert 'if($(\'pdfLayoutModeTabs\')&&$(\'bookletCheck\'))return true;' in read('js/pdf-editor/print-workflow-focus.js')
-    assert 'html.pdf-booklet-dual-mode #pdfPrintWorkflowFocusPanel{display:none!important}' in css
+    # 작업 방식을 고르는 단추는 하나뿐이다. 예전의 겹치는 단추 파일은 없앴다.
+    assert not (ROOT/"js/pdf-editor/print-workflow-focus.js").exists()
     assert 'id="pdfNormalModeBtn"' in html
     assert 'id="pdfBookletModeBtn"' in html
     assert 'id="bookletCheck"' in html
@@ -41,8 +39,8 @@ def test_explicit_mode_switch_wired_to_original_booklet_state():
     assert 'id="pdfBookletSheetPreviewOpenBtn"' in html
     assert 'id="pdfNormalPageOrderField"' in html
     assert 'id="pdfNormalGapField"' in html
-    assert "pdf-editor/booklet-mode-tabs.js?v=20261202-1" in html
-    assert "pdf-layout-booklet-mode.css?v=20261202-1" in html
+    assert "pdf-editor/booklet-mode-tabs.js?v=20261223-1" in html
+    assert "pdf-layout-booklet-mode.css?v=20261223-1" in html
     assert "check.dispatchEvent(new Event('change',{bubbles:true}))" in controller
     assert "check.checked=booklet;" in controller
     assert "savedGeneralNup=Number(selected?.dataset?.nup)||2" in controller
@@ -59,20 +57,18 @@ def test_explicit_mode_switch_wired_to_original_booklet_state():
     assert "function ensureFoldOverlays()" in controller
     assert "#previewScroll .page-preview::before{" not in css
     assert "#previewScroll .page-preview::after{" not in css
-    assert "page-preview.pdf-paper-guides::before" in read("js/pdf-editor/page-selection-preview-focus.js")
-    assert "page-preview.pdf-paper-guides::after" in read("js/pdf-editor/page-selection-preview-focus.js")
+    guides=read("css/pdf-layout-editor.css")
+    assert ".page-preview.pdf-paper-guides::before" in guides and ".page-preview.pdf-paper-guides::after" in guides
     assert 'overlay.className=\'pdf-booklet-fold-guide-overlay\'' in controller
     assert "pointer-events:none" in css
-    assert "PDF 저장에는 포함 안 됨" in html
+    assert "저장하는 PDF에는 들어가지 않습니다." in html
 
 
-def test_manual_explains_2up_center_join_and_ordinary_spacing():
-    manual=read("js/program-manuals/pdf-editor.js")
-    assert "일반 배치와 소책자 모드 분리" in manual
-    assert "소책자 · 중철제본" in manual
-    assert "접지선 0mm" in manual
-    assert "일반 슬라이드 간격" in manual
-    assert "저장 PDF에 포함되지 않습니다" in manual
+def test_booklet_manual_explains_center_join_and_duplex_print():
+    manual=read("js/program-manuals/pdf-booklet.js")
+    for text in ("두 쪽이 접는 선에 붙어 있는지", "안쪽 잘라내기", "저장한 PDF에는 들어가지 않습니다", "짧은 쪽으로 넘기기"):
+        assert text in manual
+    assert "쪽 사이 간격" in read("js/program-manuals/pdf-editor.js")
 
 
 def _placements(face, side_width_mm=110, side_height_mm=160):

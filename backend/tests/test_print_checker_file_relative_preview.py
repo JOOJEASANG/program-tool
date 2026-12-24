@@ -9,8 +9,8 @@ def read(path: str) -> str:
 
 def test_print_checker_loads_layered_file_preview_controls():
     html = read("print-checker/index.html")
-    assert "js/print-checker/file-relative-preview.js?v=20260907-5" in html
-    assert "css/print-checker.css?v=20260907-4" in html
+    assert "js/print-checker/file-relative-preview.js?v=20261223-1" in html
+    assert "css/print-checker.css?v=20261223-1" in html
 
 
 def test_uploaded_artwork_uses_a_separate_canvas_layer():
@@ -63,14 +63,6 @@ def test_visible_guides_use_a_hard_locked_snapshot_layer():
     assert "printCheckerFileOnlyPreview = 'v5-hard-guide-lock'" in js
 
 
-def test_live_summary_is_kept_outside_canvas_stack():
-    js = read("js/print-checker/file-relative-preview.js")
-    assert "function stabilizeStack(stack)" in js
-    assert "printCheckerLiveSummary" in js
-    assert "stack.parentElement.insertBefore(summary, stack)" in js
-    assert "MutationObserver" in js
-
-
 def test_uploaded_file_can_be_dragged_with_pointer():
     js = read("js/print-checker/file-relative-preview.js")
     assert "layer.addEventListener('pointerdown'" in js
@@ -80,12 +72,6 @@ def test_uploaded_file_can_be_dragged_with_pointer():
     assert "updateFromPointer" in js
     assert "originX: xPercent" in js
     assert "originY: yPercent" in js
-
-
-def test_preview_ui_explains_fixed_canvas_and_mouse_drag():
-    js = read("js/print-checker/file-relative-preview.js")
-    assert "안내선과 미리보기 캔버스는 완전히 고정됩니다" in js
-    assert "마우스로 끌어 이동" in js
 
 
 def test_browser_smoke_checks_fixed_guides_and_dragging():
@@ -101,7 +87,7 @@ def test_browser_smoke_checks_fixed_guides_and_dragging():
 def test_preview_loads_product_wide_live_dimensions_in_toolbar():
     html = read("print-checker/index.html")
     js = read("js/print-checker/spine-live-dimension.js")
-    assert "js/print-checker/spine-live-dimension.js?v=20260911-6" in html
+    assert "js/print-checker/spine-live-dimension.js?v=20261223-1" in html
     assert "PRODUCT_LABELS" in js
     assert "coverLiveDimensions" in js
     assert "제품 실시간 치수" in js

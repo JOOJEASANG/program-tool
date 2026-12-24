@@ -23,7 +23,7 @@ def test_classic_booklet_keeps_normal_nup_and_hides_it_only_while_active():
 
     assert "const BOOKLET_NUP=2" in booklet
     assert "pdf-classic-booklet-active" in booklet
-    assert "#nupGrid{display:none!important}" in booklet
+    assert "html.pdf-classic-booklet-active #nupGrid{display:none!important}" in read("css/pdf-layout-editor.css")
     assert "previousNormalNup" in booklet
     assert "clickNup(restoreNup)" in booklet
     assert "nup_default:BOOKLET_NUP" in booklet

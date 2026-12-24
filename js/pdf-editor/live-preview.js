@@ -19,16 +19,12 @@
       hint.id = 'livePreviewHint';
       previewInfo.insertAdjacentElement('afterend', hint);
     }
-    hint.style.cssText = 'font-size:10px;color:#64748b;font-weight:800;white-space:nowrap;';
     if (window.__pdfEditorExtremeMode) {
-      hint.textContent = '초대용량 목록 모드';
-      hint.style.color = '#b45309';
+      hint.textContent = '쪽수가 아주 많아 고른 면만 표시';
     } else if (isFastMode()) {
-      hint.textContent = '대용량 문서 · 수동 미리보기';
-      hint.style.color = '#b45309';
+      hint.textContent = '쪽수가 많아 고른 면만 표시';
     } else {
-      hint.textContent = '실시간 미리보기 ON';
-      hint.style.color = '#64748b';
+      hint.textContent = '바꾸면 바로 반영';
     }
     return true;
   }

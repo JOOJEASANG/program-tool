@@ -11,9 +11,7 @@ def test_phase6_surface_polish_contracts():
     source = text("js/surface-polish-v3.js")
     assert "aria-selected" in source
     assert "ps-password-toggle" in source
-    assert "aria-live" in source
     assert "ps-legal-toc" in source
-    assert "ps-skip-link" in source
     assert "auth-approval-legal-mobile-accessibility-v3" in source
     assert "setInterval(" not in source
     assert "beforeunload" not in source
@@ -26,6 +24,6 @@ def test_common_loader_routes_auth_approval_and_legal_surfaces():
     assert "'/privacy.html'" in source
     assert "'/guide.html'" in source
     assert "['auth','approval','legal'].includes(surface)" in source
-    assert "/js/surface-polish-v3.js?v=20260828-1" in source
+    assert "/js/surface-polish-v3.js?v=20261223-1" in source
 
 

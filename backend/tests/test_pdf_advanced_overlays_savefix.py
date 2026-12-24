@@ -47,7 +47,7 @@ def test_advanced_standalone_bootstraps_auth_firestore_and_storage_for_edit_save
         "firebase-auth-compat.js",
         "firebase-firestore-compat.js",
         "firebase-storage-compat.js",
-        "/js/pdf-editor-advanced/firebase-bootstrap.js?v=20260909-1",
+        "/js/pdf-editor-advanced/firebase-bootstrap.js?v=20261223-1",
     ):
         assert marker in html
 
@@ -64,10 +64,8 @@ def test_advanced_text_image_tools_are_selected_page_only_and_bounded_for_perfor
     html = text(ADVANCED_HTML)
     overlays = text(OVERLAYS)
 
-    assert "page-overlays.js?v=20260909-1" in html
+    assert "page-overlays.js?v=20261223-1" in html
     for marker in (
-        "T 텍스트 추가",
-        "▧ 이미지 추가",
         "MAX_OVERLAYS_PER_PAGE = 20",
         "MAX_IMAGE_DATA_CHARS = 550000",
         "MAX_SINGLE_IMAGE_CHARS = 340000",

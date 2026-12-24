@@ -8,13 +8,13 @@
 
   const MODULES=Object.freeze([
     {id:'pdfEditorFontRenderFixScriptV1',src:'/js/pdf-editor/font-render-fix.js?v=20260618-1'},
-    {id:'pdfEditorUploadFixScriptV1',src:'/js/pdf-editor/upload-fix.js?v=20260724-5'},
-    {id:'pdfEditorLivePreviewScriptV1',src:'/js/pdf-editor/live-preview.js?v=20260724-4'},
-    {id:'pdfEditorLayoutExportScriptV1',src:'/js/pdf-editor/layout-export.js?v=20261112-5'},
-    {id:'pdfEditorPageCountHintScriptV1',src:'/js/pdf-editor/page-count-hint.js?v=20261112-4'},
-    {id:'pdfEditorNupHelperScriptV1',src:'/js/pdf-editor/nup-helper.js?v=20261014-4'},
-    {id:'pdfEditorPreviewRowDefaultScriptV1',src:'/js/pdf-editor/preview-row-default.js?v=20260831-1'},
-    {id:'pdfEditorDividerHelperScriptV1',src:'/js/pdf-editor/divider-helper.js?v=20260914-5'}
+    {id:'pdfEditorUploadFixScriptV1',src:'/js/pdf-editor/upload-fix.js?v=20261223-1'},
+    {id:'pdfEditorLivePreviewScriptV1',src:'/js/pdf-editor/live-preview.js?v=20261223-1'},
+    {id:'pdfEditorLayoutExportScriptV1',src:'/js/pdf-editor/layout-export.js?v=20261223-1'},
+    {id:'pdfEditorPageCountHintScriptV1',src:'/js/pdf-editor/page-count-hint.js?v=20261223-1'},
+    {id:'pdfEditorNupHelperScriptV1',src:'/js/pdf-editor/nup-helper.js?v=20261223-1'},
+    {id:'pdfEditorPreviewRowDefaultScriptV1',src:'/js/pdf-editor/preview-row-default.js?v=20261223-1'},
+    {id:'pdfEditorDividerHelperScriptV1',src:'/js/pdf-editor/divider-helper.js?v=20261223-1'}
   ]);
 
   // These helpers belong to the normal editor's N-UP/booklet/divider workflow.
@@ -32,15 +32,6 @@
     if(document.documentElement.dataset.pdfEditorProfile==='advanced')return true;
     const value=new URLSearchParams(String(location.search||'')).get('profile');
     return String(value||'').trim().toLowerCase()==='advanced';
-  }
-
-  function ensureBookletStylesheet(){
-    if(document.getElementById('pdfBookletMenuSafeCssV1'))return;
-    const link=document.createElement('link');
-    link.id='pdfBookletMenuSafeCssV1';
-    link.rel='stylesheet';
-    link.href='/css/pdf-booklet-menu-safe.css?v=20260902-1';
-    document.head.appendChild(link);
   }
 
   function installUploadOrderModeSafety(){
@@ -75,28 +66,28 @@
 
   function loadUploadOrderUi(){
     const id='pdfUploadOrderUiScriptV1';
-    const src='/js/pdf-editor/upload-order-ui.js?v=20260831-1';
+    const src='/js/pdf-editor/upload-order-ui.js?v=20261223-1';
     const loader=context().load;
     return typeof loader==='function'?loader(id,src):fallbackLoad(id,src);
   }
 
   function loadNupRepeat(){
     const id='pdfNupRepeatScriptV1';
-    const src='/js/pdf-editor/nup-repeat.js?v=20261014-4';
+    const src='/js/pdf-editor/nup-repeat.js?v=20261223-1';
     const loader=context().load;
     return typeof loader==='function'?loader(id,src):fallbackLoad(id,src);
   }
 
   function loadAdvancedProfileScope(){
     const id='pdfEditorAdvancedProfileScopeScriptV1';
-    const src='/js/pdf-editor/advanced-profile-scope.js?v=20260908-2';
+    const src='/js/pdf-editor/advanced-profile-scope.js?v=20261223-1';
     const loader=context().load;
     return typeof loader==='function'?loader(id,src):fallbackLoad(id,src);
   }
 
   function loadAdvancedRuntime(){
     const id='pdfEditorAdvancedRuntimeScriptV1';
-    const src='/js/pdf-editor/advanced-runtime.js?v=20260908-1';
+    const src='/js/pdf-editor/advanced-runtime.js?v=20261223-1';
     const loader=context().load;
     return loadAdvancedProfileScope().then(()=>{
       const pending=typeof loader==='function'?loader(id,src):fallbackLoad(id,src);
@@ -110,7 +101,6 @@
 
   function loadAll(){
     const advanced=isAdvancedProfile();
-    if(!advanced)ensureBookletStylesheet();
     installUploadOrderModeSafety();
     const seen=new Set();
     const pending=[];

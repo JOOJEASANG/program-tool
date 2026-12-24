@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko" data-program="design-bleed-enhancer" data-suite-screen="bleed">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1b2c">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="고객이 만든 PDF·이미지 원본을 업로드해 도련과 배경을 확장하고 인쇄용 PDF로 보완합니다. 표지, 초대장, 안내장, 리플렛, 전단지 지원.">
+  <title>완성 파일 도련 추가 · Program Studio</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/design-bleed-enhancer.css?v=20261223-1">
+</head>
+<body>
+  <div class="auth-gate" id="authGate" role="status">
+    <div class="auth-card">
+      <h1>완성 파일 도련 추가</h1>
+      <p id="authMessage">계정 권한을 확인하고 있습니다.</p>
+      <a class="ps-btn ps-go" href="/login.html" id="authLogin" hidden>로그인하기</a>
+    </div>
+  </div>
+
+  <div class="layout-app" id="studio" hidden>
+    <nav class="ps-rail" aria-label="도련 추가 도구">
+      <a id="enhancerHomeBtn" href="/">홈</a>
+      <button type="button" id="logoutBtn">로그아웃</button>
+    </nav>
+
+    <aside class="ps-panel" aria-label="완성 파일 도련 추가 설정">
+      <section class="tool-section" data-ps-tool="file">
+        <div class="upload-area" id="uploadZone" role="button" tabindex="0" aria-label="PDF 또는 이미지 파일 선택">
+          <input id="fileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
+          <span class="upload-icon" aria-hidden="true"></span>
+          <strong>PDF / 이미지 올리기</strong>
+          <small>누르거나 끌어다 놓으세요. PDF · JPG · PNG · WEBP, 100MB까지 됩니다.</small>
+        </div>
+        <div id="fileInfo" class="file-info" hidden><strong id="fileName"></strong><span id="fileMeta"></span></div>
+        <div class="field">
+          <label for="productType">인쇄물 종류</label>
+          <select id="productType">
+            <option value="cover">책자·보고서 표지</option>
+            <option value="invitation">초대장·청첩장·카드</option>
+            <option value="notice">안내장·메뉴판</option>
+            <option value="flyer">전단지·포스터</option>
+            <option value="leaflet2">2단 리플렛</option>
+            <option value="leaflet3">3단 리플렛</option>
+            <option value="other">그 밖의 인쇄물</option>
+          </select>
+        </div>
+        <p class="hint">표지를 처음부터 만들려면 <a href="/ai-design-maker">표지 디자인 제작</a>을 쓰세요.</p>
+        <p class="hint">올린 파일은 다른 이용자에게 보이지 않고, 큰 파일을 처리하려고 잠시 저장한 것은 작업이 끝나면 지웁니다.</p>
+      </section>
+
+      <section class="tool-section" data-ps-tool="trim">
+        <div class="field">
+          <label for="sizePreset">크기 고르기</label>
+          <select id="sizePreset">
+            <option value="source">올린 파일 그대로</option>
+            <option value="a3">A3 · 297 × 420mm</option>
+            <option value="a4">A4 · 210 × 297mm</option>
+            <option value="a5">A5 · 148 × 210mm</option>
+            <option value="b5">B5 · 182 × 257mm</option>
+            <option value="card">카드 · 105 × 148mm</option>
+            <option value="custom">직접 입력</option>
+          </select>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="trimWidth">완성 가로(mm)</label><input id="trimWidth" type="number" min="10" max="1500" step="0.1" placeholder="210" required></div>
+          <div class="field"><label for="trimHeight">완성 세로(mm)</label><input id="trimHeight" type="number" min="10" max="1500" step="0.1" placeholder="297" required></div>
+        </div>
+        <p class="field-hint" id="dimensionHelp">PDF는 실제 크기를 읽어 옵니다. 이미지는 300dpi로 어림한 값이니 완성 크기를 꼭 확인하세요.</p>
+        <div class="field"><label for="fitMode">원본과 비율이 다를 때</label><select id="fitMode">
+          <option value="contain">전체를 남기기 (흰 여백이 생길 수 있음)</option>
+          <option value="cover">꽉 채우기 (가장자리가 잘릴 수 있음)</option>
+        </select></div>
+      </section>
+
+      <section class="tool-section" data-ps-tool="bleed">
+        <div class="field-grid">
+          <div class="field"><label for="bleedMm">도련(mm)</label><input id="bleedMm" type="number" min="1" max="10" step="0.5" value="3" required></div>
+          <div class="field"><label for="safetyMm">안쪽 여백 안내선</label><select id="safetyMm"><option value="3" selected>3mm</option><option value="5">5mm</option><option value="10">10mm</option></select></div>
+        </div>
+        <div class="field"><label for="edgeMode">바깥을 채우는 방법</label><select id="edgeMode">
+          <option value="mirror">거울처럼 비추기 (사진·무늬)</option>
+          <option value="edge">가장자리 색 늘이기 (단색·그라데이션)</option>
+          <option value="ai">AI로 이어 그리기 (비용 발생)</option>
+        </select></div>
+        <div class="ai-bleed-options" id="aiBleedOptions" hidden>
+          <div class="field-grid">
+            <div class="field"><label for="aiQuality">AI 품질</label><select id="aiQuality">
+              <option value="low" selected>낮음 · 비용 적음</option>
+              <option value="medium">보통</option>
+              <option value="high">높음 · 비용 많음</option>
+            </select></div>
+            <div class="field"><label for="aiSide">이어 그릴 쪽</label><select id="aiSide">
+              <option value="all">네 방향 모두</option>
+              <option value="top">위</option><option value="bottom">아래</option>
+              <option value="left">왼쪽</option><option value="right">오른쪽</option>
+            </select></div>
+          </div>
+          <div class="field"><label for="aiDirection">배경 설명(선택)</label>
+            <input id="aiDirection" type="text" maxlength="200" placeholder="예: 꽃무늬와 연한 하늘색 배경">
+          </div>
+          <label class="ai-consent"><input type="checkbox" id="aiConsent"><span>디자인 이미지가 외부 AI 서비스로 전송되고 사용 비용이 생기는 것에 동의합니다.</span></label>
+          <p class="hint">재단선 바깥만 새로 그리고 안쪽은 그대로 둡니다. 2쪽까지 쓸 수 있으며, 만들 때마다 비용이 듭니다.</p>
+        </div>
+        <p class="hint" id="fitWarning"></p>
+        <details class="guide-details" id="helpGuide"><summary>도련을 넣을 때 알아 둘 점</summary>
+          <p class="hint">3mm 도련을 넣으면 A4 완성 크기 210×297mm가 216×303mm로 커집니다. PDF 안에는 완성 크기(TrimBox)와 도련까지의 크기(BleedBox)가 함께 저장됩니다.</p>
+          <p class="hint">원본의 글자와 도형은 재단선 안쪽에 그대로 남고, 바깥 여분만 새로 채웁니다.</p>
+          <p class="hint">리플렛의 접는 선은 미리보기에만 보입니다. 안쪽으로 접히는 면의 너비는 직접 맞춰야 합니다.</p>
+        </details>
+      </section>
+
+      <div class="ps-panel-foot" aria-label="도련 만들기">
+        <p class="output-math" id="outputSize">파일을 올려 주세요.</p>
+        <button class="process-btn ps-go" type="button" id="processBtn" disabled>도련 만들기</button>
+        <p class="status" id="statusText" role="status" aria-live="polite">파일을 업로드하면 시작할 수 있습니다.</p>
+      </div>
+    </aside>
+
+    <header class="ps-topbar">
+      <h1 class="ps-title">완성 파일 도련 추가</h1>
+      <div class="ps-group" role="group" aria-label="보는 방식">
+        <button type="button" class="view-btn active" data-preview-mode="compare" aria-pressed="true">나란히</button>
+        <button type="button" class="view-btn" data-preview-mode="original" aria-pressed="false">원본</button>
+        <button type="button" class="view-btn" data-preview-mode="result" aria-pressed="false">결과</button>
+      </div>
+      <label class="top-field" for="pageSelect"><span>쪽</span><select id="pageSelect" disabled><option value="1">1</option></select></label>
+      <label class="top-field" for="previewZoom"><span>확대</span>
+        <select id="previewZoom" aria-label="미리보기 확대 비율">
+          <option value="1">화면 맞춤</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+        </select>
+      </label>
+      <span class="ps-space"></span>
+      <button type="button" id="expandPreviewBtn" aria-pressed="false">넓게 보기</button>
+      <button type="button" id="resetBtn">초기화</button>
+      <button type="button" class="ps-navy" id="edgeJumpBtn" aria-pressed="false" aria-controls="bleedInspector" disabled>확인하고 저장</button>
+    </header>
+
+    <main class="ps-main" aria-label="도련 미리보기">
+      <div class="preview-grid" id="previewGrid" data-preview-mode="compare">
+        <section class="preview-card">
+          <h2>원본</h2>
+          <div class="canvas-frame"><canvas id="beforeCanvas" role="img" aria-label="업로드 원본 파일 미리보기"></canvas><p class="ps-empty" id="beforeEmpty"><strong>원본을 올려 주세요</strong><span>인쇄할 PDF나 이미지를 왼쪽에서 고릅니다.</span></p></div>
+        </section>
+        <section class="preview-card">
+          <h2>도련을 넣은 결과</h2>
+          <div class="canvas-frame"><canvas id="afterCanvas" role="img" aria-label="도련이 추가된 결과 미리보기"></canvas><p class="ps-empty is-result" id="afterEmpty"><strong>결과가 여기에 나옵니다</strong><span>왼쪽 아래의 ‘도련 만들기’를 누르세요.</span></p></div>
+        </section>
+      </div>
+
+      <div class="ps-statusbar">
+        <label class="guide-visibility" for="guideToggle"><input type="checkbox" id="guideToggle" checked>안내선</label>
+        <span class="guide-key bleed">도련 끝</span>
+        <span class="guide-key trim">재단선</span>
+        <span class="guide-key safe">안쪽 여백</span>
+        <span class="guide-key fold">접는 선</span>
+        <span class="bar-note">안내선은 저장한 PDF에 찍히지 않습니다.</span>
+      </div>
+    </main>
+
+    <aside class="ps-dock" id="bleedInspector" aria-label="가장자리 확인과 저장">
+      <div class="dock-body">
+        <h2>가장자리 확인</h2>
+        <p class="hint">완성된 PDF의 가장자리를 크게 보여 줍니다. 재단선 바깥까지 배경이 이어졌는지 보세요.</p>
+        <div class="edge-tabs" role="group" aria-label="확대해서 볼 쪽">
+          <button type="button" class="edge-btn active" data-edge="top" aria-pressed="true">위</button>
+          <button type="button" class="edge-btn" data-edge="bottom" aria-pressed="false">아래</button>
+          <button type="button" class="edge-btn" data-edge="left" aria-pressed="false">왼쪽</button>
+          <button type="button" class="edge-btn" data-edge="right" aria-pressed="false">오른쪽</button>
+        </div>
+        <div class="field"><label for="edgePosition">볼 자리</label>
+          <select id="edgePosition"><option value="0">시작 부분</option><option value="25">25%</option><option value="50" selected>가운데</option><option value="75">75%</option><option value="100">끝 부분</option></select>
+        </div>
+        <div class="edge-preview-frame">
+          <canvas id="edgeInspectCanvas" role="img" aria-label="PDF에서 확대한 실제 도련과 재단 경계"></canvas>
+          <p id="edgeInspectEmpty" class="edge-empty">도련을 만들면 가장자리를 크게 볼 수 있습니다.</p>
+        </div>
+        <p class="edge-size" id="edgeBleedSize">사방 3mm</p>
+        <p class="hint" id="edgeInspectStatus" role="status" aria-live="polite"></p>
+        <h2>저장 전에 알아 둘 점</h2>
+        <ul class="review-list" id="reviewText"></ul>
+      </div>
+      <div class="ps-panel-foot">
+        <label class="confirm"><input type="checkbox" id="confirmCheck" disabled><span>재단선, 도련, 글자와 사진의 위치를 확인했습니다.</span></label>
+        <button class="save-btn ps-navy" type="button" id="saveBtn" disabled>인쇄용 PDF 저장</button>
+      </div>
+    </aside>
+  </div>
+
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script defer src="/js/firebase-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script defer src="/js/shared-paper-favorites.js?v=20261223-1"></script>
+  <script defer src="/js/studio-rail.js?v=20261223-1"></script>
+  <script defer src="/js/design-bleed-enhancer.js?v=20261223-2"></script>
+</body>
+</html>

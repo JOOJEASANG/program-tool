@@ -139,17 +139,9 @@ function resetWorkspace() {
 }
 
 function install() {
-  if ($('advancedWorkspaceResetBtn')) return;
+  const button = $('advancedWorkspaceResetBtn');
   const clear = $('clearAllBtn');
-  if (!clear) return;
-
-  const button = document.createElement('button');
-  button.id = 'advancedWorkspaceResetBtn';
-  button.type = 'button';
-  button.className = 'secondary-btn';
-  button.textContent = '편집 초기화';
-  button.title = '불러온 PDF는 유지하고 편집 내용과 출력 설정만 원래 상태로 되돌립니다.';
-  clear.insertAdjacentElement('afterend', button);
+  if (!button || !clear) return;
   button.addEventListener('click', resetWorkspace);
 
   const syncDisabled = () => {

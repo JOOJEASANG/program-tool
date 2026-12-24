@@ -28,24 +28,11 @@
   function activePageCount(){return pages().filter(page=>!page?.excluded).length;}
   function shouldFocus(){return activePageCount()>=MIN_FOCUSED_PAGE_COUNT;}
 
-  function installStyles(){
-    if(byId('pdfLayoutSmoothPreviewStylesV1'))return;
-    const style=document.createElement('style');
-    style.id='pdfLayoutSmoothPreviewStylesV1';
-    style.textContent=`
-      html[data-pdf-layout-focused-preview="true"] #previewScroll{scroll-behavior:auto}
-      html[data-pdf-layout-focused-preview="true"] #pdfLazyPreviewNav{background:#f8fafc;border-color:#dbe5ee}
-      html[data-pdf-layout-focused-preview="true"] #pdfLazyPreviewNav .lazy-preview-range{color:#526174}
-      html[data-pdf-layout-focused-preview="true"] #thumbArea .thumb-item{contain:layout style paint}
-    `;
-    document.head.appendChild(style);
-  }
-
   function syncLabels(){
     if(root.dataset.pdfLayoutFocusedPreview!=='true')return;
     const info=byId('previewInfo');
     if(info&&(/대용량 작업 미리보기/.test(info.textContent)||/선택한 페이지 주변만 실제 표시/.test(info.textContent))){
-      info.textContent='빠른 배치 미리보기 · 현재 출력면 주변만 표시';
+      info.textContent='';
     }
     const nav=byId('pdfLazyPreviewNav');
     if(nav){
@@ -72,8 +59,7 @@
     if(hint){
       // A whole-body MutationObserver calls install() after DOM changes.
       // Replacing identical text here caused a self-triggering render loop.
-      if(hint.textContent!=='빠른 배치 미리보기 ON')hint.textContent='빠른 배치 미리보기 ON';
-      if(hint.style.color!=='rgb(37, 99, 235)')hint.style.color='#2563eb';
+      if(hint.textContent!=='지금 보는 면만 표시')hint.textContent='지금 보는 면만 표시';
     }
     syncLabels();
     return true;
@@ -117,7 +103,7 @@
 
   function install(){
     installFrame=0;
-    installStyles();
+
     wrapAggregateMode();
     ensureInfoObserver();
     if(shouldFocus())applyFocusedMode();

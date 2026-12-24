@@ -1,3 +1,6 @@
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
 
@@ -8,33 +11,29 @@ def source(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
-def test_poster_and_flyer_compat_routes_open_the_single_print_checker():
+def open_app(key: str) -> str:
+    """apps/index.html의 이동 코드를 실제로 실행해 어디로 가는지 돌려준다."""
+    script = source("apps/index.html").partition("<script>")[2].partition("</script>")[0]
+    assert "location.replace" in script
+    code = (
+        "const location={pathname:%s,replace(to){console.log(to)}};" % json.dumps(f"/apps/{key}")
+        + script
+    )
+    return subprocess.run([shutil.which("node"), "-e", code], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_old_app_addresses_open_the_current_programs():
+    assert open_app("pdf-layout") == "/pdf-editor/?app=layout"
+    assert open_app("booklet/") == "/pdf-editor/?app=booklet"
+    assert open_app("cover") == "/print-checker?product=cover"
+    assert open_app("poster") == open_app("flyer") == "/print-checker?product=flyer"
+    assert open_app("notice") == open_app("invitation") == "/print-checker?product=invitation"
+    assert open_app("leaflet") == "/print-checker?product=leaflet"
+    assert open_app("toString") == open_app("없는주소") == "/"
+
+
+def test_app_addresses_do_not_wrap_programs_in_a_second_screen():
     page = source("apps/index.html")
-    assert "poster:'flyer',flyer:'flyer'" in page
-    assert "cover:'cover'" in page
-    assert "notice:'invitation'" in page
-    assert "location.replace('/print-checker?product='+product)" in page
+    assert "<iframe" not in page
     assert "/design-editor/" not in page
-
-
-def test_modular_app_shell_preloads_engine_while_access_remains_gated() -> None:
-    shell = source("js/studio-app-shell.js")
-    assert "let accessGranted=false;" in shell
-    assert "let frameReady=false;" in shell
-    assert "if(accessGranted&&frameReady)ready();" in shell
-    assert "document.documentElement.dataset.modularAppEnginePreload='started'" in shell
-    assert "if(!accessGranted||!frameReady)return;" in shell
-    assert "parallelStage:'modular-app-shell-parallel-engine-preload-v2'" in shell
-    assert shell.index("load();\n  if(document.readyState") < shell.index("window.ProgramStudioModularAppShell=")
-
-
-def test_modular_app_page_starts_shell_before_deferred_firebase_access_scripts() -> None:
-    page = source("apps/index.html")
-    shell_tag = '<script defer src="/js/studio-app-shell.js?v=20260901-7"></script>'
-    firebase_tag = '<script defer data-program-studio-approval-bootstrap src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>'
-    access_tag = '<script defer src="/js/modular-app-access.js?v=20260901-2"></script>'
-    assert shell_tag in page
-    assert firebase_tag in page
-    assert access_tag in page
-    assert page.index(shell_tag) < page.index(firebase_tag) < page.index(access_tag)
-    assert '<script src="/js/studio-app-shell.js?v=20260901-4"></script>' not in page
+    assert not (ROOT / "js/studio-app-shell.js").exists()

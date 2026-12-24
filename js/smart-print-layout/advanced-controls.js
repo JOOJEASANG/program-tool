@@ -41,33 +41,6 @@
     line.className = `status${type ? ` ${type}` : ''}`;
   }
 
-  function injectStyles() {
-    if ($('smartAdvancedControlsStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'smartAdvancedControlsStyles';
-    style.textContent = `
-      .smart-orientation-field{margin-top:1px}
-      .duplex-pair-row{display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:9.5px;line-height:1.4;color:#475569}
-      .duplex-pair-row input{margin-top:1px;accent-color:#0f766e}
-      .duplex-pair-row strong{color:#0f766e}
-      .file-item[data-duplex-role="back"]{border-color:#99d8d0;background:#f0fdfa}
-      .file-item[data-duplex-role="back"] .side-pill{background:#ccfbf1;color:#115e59}
-      .file-item[data-duplex-role="front-paired"] .side-pill{background:#dbeafe;color:#1d4ed8}
-      .smart-numbering-v2-panel .numbering-v2-options{display:grid;gap:9px;margin-top:10px}
-      .smart-numbering-v2-panel .numbering-v2-options.is-disabled{opacity:.43}
-      .smart-numbering-v2-panel .grid2{align-items:end}
-      .advanced-numbering-overlay{position:absolute;z-index:8;pointer-events:none;overflow:hidden}
-      .advanced-numbering-label{position:absolute;white-space:nowrap;color:#111827;background:rgba(255,255,255,.84);border-radius:2px;padding:1px 3px;line-height:1.12;box-shadow:0 0 0 1px rgba(15,23,42,.08)}
-      @media(min-width:901px){
-        .workspace{overflow:hidden;padding:12px 16px 16px;gap:10px}
-        .workspace-head{flex:0 0 auto}
-        .canvas-shell{flex:1;min-height:0;padding:12px;overflow:hidden}
-        #layoutCanvas{max-width:none;max-height:none}
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
   function injectOrientationControl() {
     if ($('paperOrientation')) return;
     const preset = $('paperPreset');
@@ -91,9 +64,8 @@
     if (!anchor) return;
     const panel = document.createElement('section');
     panel.className = 'panel smart-numbering-v2-panel';
+    panel.dataset.psTool = 'number';
     panel.innerHTML = `
-      <div class="step">STEP 4</div>
-      <h2>자동 넘버링</h2>
       <label class="check-row"><input id="advNumberingEnabled" type="checkbox"><span>배치된 인쇄물마다 번호 인쇄</span></label>
       <div id="advNumberingOptions" class="numbering-v2-options is-disabled">
         <div class="grid2">
@@ -294,7 +266,7 @@
     const printSides = plan.sheets.length * (plan.duplex ? 2 : 1);
     const counts = plan.sheets.map((sheet, index) => `${index + 1}번 ${sheet.length}개`);
     const countText = counts.length <= 3 ? counts.join(' · ') : `${counts.slice(0, 3).join(' · ')} · 외 ${counts.length - 3}개 작업`;
-    card.innerHTML = `<div class="summary-grid"><div class="summary-cell"><span>출력 용지</span><strong>${plan.sheets.length}장</strong></div><div class="summary-cell"><span>총 인쇄면</span><strong>${printSides}면</strong></div><div class="summary-cell"><span>자동 배치</span><strong>${plan.totalCopies}개</strong></div><div class="summary-cell"><span>평균 사용률</span><strong>${round1(plan.utilization)}%</strong></div></div><div class="summary-note">${countText} · ${orientation() === 'landscape' ? '가로 출력' : '세로 출력'} · ${plan.duplex ? `양면 / ${plan.cfg.flipEdge === 'long' ? '긴쪽' : '짧은쪽'} 넘김` : '단면'}${plan.cfg.allowRotate ? ' · 90° 회전 허용' : ''}</div>`;
+    card.innerHTML = `<div class="summary-grid"><div class="summary-cell"><span>인쇄할 용지</span><strong>${plan.sheets.length}장</strong></div><div class="summary-cell"><span>총 인쇄면</span><strong>${printSides}면</strong></div><div class="summary-cell"><span>자동 배치</span><strong>${plan.totalCopies}개</strong></div><div class="summary-cell"><span>평균 사용률</span><strong>${round1(plan.utilization)}%</strong></div></div><div class="summary-note">${countText} · ${orientation() === 'landscape' ? '가로 출력' : '세로 출력'} · ${plan.duplex ? `양면 / ${plan.cfg.flipEdge === 'long' ? '긴쪽' : '짧은쪽'} 넘김` : '단면'}${plan.cfg.allowRotate ? ' · 90° 회전 허용' : ''}</div>`;
   }
 
   function validatePairSizes() {
@@ -575,7 +547,6 @@
   }
 
   function boot() {
-    injectStyles();
     injectOrientationControl();
     injectNumberingPanel();
     removePreviewGuideCards();

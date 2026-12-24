@@ -12,13 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_advanced_upload_matches_layout_dropzone_contract():
     html = (ROOT / "pdf-editor-advanced" / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "css" / "pdf-editor-advanced-parity.css").read_text(encoding="utf-8")
     helper = (ROOT / "js" / "pdf-editor-advanced" / "facing-upload.js").read_text(encoding="utf-8")
 
     assert 'id="uploadBtn" class="upload-zone"' in html
-    assert "PDF 파일 클릭 또는 드래그" in html
-    assert "여러 파일을 연속으로 추가할 수 있습니다" in html
-    assert ".upload-zone" in css and "dashed" in css and ".drag-over" in css
     assert "dataTransfer" in helper and "dispatchEvent(new Event('change'" in helper
 
 
@@ -65,11 +61,3 @@ def test_advanced_facing_contract_reaches_preview_and_final_output():
     assert "facing_pages = bool(request.margins.facing_pages)" in engine
     assert "apply_header_footer(" in engine and "facing_pages," in engine
     assert "apply_page_numbers(" in engine
-
-
-def test_layout_sidebar_title_is_removed_by_route_runtime():
-    runtime = (ROOT / "js" / "pdf-editor" / "route-runtime.js").read_text(encoding="utf-8")
-    assert "removeStandardSidebarTitle" in runtime
-    assert "PDF 문서 편집기" in runtime
-    assert "title.remove()" in runtime
-    assert "pdfLayoutSidebarTitleRemoved" in runtime

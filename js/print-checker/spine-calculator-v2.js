@@ -70,11 +70,11 @@
     const note = byId('spineAutoResult');
     if (!note) return;
     if (!values.pages) {
-      note.innerHTML = '<strong>책등 자동 계산</strong><br><span>본문 페이지 수와 종이 옵션을 선택하면 자동으로 계산됩니다.</span>';
+      note.innerHTML = '<strong>책등 자동 계산</strong><span>본문 종이와 쪽수를 정하면 두께를 계산합니다.</span>';
       return;
     }
     const factorText = Number.isFinite(values.profile.factor) ? ` · 책등계수 ${values.profile.factor.toFixed(1)}` : '';
-    note.innerHTML = `<strong>자동 책등 ${values.total.toFixed(1)}mm</strong><br><span>${values.profile.label}${factorText} · ${values.pages}p = ${values.sheets}장 × ${values.profile.caliper.toFixed(3)}mm + 제본 여유 ${values.allowance.toFixed(1)}mm</span><br><span>실제 종이 로트·제본 장비에 따라 오차가 생길 수 있으므로 최종 제작 수치는 인쇄소 사양을 우선하세요.</span>`;
+    note.innerHTML = `<strong>자동 책등 ${values.total.toFixed(1)}mm</strong><span>${values.profile.label}${factorText} · ${values.sheets}장 × ${values.profile.caliper.toFixed(3)}mm + 제본 여유 ${values.allowance.toFixed(1)}mm</span><span>종이와 제본 방식에 따라 달라지니 인쇄소가 알려 준 치수가 있으면 그것을 따르세요.</span>`;
   }
 
   function calculate() {
@@ -94,7 +94,7 @@
     spine.setAttribute('aria-readonly', 'true');
     spine.dataset.automaticSpine = '1';
     const hint = byId('spineHint');
-    if (hint) hint.textContent = '본문 페이지 수와 종이 옵션으로 자동 계산';
+    if (hint) hint.textContent = '자동 계산';
     updateNote(values);
     if (changed) spine.dispatchEvent(new Event('change', { bubbles: true }));
     return true;

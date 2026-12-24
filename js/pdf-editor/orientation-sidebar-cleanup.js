@@ -209,32 +209,11 @@
     return true;
   }
 
-  function installStyles(){
-    if(byId('pdfOrientationSidebarCleanupStylesV1'))return;
-    const style=document.createElement('style');
-    style.id='pdfOrientationSidebarCleanupStylesV1';
-    style.textContent=`
-      #pdfFileNavigation{display:none!important}
-      #pageProductivityPanelV3 .page-selection-count,
-      #pageProductivityPanelV3 .page-productivity-jump,
-      #pageProductivityPanelV3 .page-productivity-actions{display:none!important}
-      #pageProductivityPanelV3{padding:8px!important;margin-bottom:8px!important}
-      #pageProductivityPanelV3 .page-productivity-top{display:flex!important;align-items:center!important;gap:5px!important}
-      #pageProductivityPanelV3 .page-productivity-top>button{flex:0 0 auto!important}
-    `;
-    document.head.appendChild(style);
-  }
-
   function setTextIfNeeded(node,text){
     if(node&&String(node.textContent||'').trim()!==text)node.textContent=text;
   }
 
   function markSidebarState(){
-    const fileNav=byId('pdfFileNavigation');
-    if(fileNav){
-      if(fileNav.getAttribute('aria-hidden')!=='true')fileNav.setAttribute('aria-hidden','true');
-      if(fileNav.dataset.retiredFromLayout!=='1')fileNav.dataset.retiredFromLayout='1';
-    }
     const panel=byId('pageProductivityPanelV3');
     if(panel){
       if(panel.dataset.compactSelectionOnly!=='1')panel.dataset.compactSelectionOnly='1';
@@ -243,14 +222,13 @@
       setTextIfNeeded(buttons[1],'전체');
       setTextIfNeeded(buttons[2],'해제');
     }
-    if(document.documentElement.dataset.pdfFileNavigationPanel!=='retired')document.documentElement.dataset.pdfFileNavigationPanel='retired';
     if(document.documentElement.dataset.pdfPageSelectionToolbar!=='compact-three')document.documentElement.dataset.pdfPageSelectionToolbar='compact-three';
     document.documentElement.dataset.pdfAutoFitRotation='disabled';
   }
 
   function sync(){
     syncQueued=false;
-    installStyles();
+
     installRenderWrapper();
     installSafetyWrapper();
     installDrawWrapper();

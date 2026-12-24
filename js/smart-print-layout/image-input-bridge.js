@@ -81,10 +81,10 @@
     const emptySub=$('emptyPreview')?.querySelector('span');
     if(heading)heading.textContent='PDF · 이미지 파일';
     if(strong)strong.textContent='PDF / 이미지 올리기';
-    if(small)small.innerHTML='PDF · JPG · PNG · WEBP<br>이미지는 300dpi 기준 1페이지 PDF로 안전하게 변환해 기존 자동배치 엔진을 사용합니다.';
+    if(small)small.innerHTML='PDF · JPG · PNG · WEBP<br>이미지는 300dpi 기준으로 바꿔 배치합니다.';
     if(summary&&summary.textContent.includes('PDF'))summary.textContent='PDF 또는 이미지를 올리면 용지 한 장에 들어가는 최대 개수를 자동 계산합니다.';
     if(emptyStrong)emptyStrong.textContent='PDF 또는 이미지를 올리면 바로 자동배치됩니다';
-    if(emptySub)emptySub.textContent='선택한 용지에 들어갈 수 있는 최대 개수와 앞면·뒷면 위치를 계산합니다.';
+    if(emptySub)emptySub.textContent='이곳에 끌어다 놓거나 눌러서 파일을 고르세요.';
     document.documentElement.dataset.smartPrintImageInput='ready';
   }
 

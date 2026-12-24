@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 NAVIGATION = ROOT / "js" / "pdf-editor" / "file-navigation.js"
-REGISTER = ROOT / "js" / "sw-register.js"
+REGISTER = ROOT / "js" / "pdf-editor" / "route-runtime.js"
 BEHAVIOR = ROOT / "backend" / "tests" / "test_pdf_file_navigation_behavior.cjs"
 
 
@@ -66,8 +66,6 @@ def test_pdf_file_navigation_simplifies_import_and_sets_group_boundaries_after_u
     for marker in (
         "function syncUploadMode()",
         "_uploadMode = parsedPages.length ? 'cont' : 'new'",
-        "modeRow.hidden = true",
-        "PDF는 계속 추가됩니다.",
         "function toggleGroupBreak(page)",
         "page.groupBreak = !page.groupBreak",
         "boundary.textContent = page.groupBreak ? '새 묶음' : '연속'",
@@ -83,7 +81,6 @@ def test_pdf_file_navigation_pauses_observer_while_enhancing_dom():
     enhance = source[start:end]
     assert "observer?.disconnect?.()" in enhance
     assert "reconnectObserver(area)" in enhance
-    assert enhance.index("observer?.disconnect?.()") < enhance.index("installStyles()")
     assert enhance.index("reconnectObserver(area)") > enhance.index("applyCollapsed(groups)")
     assert "new MutationObserver(queueEnhance)" in source
     assert "observer.observe(area, { childList: true, subtree: false })" in source

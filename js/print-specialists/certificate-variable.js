@@ -185,9 +185,7 @@
               if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(bytes);
               grid=parseCsv(decoded.replace(/^\uFEFF/,''));
             }else if(/\.xlsx?$/i.test(file.name)){
-              await ctx.library('xlsx');
-              const workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-              grid=window.XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,defval:'',raw:false});
+              grid=await ctx.readSheet(file);
             }else throw Error('엑셀 또는 CSV 파일을 선택하세요.');
             parseRoster(grid);
           }catch(error){records=[];status(error.message,true);preview();}
@@ -201,7 +199,7 @@
             if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw Error('PDF 파일만 선택하세요.');
             await ctx.library('pdfjs');
             pdfBytes=new Uint8Array(await file.arrayBuffer());
-            const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(pdfBytes)}).promise;
+            const doc=await window.pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(pdfBytes)}).promise;
             if(doc.numPages!==1){await doc.destroy();throw Error('상장 원본은 1페이지 PDF만 지원합니다.');}
             const page=await doc.getPage(1);
             if(((page.rotate||0)%360+360)%360!==0){await doc.destroy();throw Error('회전된 PDF 원본은 PDF배치에서 먼저 0도로 정리한 뒤 사용하세요.');}
@@ -390,7 +388,7 @@
     });
     function launch(){
       if(document.getElementById('cvLaunch'))return true;
-      const host=document.querySelector('.sidebar .first-panel');
+      const host=document.getElementById('variableDataPanel');
       if(!host)return false;
       const button=document.createElement('button');button.type='button';button.id='cvLaunch';
       button.className='ps-launch';button.textContent='가변데이터 자동인쇄 · 일반/다단';

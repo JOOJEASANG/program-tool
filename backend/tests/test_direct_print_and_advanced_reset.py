@@ -33,20 +33,20 @@ def test_direct_print_buttons_are_retired_for_all_programs():
         "pdf-editor/index.html",
         "pdf-editor-advanced/index.html",
         "ai-design-maker/index.html",
+        "ai-design-maker/bleed.html",
         "tools/pdf-editor.html",
     ):
         assert "data-program-studio-direct-print" not in read(path)
     assert 'id="downloadBtn"' in read("smart-print-layout/index.html")
-    assert 'id="saveBtn"' in read("ai-design-maker/index.html")
+    assert 'id="saveBtn"' in read("ai-design-maker/bleed.html")
 
 
 def test_advanced_editor_reset_keeps_loaded_pdf_and_resets_edits():
     facing = read("js/pdf-editor-advanced/facing-upload.js")
     reset = read("js/pdf-editor-advanced/workspace-reset.js")
 
-    assert "import './workspace-reset.js?v=20261027-2';" in facing
+    assert "import './workspace-reset.js?v=20261223-1';" in facing
     assert "advancedWorkspaceResetBtn" in reset
-    assert "편집 초기화" in reset
     assert "불러온 PDF는 그대로 두고" in reset
     assert "page.eraseRegions = []" in reset
     assert "page.overlays = []" in reset

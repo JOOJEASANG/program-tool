@@ -51,6 +51,7 @@ PY
         --metrics-recording-only \
         --no-first-run \
         --user-data-dir="$page_profile" \
+        --window-size=1440,900 \
         --virtual-time-budget=8000 \
         --dump-dom "$url" >"$out"
     then
@@ -88,8 +89,6 @@ PY
   echo "$label passed using $BROWSER"
 }
 
-run_page "home-current-shell-smoke.html" 'data-home-current-smoke="pass"' "Current home shell browser smoke" "home-current-shell-smoke-dom.html"
-run_page "pdf-home-consolidation-smoke.html" 'data-pdf-home-consolidation-smoke="pass"' "PDF home consolidation smoke" "pdf-home-consolidation-smoke-dom.html"
 run_page "pdf-layout-sidebar-title-smoke.html" 'data-pdf-layout-sidebar-title-smoke="pass"' "PDF layout sidebar label cleanup smoke" "pdf-layout-sidebar-title-smoke-dom.html"
 run_page "pdf-preview-insert-persistence-smoke.html" 'data-pdf-preview-insert-persistence-smoke="pass"' "PDF preview blank/divider insertion smoke" "pdf-preview-insert-persistence-smoke-dom.html"
 run_page "pdf-result-download-delivery-smoke.html" 'data-pdf-result-download-delivery-smoke="pass"' "PDF result download delivery smoke" "pdf-result-download-delivery-smoke-dom.html"
@@ -98,17 +97,10 @@ run_page "pdf-editor-image-input-smoke.html" 'data-pdf-editor-image-input-smoke=
 run_page "smart-print-layout-image-input-smoke.html" 'data-smart-print-layout-image-input-smoke="pass"' "Smart print layout image input smoke" "smart-print-layout-image-input-smoke-dom.html"
 run_page "smart-print-layout-advanced-controls-smoke.html" 'data-smart-print-advanced-smoke="pass"' "Smart print layout advanced controls smoke" "smart-print-advanced-smoke-dom.html"
 run_page "admin-workflow-v2-smoke.html" 'data-admin-v2-smoke="pass"' "Admin workflow v2 browser smoke" "admin-v2-smoke-dom.html"
-run_page "pdf-preflight-workflow-v2-smoke.html" 'data-preflight-v2-smoke="pass"' "PDF preflight workflow v2 browser smoke" "pdf-preflight-workflow-v2-smoke-dom.html"
 run_page "print-checker-smoke.html" 'data-print-checker-smoke="pass"' "Print checker real PDF browser smoke" "print-checker-smoke-dom.html"
 run_page "print-checker-file-only-adjustment-smoke.html" 'data-print-checker-file-only-adjustment-smoke="pass"' "Print checker file-only adjustment smoke" "print-checker-file-only-adjustment-smoke-dom.html"
 run_page "print-checker-spine-calculator-smoke.html" 'data-print-checker-spine-calculator-smoke="pass"' "Print checker spine calculator smoke" "print-checker-spine-calculator-smoke-dom.html"
 run_page "print-checker-product-transition-smoke.html" 'data-print-checker-product-transition-smoke="pass"' "Print checker product transition smoke" "print-checker-product-transition-smoke-dom.html"
-run_page "pdf-suite-hub-smoke.html" 'data-pdf-suite-smoke="pass"' "PDF suite hub browser smoke" "pdf-suite-hub-smoke-dom.html"
-run_page "pdf-suite-unified-workspace-smoke.html" 'data-pdf-suite-unified-smoke="pass"' "PDF suite unified workspace smoke" "pdf-suite-unified-smoke-dom.html"
-run_page "pdf-workspace-single-page-smoke.html" 'data-pdf-workspace-single-page-smoke="pass"' "PDF single-page workspace smoke" "pdf-workspace-single-page-smoke-dom.html"
-run_page "pdf-suite-advanced-smoke.html" 'data-pdf-suite-advanced-smoke="pass"' "PDF suite advanced browser smoke" "pdf-suite-advanced-smoke-dom.html"
 run_page "pdf-advanced-sidebar-hard-isolation-smoke.html" 'data-pdf-advanced-sidebar-hard-isolation-smoke="pass"' "Standalone advanced PDF isolation smoke" "pdf-advanced-sidebar-hard-isolation-smoke-dom.html"
 run_page "pdf-advanced-upload-facing-smoke.html" 'data-pdf-advanced-upload-facing-smoke="pass"' "Standalone advanced PDF upload and facing smoke" "pdf-advanced-upload-facing-smoke-dom.html"
-run_page "pdf-suite-ocr-smoke.html" 'data-pdf-suite-ocr-smoke="pass"' "PDF suite OCR browser smoke" "pdf-suite-ocr-smoke-dom.html"
-run_page "pdf-utility-image-converter-reliability-smoke.html" 'data-pdf-utility-image-converter-reliability-smoke="pass"' "PDF image converter reliability smoke" "pdf-utility-image-converter-reliability-smoke-dom.html"
 run_page "pdf-direct-page-edit-smoke.html" 'data-pdf-direct-page-edit-smoke="pass"' "PDF direct image-style page editing smoke" "pdf-direct-page-edit-smoke-dom.html"

@@ -14,7 +14,7 @@
     const node = $('paperPresetMessage');
     if (!node) return;
     node.textContent = text;
-    node.style.color = isError ? '#b91c1c' : '#64748b';
+    node.style.color = isError ? '#b42318' : '';
   }
 
   function load() {
@@ -136,20 +136,6 @@
     message('저장 규격을 삭제했습니다. 현재 입력한 용지 가로·세로는 유지됩니다.');
   }
 
-  function installStyles() {
-    if ($('smartPaperPresetStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'smartPaperPresetStyles';
-    style.textContent = '.smart-paper-presets{margin:2px 0 10px;padding:10px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:9px}'
-      + '.smart-paper-presets .field{margin-bottom:7px}.smart-paper-presets input{width:100%;font-size:11px;border:1px solid #cfd9e3;border-radius:8px;padding:7px 9px}'
-      + '.smart-paper-preset-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}'
-      + '.smart-paper-preset-actions button{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:7px 5px;color:#334155;font-size:10px;font-weight:800;cursor:pointer}'
-      + '.smart-paper-preset-actions button:first-child{background:#0f766e;color:#fff;border-color:#0f766e}'
-      + '.smart-paper-preset-actions button:disabled{opacity:.45;cursor:not-allowed}'
-      + '#paperPresetMessage{margin:7px 0 0;line-height:1.4}.smart-fit-mode{margin:10px 0 8px}';
-    document.head.appendChild(style);
-  }
-
   function refreshSharedPaper() {
     paperPresets = load();
     const selected = $('paperPreset')?.value || 'custom';
@@ -160,9 +146,21 @@
     }
   }
 
+  // 자주 쓰는 완성 크기 단추: 재단 가로·세로 칸만 바꾼다.
+  function applyTrimSize(event) {
+    const [width, height] = event.currentTarget.dataset.trimSize.split('x');
+    for (const [id, value] of [['trimGuideWidth', width], ['trimGuideHeight', height]]) {
+      const input = $(id);
+      if (!input || input.disabled) return;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
   function boot() {
+    document.querySelectorAll('[data-trim-size]').forEach(button => button.addEventListener('click', applyTrimSize));
     paperPresets = load();
-    installStyles();
     renderOptions();
     $('paperPreset')?.addEventListener('change', applySavedPreset);
     $('paperSavePreset')?.addEventListener('click', savePreset);

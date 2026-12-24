@@ -5,7 +5,6 @@
   window.__pdfCropMarksV3 = true;
 
   const $ = (id) => document.getElementById(id);
-  const GUIDE_TEXT = 'PDF 업로드 · 페이지 편집 · 간지 삽입 · 머리말/꼬리말 · 워터마크 · N-up 인쇄';
   let buildPatched = false;
   let sessionPatched = false;
   let overlayPatched = false;
@@ -33,65 +32,6 @@
       if (window.PdfLivePreview?.request) window.PdfLivePreview.request(180, false);
       else if (typeof schedulePreview === 'function') schedulePreview(180);
     } catch (_) {}
-  }
-
-  function installEditorStyles() {
-    if ($('pdfEditorStickyUploadMarginStylesV2')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfEditorStickyUploadMarginStylesV2';
-    style.textContent = `
-      .pdf-upload-sticky-v2{
-        position:sticky;top:-16px;z-index:90;
-        margin:0 -16px 5px;padding:16px 16px 11px;
-        background:rgba(255,255,255,.985);
-        border-bottom:1px solid #e5e7eb;
-        box-shadow:0 8px 18px rgba(15,23,42,.07);
-      }
-      .pdf-upload-sticky-v2>.sec-head{background:transparent}
-      #pdfUploadCompactGuideV2{
-        margin-top:7px;padding-top:6px;border-top:1px dashed #bfdbfe;
-        color:#64748b;font-size:8.5px;font-weight:600;line-height:1.45;
-        letter-spacing:-.12px;word-break:keep-all;
-      }
-      #individualPaperMarginsV2 input[type="number"]{
-        font-size:13px!important;font-weight:400!important;color:#111827!important;
-      }
-      .pdf-margin-facing-row-v2{
-        display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding:8px 9px;
-        border:1px solid #c7d2fe;border-radius:9px;background:#eef2ff;
-        color:#3730a3;font-size:10px;font-weight:750;line-height:1.45;cursor:pointer;
-      }
-      .pdf-margin-facing-row-v2[hidden]{display:none!important}
-      .pdf-margin-facing-row-v2 input{flex:0 0 auto;margin-top:2px}
-      .pdf-margin-facing-row-v2 small{display:block;margin-top:2px;color:#64748b;font-size:8.5px;font-weight:650}
-    `;
-    document.head.appendChild(style);
-  }
-
-  function installUploadLayout() {
-    const uploadBody = $('sb-upload');
-    const uploadZone = $('uploadZone');
-    const uploadSection = uploadBody?.closest('.sec');
-    const aside = uploadSection?.closest('aside');
-    if (!uploadBody || !uploadZone || !uploadSection || !aside) return false;
-
-    uploadSection.classList.add('pdf-upload-sticky-v2');
-    let guide = $('pdfUploadCompactGuideV2');
-    if (!guide) {
-      guide = document.createElement('div');
-      guide.id = 'pdfUploadCompactGuideV2';
-      guide.textContent = GUIDE_TEXT;
-      uploadZone.appendChild(guide);
-    }
-
-    const sidebarTitle = [...aside.children].find(
-      (node) => node.tagName === 'H1' && node.textContent?.trim() === 'PDF 문서 편집기'
-    );
-    if (sidebarTitle) sidebarTitle.remove();
-
-    const oldGuide = [...aside.children].find((node) => node.classList?.contains('sub'));
-    if (oldGuide) oldGuide.style.display = 'none';
-    return true;
   }
 
   function facingEnabled() {
@@ -208,26 +148,25 @@
   }
 
   function installCropMarkUi() {
-    const paperBody = $('sb-paper');
-    if (!paperBody) return false;
+    const trimBody = $('sb-trim');
+    if (!trimBody) return false;
     if (!$('cropMarksPanel')) {
       const panel = document.createElement('div');
       panel.id = 'cropMarksPanel';
-      panel.style.cssText = 'margin:9px 0;padding:10px;border:1px solid #dbe5ef;border-radius:11px;background:#f8fafc';
       panel.innerHTML = `
-        <label class="checkline" style="display:flex;align-items:flex-start;gap:7px;margin:0">
+        <label class="checkline">
           <input type="checkbox" id="cropMarksEnabled">
-          <span><strong style="display:block;font-size:11px;color:#334155">재단선·도련 작업영역 추가</strong><small style="font-size:9px;color:#64748b">완성 규격 바깥에 지정한 도련 영역과 인쇄용 재단선을 추가합니다.</small></span>
+          <span>재단선과 도련 넣기<small>완성 크기 바깥에 재단선을 그리고 도련 자리를 둡니다.</small></span>
         </label>
-        <div id="cropMarksSettings" style="display:none;margin-top:9px;padding-top:9px;border-top:1px solid #e5e7eb">
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
-            <div class="field" style="margin:0"><label for="printBleedMm">도련 영역(mm)</label><input id="printBleedMm" type="number" value="3" min="0" max="15" step="0.5"></div>
-            <div class="field" style="margin:0"><label for="cropMarkLengthMm">재단선 길이(mm)</label><input id="cropMarkLengthMm" type="number" value="5" min="2" max="15" step="0.5"></div>
-            <div class="field" style="margin:0"><label for="cropMarkOffsetMm">도련 밖 간격(mm)</label><input id="cropMarkOffsetMm" type="number" value="2" min="0" max="10" step="0.5"></div>
+        <div id="cropMarksSettings" style="display:none">
+          <div class="field"><label for="printBleedMm">도련 mm</label><input id="printBleedMm" type="number" value="3" min="0" max="15" step="0.5"></div>
+          <div class="grid2">
+            <div class="field"><label for="cropMarkLengthMm">재단선 길이 mm</label><input id="cropMarkLengthMm" type="number" value="5" min="2" max="15" step="0.5"></div>
+            <div class="field"><label for="cropMarkOffsetMm">도련과의 간격 mm</label><input id="cropMarkOffsetMm" type="number" value="2" min="0" max="10" step="0.5"></div>
           </div>
-          <div style="margin-top:8px;padding:7px 8px;border:1px solid #fcd34d;border-radius:8px;background:#fffbeb;color:#92400e;font-size:9px;font-weight:700;line-height:1.5">도련 작업영역만 확보하며 원본 그림이나 배경을 자동으로 늘리지 않습니다. 원본 PDF에 도련 이미지가 없으면 확보된 영역은 흰색으로 남습니다.</div>
+          <p class="note">자리만 비워 둡니다. 원본에 도련 그림이 없으면 그 자리는 흰색으로 남습니다.</p>
         </div>`;
-      paperBody.appendChild(panel);
+      trimBody.appendChild(panel);
     }
     const toggle = $('cropMarksEnabled');
     if (toggle && !toggle.dataset.bound) {
@@ -353,14 +292,13 @@
   }
 
   function boot() {
-    installEditorStyles();
-    const upload = installUploadLayout();
+
     const margins = installMarginFacingControl();
     const overlay = patchDocumentOverlays();
     const ui = installCropMarkUi();
     const build = patchBuild();
     const session = patchSession();
-    if ((!upload || !margins || !overlay || !ui || !build || !session) && attempts < 16) {
+    if ((!margins || !overlay || !ui || !build || !session) && attempts < 16) {
       attempts += 1;
       setTimeout(boot, 180 + attempts * 60);
     }

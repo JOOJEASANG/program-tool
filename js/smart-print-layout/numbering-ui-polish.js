@@ -5,55 +5,6 @@
 
   const $ = id => document.getElementById(id);
 
-  function injectStyles() {
-    if ($('smartNumberingUiPolishStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'smartNumberingUiPolishStyles';
-    style.textContent = `
-      .smart-numbering-panel > .check-row{
-        min-height:38px;padding:9px 11px;border:1px solid #b8ddd8;border-radius:10px;
-        background:#f0fdfa;color:#0f5132;font-size:11px;font-weight:900
-      }
-      .smart-numbering-panel > .check-row input{width:15px;height:15px;flex:0 0 auto}
-      .smart-numbering-panel .numbering-options{gap:10px!important;margin-top:11px!important}
-      .smart-numbering-panel .numbering-ui-group{
-        display:grid;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc
-      }
-      .smart-numbering-panel .numbering-ui-group-title{
-        display:flex;align-items:center;gap:7px;margin:0 0 1px;color:#334155;font-size:10px;font-weight:950;letter-spacing:-.1px
-      }
-      .smart-numbering-panel .numbering-ui-group-title::before{
-        content:'';width:3px;height:11px;border-radius:999px;background:#14b8a6;flex:0 0 auto
-      }
-      .smart-numbering-panel .numbering-ui-group .grid2{gap:8px 10px!important;align-items:end}
-      .smart-numbering-panel .numbering-ui-group .field{margin-bottom:0}
-      .smart-numbering-panel .numbering-ui-group .field > span{margin-bottom:5px}
-      .smart-numbering-panel .numbering-ui-group .check-row{margin:0}
-      .smart-numbering-panel .numbering-transparent-check,
-      .smart-numbering-panel .numbering-bold-check{
-        min-height:34px!important;margin:0!important;padding:7px 9px;border:1px solid #d7e0e8;border-radius:8px;background:#fff
-      }
-      .smart-numbering-panel .numbering-side-row > .field{grid-column:1 / -1}
-      .smart-numbering-panel .numbering-side-row > div:empty{display:none}
-      .smart-numbering-panel .numbering-offset-row small{
-        display:block;margin-top:4px;color:#8492a6;font-size:8.5px;font-weight:700;line-height:1.25
-      }
-      .smart-numbering-panel .numbering-color-field input[type="color"]{background:#fff}
-      .smart-numbering-panel .numbering-estimate{margin-top:1px}
-      .smart-numbering-panel .hint{margin:0;padding:0 2px}
-      .smart-numbering-panel #numberingPrefix,
-      .smart-numbering-panel #numberingPrefix:focus{box-shadow:none!important}
-      .smart-numbering-panel .numbering-wheel-hint{
-        margin:0;padding:7px 9px;border-radius:7px;background:#eef6ff;color:#45627f;font-size:9px;font-weight:750;line-height:1.4
-      }
-      @media(max-width:520px){
-        .smart-numbering-panel .numbering-ui-group .grid2{grid-template-columns:1fr!important}
-        .smart-numbering-panel .numbering-side-row > .field{grid-column:auto}
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
   function removeWorkspacePreviewDescription() {
     const descriptions = document.querySelectorAll('.workspace-head p');
     descriptions.forEach(element => {
@@ -120,7 +71,6 @@
     const labelText = enabled.closest('.check-row')?.querySelector('span');
     if (labelText) labelText.textContent = '넘버링';
 
-    injectStyles();
 
     const transparent = $('numberingTransparent')?.closest('.check-row');
     if (transparent) transparent.classList.add('numbering-transparent-check');

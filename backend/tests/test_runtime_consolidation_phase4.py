@@ -20,7 +20,7 @@ def test_pdf_loader_is_enhancement_bootstrap_and_core_manifest_owns_eight_module
     loader = executable_text("js/pdf-editor/loader.js")
     core = text("js/pdf-editor/core-runtime.js")
 
-    assert "/js/pdf-editor/core-runtime.js?v=20261014-4" in loader
+    assert "/js/pdf-editor/core-runtime.js?v=20261223-1" in loader
     assert "pdf-editor-enhancement-bootstrap-v19" in loader
     assert "const MODULES" not in loader
     assert "MODULES.forEach(loadScript)" not in loader
@@ -43,23 +43,22 @@ def test_pdf_loader_is_enhancement_bootstrap_and_core_manifest_owns_eight_module
 
 def test_pdf_route_manifest_owns_route_helpers_without_editor_state_takeover():
     route = text("js/pdf-editor/route-runtime.js")
-    assert route.count("{id:") == 22
-    assert "/js/pdf-editor/page-selection-preview-focus.js?v=20261113-1" in route
+    assert route.count("{id:") == 21
+    assert "/js/pdf-editor/page-selection-preview-focus.js?v=20261223-1" in route
     assert "app:'layout'" in route
-    assert "/js/pdf-editor/layout-smooth-preview.js?v=20261021-2" in route
-    assert "/js/pdf-editor/preview-insert-persistence.js?v=20260914-3" in route
+    assert "/js/pdf-editor/layout-smooth-preview.js?v=20261223-1" in route
+    assert "/js/pdf-editor/preview-insert-persistence.js?v=20261223-1" in route
     assert "/js/pdf-editor/output-save-recovery.js?v=20260914-2" in route
     assert "/js/pdf-editor/save-operation.js" not in route
-    assert "/js/pdf-editor/divider-modal-layout.js?v=20260830-2" in route
-    assert "/js/pdf-editor/divider-ui-corrections.js?v=20260914-2" in route
+    assert "/js/pdf-editor/divider-modal-layout.js?v=20261223-1" in route
+    assert "/js/pdf-editor/divider-ui-corrections.js?v=20261223-1" in route
     assert "pdfDividerUiCorrectionsScriptV1" in route
     assert "ProgramStudioPdfEditorRuntimeContext" in route
     assert "Promise.all(pending)" in route
     assert "programUsageOutputGuardScriptV1" not in route
     assert "/js/program-usage-output-guard.js" not in route
-    assert "/js/image-pdf-adapter.js?v=20260915-1" in route
-    assert "/js/pdf-editor/image-input-bridge.js?v=20260915-2" in route
-    assert "pdf-editor-route-runtime-manifest-v7-unified-sidebar-actions" in route
+    assert "/js/image-pdf-adapter.js?v=20261224-1" in route
+    assert "/js/pdf-editor/image-input-bridge.js?v=20261223-1" in route
 
     for forbidden in (
         "parsedPages =",
@@ -95,8 +94,6 @@ def test_pdf_editor_image_input_is_adapter_isolated_from_pdf_state():
     for marker in (
         "window.ProgramImagePdfAdapter",
         "window.handleFile",
-        "PDF / 이미지 클릭 또는 드래그",
-        "300dpi 기준 1페이지",
         "event.stopImmediatePropagation()",
         "NORMALIZE_TIMEOUT_MS=30000",
         "HANDLE_FILE_TIMEOUT_MS=45000",
@@ -177,14 +174,11 @@ def test_divider_ui_corrections_keep_studio_renderer_and_simplify_conflicting_co
         assert marker in source
 
     for ux_marker in (
-        "clamp(480px,42vw,640px)",
         "dividerQuickNav",
         "data-divider-jump=\"basic\"",
         "data-divider-jump=\"shape\"",
         "data-divider-jump=\"text\"",
-        "pdfDividerUx='enhanced-v2'",
         "dividerSidebarWide='true'",
-        "실시간 미리보기",
     ):
         assert ux_marker in source
 

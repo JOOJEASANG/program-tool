@@ -20,77 +20,6 @@ function pageAspect(page) {
   return Math.max(.1, width / Math.max(1, height));
 }
 
-function installStyles() {
-  if ($('pdfAdvancedPageListStabilityV12Styles')) return;
-  const style = document.createElement('style');
-  style.id = 'pdfAdvancedPageListStabilityV12Styles';
-  style.textContent = `
-    .advanced-page-sidebar .page-list{
-      display:grid!important;
-      grid-template-columns:repeat(2,minmax(0,1fr))!important;
-      grid-auto-flow:row!important;
-      grid-auto-rows:max-content!important;
-      align-content:start!important;
-      align-items:start!important;
-      gap:9px!important;
-      overflow-y:auto!important;
-      overflow-x:hidden!important;
-      scrollbar-gutter:stable!important;
-    }
-    .advanced-page-sidebar .page-item{
-      position:relative!important;
-      display:flex!important;
-      flex-direction:column!important;
-      align-items:stretch!important;
-      justify-content:flex-start!important;
-      align-self:start!important;
-      width:100%!important;
-      min-width:0!important;
-      min-height:0!important;
-      height:auto!important;
-      overflow:visible!important;
-      padding:7px!important;
-      gap:5px!important;
-    }
-    .advanced-page-sidebar .page-thumb-frame{
-      order:1!important;
-      position:relative!important;
-      display:block!important;
-      width:100%!important;
-      height:auto!important;
-      min-height:0!important;
-      overflow:hidden!important;
-      background:#fff!important;
-      border:1px solid #dfe5ec!important;
-      border-radius:6px!important;
-    }
-    .advanced-page-sidebar .page-thumb-frame canvas.page-sidebar-thumb{
-      display:block!important;
-      width:100%!important;
-      height:100%!important;
-      min-width:0!important;
-      min-height:0!important;
-      max-width:none!important;
-      max-height:none!important;
-      margin:0!important;
-      border:0!important;
-      border-radius:0!important;
-      object-fit:fill!important;
-      aspect-ratio:auto!important;
-      flex:none!important;
-    }
-    .advanced-page-sidebar .page-item-info{order:2!important}
-    .advanced-page-sidebar .page-remove{z-index:5!important}
-    @media(max-width:900px){
-      .advanced-page-sidebar .page-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-    }
-    @media(max-width:720px){
-      .advanced-page-sidebar .page-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-    }
-  `;
-  document.head.appendChild(style);
-}
-
 function renderCanvas(page, canvas) {
   if (!page || !canvas || canvas.dataset.rendering === '1' || canvas.dataset.rendered === '1') return;
   canvas.dataset.rendering = '1';
@@ -228,7 +157,6 @@ function replaceLegacyObservedList() {
 }
 
 function install() {
-  installStyles();
   const list = replaceLegacyObservedList();
   if (!list) return;
 

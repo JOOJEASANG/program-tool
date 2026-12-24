@@ -11,7 +11,6 @@ ROUTE = ROOT / "js/pdf-editor/route-runtime.js"
 CORE = ROOT / "js/pdf-editor/core-runtime.js"
 LOADER = ROOT / "js/pdf-editor/loader.js"
 EDITOR = ROOT / "pdf-editor/index.html"
-MANUAL = ROOT / "js/program-manuals/pdf-editor.js"
 BROWSER = ROOT / "tests/browser/pdf-page-select-icons-smoke.html"
 
 
@@ -56,13 +55,11 @@ def test_icons_and_compact_toolbar_track_the_same_toggle_state():
     assert "const stateful=button.matches('.pdf-file-select-btn[data-file-select-toggle=\"true\"]" in icons
     assert "const description=stateful" in icons
     assert "panel.classList.toggle('single-selection-ui',unifiedSelection());" in productivity
-    assert ".page-productivity-panel.single-selection-ui .page-productivity-top{display:none!important}" in productivity
-    assert "page-selection-preview-focus.js?v=20261113-1" in ROUTE.read_text(encoding="utf-8")
-    assert "file-navigation.js?v=20261112-2" in ROUTE.read_text(encoding="utf-8")
-    assert "page-count-hint.js?v=20261112-4" in CORE.read_text(encoding="utf-8")
-    assert "page-count-hint.js?v=20261112-4" in LOADER.read_text(encoding="utf-8")
-    assert "page-list-icons.js?v=20261112-3" in EDITOR.read_text(encoding="utf-8")
-    assert "이미 선택된 페이지를 다시 클릭" in MANUAL.read_text(encoding="utf-8")
+    assert "page-selection-preview-focus.js?v=20261223-1" in ROUTE.read_text(encoding="utf-8")
+    assert "file-navigation.js?v=20261223-1" in ROUTE.read_text(encoding="utf-8")
+    assert "page-count-hint.js?v=20261223-1" in CORE.read_text(encoding="utf-8")
+    assert "page-count-hint.js?v=20261223-1" in LOADER.read_text(encoding="utf-8")
+    assert "page-list-icons.js?v=20261223-1" in EDITOR.read_text(encoding="utf-8")
     browser = BROWSER.read_text(encoding="utf-8")
     assert "click same page again deselects" in browser
     assert "file-specific clear" in browser

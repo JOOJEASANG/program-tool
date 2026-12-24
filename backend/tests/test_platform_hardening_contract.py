@@ -21,7 +21,6 @@ def test_functions_and_storage_transfer_limits_stay_cost_bounded():
     rules = text("storage.rules")
     session = text("js/pdf-editor/session-save-safety.js")
     transfer = text("js/pdf-editor/transfer-limit-guard.js")
-    utility = text("js/pdf-utility-cost-guard-v2.js")
 
     assert "PDF_STORAGE_FILE_BYTES = 500 * MIB" in main
     assert "PDF_STORAGE_TOTAL_BYTES = 800 * MIB" in main
@@ -43,17 +42,11 @@ def test_functions_and_storage_transfer_limits_stay_cost_bounded():
     assert "MAX_SESSION_FILE_BYTES = 500 * 1024 * 1024" in transfer
     assert "MAX_WORKSPACE_TOTAL_BYTES = 800 * 1024 * 1024" in transfer
     assert "MAX_SESSION_TOTAL_BYTES = 800 * 1024 * 1024" in transfer
-    compact = "".join(utility.split())
-    assert "MAX_FILE_BYTES=500*1024*1024" in compact
-    assert "MAX_TOTAL_BYTES=800*1024*1024" in compact
-    assert "500MB" in utility
-    assert "800MB" in utility
 
 
 def test_version_observer_does_not_own_pdf_runtime_modules():
     observer = executable_js("js/app-version.js")
     route = text("js/pdf-editor/route-runtime.js")
-    preflight = text("js/pdf-preflight/route-runtime.js")
 
     route_owned_ids = (
         "pdfEditorTransferLimitGuardScriptV1",
@@ -64,14 +57,6 @@ def test_version_observer_does_not_own_pdf_runtime_modules():
     )
     for script_id in route_owned_ids:
         assert script_id in route
-        assert script_id not in observer
-
-    for script_id in (
-        "pdfUtilityCostGuardScriptV2",
-        "pdfSecurityLargeFileScriptV1",
-        "pdfPreflightPanelBalanceScriptV1",
-    ):
-        assert script_id in preflight
         assert script_id not in observer
 
     assert "aiDesignFeatureGateScriptV1" not in observer
@@ -85,43 +70,12 @@ def test_deployment_smoke_reads_canonical_manifests_not_legacy_comments():
     assert "pdf_editor_runtime_assets" in smoke
 
 
-def test_preflight_runtime_is_canonical_and_current_ui_loads_last():
-    runtime = text("js/pdf-preflight/route-runtime.js")
-    sw = executable_js("js/sw-register.js")
-    ui = executable_js("js/program-studio-ui-v2.js")
-    injector = text("scripts/inject_boot_guard.py")
-
-    assert "/js/pdf-preflight/route-runtime.js?v=20260831-1" in sw
-    assert "loadPreflightRuntime" in sw
-    assert "ProgramStudioPreflightRuntimeReady" in sw
-    assert runtime.index("pdfUtilityScriptV1") < runtime.index("pdfPreflightPanelBalanceScriptV1")
-    assert runtime.index("pdfAllInOneStage1ScriptV1") < runtime.index("pdfPreflightPanelBalanceScriptV1")
-    assert runtime.index("pdfPrintReadinessScriptV1") < runtime.index("pdfPreflightPanelBalanceScriptV1")
-    assert "CRITICAL_MODULES" not in runtime
-    assert "DEFERRED_MODULES" not in runtime
-    assert "pdfPreflightPanelBalanceScriptV1" not in ui
-    assert "pdfPreflightWorkflowV2Script" not in ui
-    assert "PDF_SECURITY_MARKER" not in injector
-    assert not (ROOT / "js/pdf-utility-first-paint.js").exists()
-    assert not (ROOT / "js/pdf-utility-cost-policy-hardening.js").exists()
-
-
-def test_protected_reveal_waits_for_bounded_preflight_runtime_after_access():
+def test_protected_pages_are_revealed_only_after_access_is_confirmed():
     boot = text("js/app-boot-guard.js")
-    assert "clean-workspace-v2" in boot
-    assert "waitForPreflightFunctionalReady" in boot
-    assert "ProgramStudioPreflightRuntimeReady" in boot
-    assert "pdfPreflightPanelBalanceScriptV1" in boot
-    assert "script.dataset.loaded='true'" in boot
     assert "if(!access){retryApprovalWait();return;}" in boot
     assert "clearTimeout(failClosedTimer)" in boot
-    assert "functional-runtime" in boot
-    assert "functional-timeout" in boot
     assert "waitForDesignFunctionalReady" not in boot
     assert "DesignEditorApp" not in boot
-    approval = boot[boot.index("function waitForApproval()") :]
-    assert approval.index("clearTimeout(failClosedTimer);") < approval.index("await waitForPreflightFunctionalReady();")
-    assert approval.index("await waitForPreflightFunctionalReady();") < approval.index("reveal(functional?'functional-runtime':'functional-timeout');")
     assert "root.dataset.bootGate='access-only'" not in boot
 
 

@@ -50,20 +50,6 @@
     }
   }
 
-  function injectStyles() {
-    if ($('smartPreviewUploadStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'smartPreviewUploadStyles';
-    style.textContent = `
-      .canvas-shell{transition:border-color .14s ease,background-color .14s ease,box-shadow .14s ease}
-      .canvas-shell.smart-file-drag{border-color:#14b8a6;background:#edfdfa;box-shadow:inset 0 0 0 2px rgba(20,184,166,.18)}
-      .canvas-shell.smart-file-drag::after{content:'PDF / 이미지 놓아서 추가';position:absolute;z-index:40;inset:12px;display:grid;place-items:center;border:2px dashed #14b8a6;border-radius:12px;background:rgba(240,253,250,.9);color:#0f766e;font:900 13px/1.4 Pretendard,"Noto Sans KR",sans-serif;pointer-events:none}
-      #emptyPreview{cursor:pointer}
-      #emptyPreview:focus-visible{outline:3px solid rgba(20,184,166,.22);outline-offset:6px;border-radius:10px}
-    `;
-    document.head.appendChild(style);
-  }
-
   function bind() {
     const shell = $('canvasShell');
     const empty = $('emptyPreview');
@@ -117,7 +103,6 @@
   }
 
   function boot() {
-    injectStyles();
     bind();
   }
 

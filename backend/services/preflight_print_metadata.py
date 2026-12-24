@@ -63,7 +63,7 @@ def check_page_boxes(doc, file_size_bytes: int | None = None) -> CheckItem:
     if total_pages < 1:
         return CheckItem(
             id="page_boxes",
-            label="재단·도련 박스",
+            label="재단 위치 정보",
             severity=CheckSeverity.warning,
             detail="페이지가 없어 TrimBox/BleedBox를 확인할 수 없습니다.",
         )
@@ -104,27 +104,27 @@ def check_page_boxes(doc, file_size_bytes: int | None = None) -> CheckItem:
     if affected:
         parts: list[str] = []
         if missing_trim:
-            parts.append(f"TrimBox 미지정 {len(missing_trim)}p")
+            parts.append(f"재단 위치 없음 {len(missing_trim)}쪽")
         if missing_bleed:
-            parts.append(f"BleedBox 미지정 {len(missing_bleed)}p")
+            parts.append(f"도련 정보 없음 {len(missing_bleed)}쪽")
         if narrow_bleed:
-            parts.append(f"약 {BLEED_MM:.0f}mm 도련 부족 {len(narrow_bleed)}p")
+            parts.append(f"약 {BLEED_MM:.0f}mm 도련보다 좁음 {len(narrow_bleed)}쪽")
         if unreadable:
-            parts.append(f"박스 정보 확인 불가 {len(unreadable)}p")
+            parts.append(f"확인하지 못함 {len(unreadable)}쪽")
         return CheckItem(
             id="page_boxes",
-            label="재단·도련 박스",
+            label="재단 위치 정보",
             severity=CheckSeverity.warning,
             detail=(
                 ", ".join(parts)
-                + ". 인쇄용 PDF라면 재단 기준(TrimBox)과 도련 영역(BleedBox)을 명확히 지정하는 것을 권장합니다."
+                + ". 인쇄소에 보낼 파일이라면 저장할 때 재단 위치(TrimBox)와 도련(BleedBox)을 넣는 것이 좋습니다."
             ),
             page_refs=affected[:100],
         )
 
     return CheckItem(
         id="page_boxes",
-        label="재단·도련 박스",
+        label="재단 위치 정보",
         severity=CheckSeverity.pass_,
         detail=f"전체 {total_pages}페이지에 TrimBox/BleedBox가 있고 약 {BLEED_MM:.0f}mm 이상 도련이 확보되어 있습니다.",
     )
@@ -177,15 +177,15 @@ def check_output_intent(doc, file_size_bytes: int | None = None) -> CheckItem:
         if incomplete:
             return CheckItem(
                 id="output_intent",
-                label="출력 프로파일(ICC)",
+                label="인쇄 색상 기준(ICC)",
                 severity=CheckSeverity.warning,
                 detail="PDF의 OutputIntent 정보를 읽지 못했습니다. 인쇄 전 출력 프로파일과 PDF/X 설정을 별도로 확인하세요.",
             )
         return CheckItem(
             id="output_intent",
-            label="출력 프로파일(ICC)",
+            label="인쇄 색상 기준(ICC)",
             severity=CheckSeverity.warning,
-            detail="OutputIntent가 없습니다. 색상 관리가 중요한 인쇄물은 ICC 출력 프로파일 또는 PDF/X 설정을 포함하는 것을 권장합니다.",
+            detail="어떤 인쇄 조건에 맞춘 색인지 적혀 있지 않습니다. 색이 중요한 인쇄물은 PDF/X로 저장하거나 인쇄소에 색상 기준을 물어보세요.",
         )
 
     joined = "\n".join(objects)
@@ -202,7 +202,7 @@ def check_output_intent(doc, file_size_bytes: int | None = None) -> CheckItem:
         suffix = f" ({condition})" if condition else ""
         return CheckItem(
             id="output_intent",
-            label="출력 프로파일(ICC)",
+            label="인쇄 색상 기준(ICC)",
             severity=CheckSeverity.warning,
             detail=f"OutputIntent는 있으나 연결된 ICC DestOutputProfile을 확인하지 못했습니다{suffix}. 인쇄소 출력 조건과 일치하는지 확인하세요.",
         )
@@ -213,7 +213,7 @@ def check_output_intent(doc, file_size_bytes: int | None = None) -> CheckItem:
         note += " 일부 참조 객체는 읽지 못했으므로 RIP에서 최종 확인을 권장합니다."
     return CheckItem(
         id="output_intent",
-        label="출력 프로파일(ICC)",
+        label="인쇄 색상 기준(ICC)",
         severity=CheckSeverity.pass_ if not incomplete else CheckSeverity.warning,
         detail=f"출력 프로파일이 연결되어 있습니다: {descriptor}.{note}".strip(),
     )
@@ -222,8 +222,8 @@ def check_output_intent(doc, file_size_bytes: int | None = None) -> CheckItem:
 def run_print_metadata_checks(doc, file_size_bytes: int | None = None) -> list[CheckItem]:
     checks: list[CheckItem] = []
     for check, item_id, label in (
-        (check_page_boxes, "page_boxes", "재단·도련 박스"),
-        (check_output_intent, "output_intent", "출력 프로파일(ICC)"),
+        (check_page_boxes, "page_boxes", "재단 위치 정보"),
+        (check_output_intent, "output_intent", "인쇄 색상 기준(ICC)"),
     ):
         try:
             checks.append(check(doc, file_size_bytes))

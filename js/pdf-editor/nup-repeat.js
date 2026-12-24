@@ -102,40 +102,29 @@
     if (schedule && typeof schedulePreview === 'function') schedulePreview(80);
   }
 
-  function installButtonStyles() {
-    if (byId('pdfRepeatCountButtonStyle')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfRepeatCountButtonStyle';
-    style.textContent = '.nup-repeat-count-btn.active,.nup-repeat-count-btn[aria-pressed="true"]{background:#dbeafe!important;border-color:#2563eb!important;color:#1d4ed8!important;box-shadow:inset 0 0 0 1px #2563eb}.nup-repeat-count-btn:disabled{opacity:.5;cursor:not-allowed!important}';
-    document.head.appendChild(style);
-  }
-
   function installUi() {
-    installButtonStyles();
+
     if (byId('nupRepeatSamePage')) return true;
     const grid = byId('nupGrid');
     if (!grid) return false;
 
     const row = document.createElement('div');
     row.id = 'nupRepeatRow';
-    row.className = 'checkline';
-    row.style.cssText = 'margin:8px 0 2px;padding:8px 9px;border:1px solid #dbeafe;border-radius:8px;background:#f8fbff;align-items:flex-start;gap:7px;';
+    row.className = 'checkline repeat-row';
 
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.id = 'nupRepeatSamePage';
-    input.style.marginTop = '2px';
 
     const copy = document.createElement('div');
-    copy.style.cssText = 'display:grid;gap:5px;min-width:0;flex:1;';
+    copy.className = 'repeat-copy';
 
     const title = document.createElement('label');
     title.htmlFor = 'nupRepeatSamePage';
-    title.textContent = '반복배치';
-    title.style.cssText = 'font-size:11px;color:#1f2937;font-weight:850;cursor:pointer;';
+    title.textContent = '같은 페이지로 한 면 채우기';
 
     const controls = document.createElement('div');
-    controls.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+    controls.className = 'repeat-counts';
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', '반복배치 개수');
     [2, 4].forEach(count => {
@@ -144,7 +133,6 @@
       button.dataset.repeatCount = String(count);
       button.textContent = `${count}개`;
       button.className = 'nup-repeat-count-btn';
-      button.style.cssText = 'border:1px solid #bfdbfe;border-radius:6px;padding:5px 13px;font-size:10px;font-weight:850;color:#1d4ed8;background:#fff;cursor:pointer;';
       button.addEventListener('click', () => {
         setRepeatCount(count, { schedule: true, persist: true });
         if (isEnabled()) setTimeout(refreshPreviewSummary, 0);
@@ -154,7 +142,7 @@
 
     const hint = document.createElement('small');
     hint.id = 'nupRepeatHint';
-    hint.style.cssText = 'font-size:9px;line-height:1.45;color:#64748b;font-weight:650;';
+    hint.className = 'hint';
 
     copy.append(title, controls, hint);
     row.append(input, copy);

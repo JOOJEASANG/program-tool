@@ -24,11 +24,12 @@ def test_phase9_favicon_asset_and_deploy_inventory():
     assert "index.html" in inject.DEPLOY_HTML
     assert "print-checker/index.html" in inject.DEPLOY_HTML
     assert "ai-design-maker/index.html" in inject.DEPLOY_HTML
+    assert "ai-design-maker/bleed.html" in inject.PROTECTED_HTML
     assert "smart-print-layout/index.html" in inject.DEPLOY_HTML
     assert "pdf-suite/index.html" in inject.DEPLOY_HTML
     assert "pdf-editor/index.html" in inject.DEPLOY_HTML
     assert "pdf-editor-advanced/index.html" in inject.DEPLOY_HTML
-    assert "pdf-preflight/index.html" in inject.DEPLOY_HTML
+    assert "pdf-preflight/index.html" not in inject.DEPLOY_HTML
     assert "tools/pdf-editor.html" in inject.DEPLOY_HTML
     assert "tools/preflight.html" not in inject.DEPLOY_HTML
     assert "tools/pdf-Checker.html" not in inject.DEPLOY_HTML

@@ -3,87 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>PDF 고급 편집 · Program Studio</title>
-  <link rel="stylesheet" href="/css/pdf-editor-advanced.css?v=20260909-1">
-  <link rel="stylesheet" href="/css/pdf-editor-advanced-parity.css?v=20260909-1">
+  <title>PDF편집 · Program Studio</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/pdf-editor-advanced.css?v=20261223-1">
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-  <script src="/js/pdf-editor-advanced/firebase-bootstrap.js?v=20260909-1"></script>
-  <link rel="stylesheet" href="/css/program-suite-ux-20261116.css?v=20261116-1">
+  <script src="/js/pdf-editor-advanced/firebase-bootstrap.js?v=20261223-1"></script>
 </head>
 <body data-pdf-advanced-standalone="1">
   <div class="advanced-app" id="advancedApp">
-    <aside class="advanced-sidebar" aria-label="PDF 고급 편집 도구">
-      <div class="sidebar-top">
-        <div class="top-actions">
-          <a class="icon-btn advanced-nav-icon" id="advancedHomeBtn" href="/index.html" title="프로그램 목록" aria-label="프로그램 목록">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-          </a>
-          <button class="icon-btn advanced-session-btn" id="advancedSessionSaveBtn" type="button">편집저장</button>
-          <button class="icon-btn advanced-session-btn" id="advancedSessionLoadBtn" type="button">편집불러오기</button>
-          <button class="icon-btn advanced-nav-icon" id="logoutBtn" type="button" title="로그아웃" aria-label="로그아웃">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H8"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <section class="tool-section upload-section">
-        <div class="section-title">파일</div>
+    <nav class="ps-rail" aria-label="PDF편집 도구">
+      <a id="advancedHomeBtn" href="/index.html">홈</a>
+      <button id="advancedSessionSaveBtn" type="button">편집저장</button>
+      <button id="advancedSessionLoadBtn" type="button">불러오기</button>
+      <button id="logoutBtn" type="button">로그아웃</button>
+    </nav>
+    <aside class="advanced-sidebar" aria-label="PDF편집 설정">
+      <section class="tool-section upload-section" data-ps-tool="file">
         <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
         <button id="uploadBtn" class="upload-zone" type="button" aria-controls="fileInput" aria-label="PDF 파일 선택">
-          <span class="upload-icon" aria-hidden="true">📂</span>
-          <span class="upload-text">PDF 파일 클릭 또는 드래그</span>
-          <span class="upload-sub">여러 파일을 연속으로 추가할 수 있습니다</span>
+          <span class="upload-icon" aria-hidden="true"></span>
+          <span class="upload-text">PDF 파일 선택</span>
+          <span class="upload-sub">끌어다 놓아도 됩니다. 여러 파일을 이어서 추가할 수 있습니다.</span>
         </button>
-        <button id="clearAllBtn" class="secondary-btn" type="button" disabled>전체 비우기</button>
         <div class="status-line" id="statusLine" role="status">PDF 파일을 불러와 주세요.</div>
+        <button id="clearAllBtn" class="secondary-btn ps-danger" type="button" disabled>전체 비우기</button>
       </section>
 
-      <section class="tool-section page-section">
-        <div class="section-title-row">
-          <span class="section-title">페이지</span>
-          <span id="pageCountBadge" class="badge">0</span>
-        </div>
-        <div id="pageList" class="page-list" aria-label="페이지 목록"></div>
-      </section>
-
-      <section class="tool-section" id="pageEditSection">
-        <div class="section-title">선택 페이지 편집</div>
+      <section class="tool-section" id="pageEditSection" data-ps-tool="rotate">
         <div class="button-grid four">
-          <button id="undoBtn" class="tool-btn" type="button" disabled>실행취소</button>
-          <button id="redoBtn" class="tool-btn" type="button" disabled>다시실행</button>
-          <button id="rotateLeftBtn" class="tool-btn" type="button" disabled>↶ 90°</button>
-          <button id="rotateRightBtn" class="tool-btn" type="button" disabled>↷ 90°</button>
+          <button id="rotateLeftBtn" class="tool-btn" type="button" disabled>왼쪽 90°</button>
+          <button id="rotateRightBtn" class="tool-btn" type="button" disabled>오른쪽 90°</button>
         </div>
+      </section>
 
-        <label class="field-label" for="scaleRange">확대 · 축소 <output id="scaleValue">100%</output></label>
+      <section class="tool-section" data-ps-tool="move">
+        <label class="field-label" for="scaleRange">크기 <output id="scaleValue">100%</output></label>
         <input id="scaleRange" type="range" min="50" max="300" value="100" step="1" disabled>
-
-        <label class="field-label" for="offsetXRange">좌 · 우 이동 <output id="offsetXValue">0.0 mm</output></label>
+        <label class="field-label" for="offsetXRange">좌우 이동 <output id="offsetXValue">0.0 mm</output></label>
         <input id="offsetXRange" type="range" min="-100" max="100" value="0" step="0.5" disabled>
-
-        <label class="field-label" for="offsetYRange">상 · 하 이동 <output id="offsetYValue">0.0 mm</output></label>
+        <label class="field-label" for="offsetYRange">위아래 이동 <output id="offsetYValue">0.0 mm</output></label>
         <input id="offsetYRange" type="range" min="-100" max="100" value="0" step="0.5" disabled>
+        <p class="hint">미리보기의 모서리를 끌면 크기가, 안쪽을 끌면 위치가 바뀝니다.</p>
+      </section>
 
-        <div class="sub-title">잘라내기 (%)</div>
+      <section class="tool-section" data-ps-tool="crop">
+        <div class="sub-title">가장자리 잘라내기 (%)</div>
         <div class="number-grid four">
           <label>왼쪽<input id="cropLeft" type="number" min="0" max="90" value="0" step="0.5" disabled></label>
           <label>위<input id="cropTop" type="number" min="0" max="90" value="0" step="0.5" disabled></label>
           <label>오른쪽<input id="cropRight" type="number" min="0" max="90" value="0" step="0.5" disabled></label>
           <label>아래<input id="cropBottom" type="number" min="0" max="90" value="0" step="0.5" disabled></label>
         </div>
-        <div class="button-grid two">
-          <button id="eraseModeBtn" class="tool-btn accent" type="button" disabled>부분 지우기</button>
-          <button id="resetPageBtn" class="tool-btn" type="button" disabled>페이지 보정 초기화</button>
-        </div>
-        <p class="hint">모서리를 드래그하면 크기 조절, 변을 안쪽으로 드래그하면 잘라내기입니다. 부분 지우기는 인쇄용 흰색 덮기이며 보안 삭제가 아닙니다.</p>
+        <p class="hint">미리보기의 변을 안쪽으로 끌어도 잘라낼 수 있습니다.</p>
+        <div class="sub-title">부분 지우기</div>
+        <button id="eraseModeBtn" class="tool-btn accent" type="button" disabled>부분 지우기</button>
+        <p class="hint">켠 뒤 지울 곳을 끌어서 덮습니다. 인쇄용 흰색 덮기이며, 내용을 없애는 보안 삭제가 아닙니다.</p>
       </section>
 
-      <section class="tool-section">
-        <div class="section-title">여백</div>
+      <section class="tool-section" id="advancedTrimSection" data-ps-tool="paper">
+        <div class="sub-title">재단 크기 (필요할 때만)</div>
+        <div class="advanced-trim-inputs">
+          <label>가로 mm<input id="advancedTrimWidth" type="number" min="1" max="1200" step="0.1"></label>
+          <label>세로 mm<input id="advancedTrimHeight" type="number" min="1" max="1200" step="0.1"></label>
+          <button id="advancedTrimAuto" type="button">지우기</button>
+        </div>
+        <p class="hint">재단표시를 넣을 때 쓰는 완성 크기입니다. PDF 페이지 크기는 바뀌지 않습니다.</p>
+      </section>
+
+      <section class="tool-section" data-ps-tool="paper">
+        <div class="sub-title">여백 (mm)</div>
         <div class="number-grid four">
           <label>왼쪽<input id="marginLeft" type="number" min="0" max="80" value="0" step="0.5"></label>
           <label>위<input id="marginTop" type="number" min="0" max="80" value="0" step="0.5"></label>
@@ -92,17 +85,17 @@
         </div>
         <label class="facing-row" for="facingPages">
           <input id="facingPages" type="checkbox">
-          <span><strong>양면 마주보기 (짝수 페이지 좌우 반전)</strong><small id="facingHint">좌·우 여백이 다를 때 짝수 페이지에서 서로 반전합니다.</small></span>
+          <span><strong>양면 문서 여백 맞춤</strong><small id="facingHint">좌·우 여백이 다를 때 짝수 페이지에서 서로 반전합니다.</small></span>
         </label>
         <p class="hint">출력 페이지 크기는 유지하고 내용이 들어갈 영역에 여백을 확보합니다.</p>
       </section>
 
-      <section class="tool-section">
+      <section class="tool-section" data-ps-tool="head">
         <label class="toggle-row"><input id="hfEnabled" type="checkbox"><span>머리말 · 꼬리말</span></label>
         <div id="hfOptions" class="option-body disabled-block">
           <div class="number-grid three compact-fields">
-            <label>적용 시작 페이지<input id="hfStartPage" type="number" min="1" max="1000000" step="1" value="1"></label>
-            <label>적용 끝 페이지<input id="hfEndPage" type="number" min="1" max="1000000" step="1" placeholder="마지막까지"></label>
+            <label>시작 페이지<input id="hfStartPage" type="number" min="1" max="1000000" step="1" value="1"></label>
+            <label>끝 페이지<input id="hfEndPage" type="number" min="1" max="1000000" step="1" placeholder="마지막까지"></label>
             <label>적용 페이지<select id="hfApplyTo"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></label>
           </div>
           <div class="sub-title">머리말</div>
@@ -129,7 +122,7 @@
         </div>
       </section>
 
-      <section class="tool-section">
+      <section class="tool-section" data-ps-tool="number">
         <label class="toggle-row"><input id="pnEnabled" type="checkbox"><span>페이지 번호</span></label>
         <div id="pnOptions" class="option-body disabled-block">
           <div class="select-grid two">
@@ -153,45 +146,51 @@
             </label>
           </div>
           <div class="number-grid four compact-fields">
-            <label>첫 표시 번호<input id="pnStart" type="number" value="1" step="1"></label>
+            <label>첫 번호<input id="pnStart" type="number" value="1" step="1"></label>
             <label>글자<input id="pnFontSize" type="number" min="5" max="72" value="10" step="0.5"></label>
             <label>간격<input id="pnMargin" type="number" min="0" max="80" value="5" step="0.5"></label>
             <label>색상<input id="pnColor" type="color" value="#333333"></label>
           </div>
           <div class="number-grid three compact-fields">
-            <label>적용 시작 페이지<input id="pnStartPage" type="number" min="1" max="1000000" step="1" value="1"></label>
-            <label>적용 끝 페이지<input id="pnEndPage" type="number" min="1" max="1000000" step="1" placeholder="마지막까지"></label>
+            <label>시작 페이지<input id="pnStartPage" type="number" min="1" max="1000000" step="1" value="1"></label>
+            <label>끝 페이지<input id="pnEndPage" type="number" min="1" max="1000000" step="1" placeholder="마지막까지"></label>
             <label>적용 페이지<select id="pnApplyTo"><option value="all">전체</option><option value="odd">홀수만</option><option value="even">짝수만</option></select></label>
           </div>
-          <p class="hint">예: 적용 시작 3, 첫 표시 번호 1 → 3페이지에 1 표시. 끝을 비우면 마지막까지 적용합니다.</p>
+          <p class="hint">예: 시작 페이지 3, 첫 번호 1이면 3페이지에 1이 찍힙니다. 끝을 비우면 마지막까지 적용합니다.</p>
           <label class="check-row"><input id="pnExcludeFirst" type="checkbox"> 첫 페이지에는 번호 표시 안 함</label>
           <label class="check-row"><input id="pnAutoReserve" type="checkbox"> 페이지 번호 공간 자동 확보</label>
           <p class="hint">자동 확보 시 본문 영역이 줄어듭니다. 실제 크기 배치에서는 내용이 잘릴 수 있으므로 미리보기를 확인하세요.</p>
         </div>
       </section>
-
-      <section class="tool-section output-section">
-        <button id="downloadBtn" class="download-btn" type="button" disabled>편집 PDF 다운로드</button>
-      </section>
     </aside>
 
-    <main class="advanced-workspace">
-      <div class="workspace-toolbar">
-        <div id="selectionLabel">PDF를 불러오면 편집 화면이 표시됩니다.</div>
+    <main class="advanced-workspace ps-main">
+      <div class="workspace-toolbar ps-topbar">
+        <button id="undoBtn" class="ps-icon" type="button" title="실행 취소" aria-label="실행 취소" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16M5 11.5h9a5.5 5.5 0 0 1 5.5 5.5v1.5"/></svg></button>
+        <button id="redoBtn" class="ps-icon" type="button" title="다시 실행" aria-label="다시 실행" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l4.5 4.5L15 16M19 11.5h-9A5.5 5.5 0 0 0 4.5 17v1.5"/></svg></button>
+        <button id="resetPageBtn" class="tool-btn" type="button" disabled>이 페이지 원래대로</button>
+        <div id="selectionLabel" class="ps-title">PDF를 불러오면 편집 화면이 표시됩니다.</div>
+        <span class="ps-space"></span>
         <div class="toolbar-actions">
-          <button id="workspaceEditViewBtn" type="button" aria-pressed="true" title="전체 편집 보기" aria-label="전체 편집 보기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></button>
-          <button id="workspaceOutputViewBtn" type="button" aria-pressed="false" title="출력 결과 보기" aria-label="출력 결과 보기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
-          <button id="zoomOutBtn" type="button" title="축소" aria-label="축소"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6"/></svg></button>
-          <span id="zoomLabel" aria-live="polite">맞춤</span>
-          <button id="zoomInBtn" type="button" title="확대" aria-label="확대"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6m-3-3v6"/></svg></button>
-          <button id="zoomFitBtn" type="button" title="화면 맞춤" aria-label="화면 맞춤"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+          <div class="ps-group">
+            <button id="workspaceEditViewBtn" type="button" aria-pressed="true" title="편집 손잡이를 보며 작업합니다">편집</button>
+            <button id="workspaceOutputViewBtn" type="button" aria-pressed="false" title="저장될 모습을 봅니다">출력 결과</button>
+          </div>
+          <div class="ps-group">
+            <button id="zoomOutBtn" class="ps-icon" type="button" title="축소" aria-label="축소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <span id="zoomLabel" aria-live="polite">맞춤</span>
+            <button id="zoomInBtn" class="ps-icon" type="button" title="확대" aria-label="확대"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="zoomFitBtn" class="ps-icon" type="button" title="화면 맞춤" aria-label="화면 맞춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/></svg></button>
+          </div>
         </div>
+        <button id="advancedWorkspaceResetBtn" class="ps-danger" type="button" title="불러온 PDF는 두고 편집 내용과 출력 설정만 처음으로 되돌립니다" disabled>편집 초기화</button>
+        <button id="downloadBtn" class="ps-navy" type="button" disabled>PDF 저장</button>
       </div>
       <div id="workspaceOverflowNotice" role="status" hidden></div>
       <div id="previewScroll" class="preview-scroll">
-        <div id="emptyState" class="empty-state">
-          <strong>PDF 고급 편집</strong>
-          <span>왼쪽에서 PDF 파일을 불러와 주세요.</span>
+        <div id="emptyState" class="empty-state ps-empty">
+          <strong>편집할 PDF를 올려 주세요</strong>
+          <span>왼쪽 ‘파일’에서 고르거나 이곳에 끌어다 놓으면 됩니다.</span>
         </div>
         <div id="pageStage" class="page-stage" hidden>
           <canvas id="previewCanvas"></canvas>
@@ -210,19 +209,41 @@
           </div>
         </div>
       </div>
+      <div id="advancedCanvasStatusBar" class="ps-statusbar">
+        <span class="advanced-size-block actual">원본 <b id="advancedActualSizeText">-</b></span>
+        <span class="advanced-size-block trim">재단 <b id="advancedTrimPresetText">미입력</b></span>
+        <span class="advanced-size-block">출력 <b id="advancedCanvasPaperText">-</b></span>
+        <span class="ps-space"></span>
+        <span id="advancedTrimStatus" class="advanced-trim-status">PDF를 불러와 주세요</span>
+      </div>
       <div id="busyOverlay" class="busy-overlay" hidden>
         <div class="spinner"></div>
         <strong id="busyText">처리 중...</strong>
       </div>
     </main>
+
+    <aside class="advanced-page-sidebar ps-dock" aria-label="페이지 목록">
+      <section class="page-section">
+        <div class="section-title-row">
+          <span class="section-title">페이지 <span id="pageCountBadge" class="badge">0</span></span>
+          <div id="pairNav" class="pair-nav">
+            <button id="pairPrevBtn" type="button" title="이전 페이지" aria-label="이전 페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+            <span id="pairPageLabel" aria-live="polite">0 / 0</span>
+            <button id="pairNextBtn" type="button" title="다음 페이지" aria-label="다음 페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div id="pageList" class="page-list" aria-label="페이지 목록"></div>
+      </section>
+    </aside>
   </div>
 
-  <script defer src="/js/shared-paper-favorites.js?v=20261124-1"></script>
-  <script type="module" src="/js/pdf-editor-advanced/app.js?v=20261211-1"></script>
-  <script type="module" src="/js/pdf-editor-advanced/facing-upload.js?v=20261027-2"></script>
-  <script type="module" src="/js/pdf-editor-advanced/workspace-input-polish.js?v=20261027-2"></script>
-  <script type="module" src="/js/pdf-editor-advanced/session-persistence.js?v=20261211-1"></script>
-  <script type="module" src="/js/pdf-editor-advanced/page-overlays.js?v=20260909-1"></script>
+  <script defer src="/js/studio-rail.js?v=20261223-1"></script>
+  <script defer src="/js/shared-paper-favorites.js?v=20261223-1"></script>
+  <script type="module" src="/js/pdf-editor-advanced/app.js?v=20261223-1"></script>
+  <script type="module" src="/js/pdf-editor-advanced/facing-upload.js?v=20261223-1"></script>
+  <script type="module" src="/js/pdf-editor-advanced/workspace-input-polish.js?v=20261223-1"></script>
+  <script type="module" src="/js/pdf-editor-advanced/session-persistence.js?v=20261223-1"></script>
+  <script type="module" src="/js/pdf-editor-advanced/page-overlays.js?v=20261223-1"></script>
   <script type="module" src="/js/pdf-editor-advanced/page-overlays-runtime-fix.js?v=20260909-2"></script>
 </body>
 </html>

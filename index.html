@@ -6,188 +6,42 @@
 <title>Program Studio · 인쇄·출력 실무 도구</title>
 <meta name="description" content="PDF·이미지의 인쇄 도련과 배경을 보완하고, PDF 편집·배치·유틸리티를 제공하는 인쇄 작업 도구입니다">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<style>
-:root{--sb-w:252px;--tb-h:78px;--sb-bg:#0c1526;--sb-hover:rgba(255,255,255,.07);--sb-active:#1e40af;--sb-text:#b0c6de;--sb-dim:#7a96b4;--sb-border:rgba(255,255,255,.1);--bg:#f0f4f8;--card:#fff;--accent:#2563eb;--accent-d:#1d4ed8;--t1:#0f172a;--t2:#475569;--t3:#94a3b8;--line:#e2e8f0;--r:16px}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:Pretendard,"Noto Sans KR",sans-serif;color:var(--t1);background:var(--bg);line-height:1;min-height:100vh}
-.hidden{display:none!important}
-
-#loading{position:fixed;inset:0;background:#fff;display:grid;place-items:center;z-index:9999}
-.spin{width:36px;height:36px;border:3px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;animation:sp .7s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-
-.app{display:flex;min-height:100vh}
-.sidebar{width:var(--sb-w);flex:0 0 var(--sb-w);background:var(--sb-bg);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:200;transition:transform .25s ease}
-.sb-logo{height:var(--tb-h);display:flex;align-items:center;gap:11px;padding:0 18px;text-decoration:none;border-bottom:1px solid var(--sb-border);flex:0 0 var(--tb-h)}
-.sb-mark{width:36px;height:36px;background:linear-gradient(135deg,#1e40af,#0ea5e9);border-radius:10px;display:grid;place-items:center;flex:0 0 36px}
-.sb-mark svg{width:22px;height:22px}
-.sb-brand{display:flex;flex-direction:column}
-.sb-name{font-size:15px;font-weight:900;color:#fff;letter-spacing:-.3px}
-.sb-sub{font-size:9px;font-weight:800;color:var(--sb-dim);letter-spacing:1.2px;margin-top:3px;text-transform:uppercase}
-.sb-nav{flex:1;overflow-y:auto;padding:16px 10px;scrollbar-width:none}
-.sb-nav::-webkit-scrollbar{display:none}
-.sb-section-label{font-size:10px;font-weight:800;color:var(--sb-dim);letter-spacing:1px;padding:0 10px;margin:0 0 6px;text-transform:uppercase}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--sb-text);font:700 13px Pretendard,sans-serif;cursor:pointer;text-align:left;transition:background .15s,color .15s;margin-bottom:2px}
-.nav-item:hover{background:var(--sb-hover);color:#dde8f2}
-.nav-item.active{background:var(--sb-active);color:#fff}
-.nav-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:13px;flex:0 0 28px;background:rgba(255,255,255,.07)}
-.nav-item.active .nav-icon{background:rgba(255,255,255,.2)}
-.nav-count{margin-left:auto;font-size:10px;font-weight:800;background:rgba(255,255,255,.1);padding:2px 7px;border-radius:999px}
-.nav-item.active .nav-count{background:rgba(255,255,255,.25)}
-.sb-divider{height:1px;background:var(--sb-border);margin:10px 10px}
-.sb-bottom{padding:12px 10px;border-top:1px solid var(--sb-border)}
-.sb-user{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:default}
-.sb-avatar{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#1e40af,#0ea5e9);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:900;flex:0 0 32px;overflow:hidden}
-.sb-avatar img{width:100%;height:100%;object-fit:cover}
-.sb-user-info{flex:1;min-width:0}
-.sb-user-name{font-size:12px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sb-user-email{font-size:10px;color:var(--sb-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sb-logout-btn{width:100%;padding:9px 10px;border:0;background:transparent;color:var(--sb-dim);font:700 12px Pretendard;border-radius:8px;cursor:pointer;text-align:left;margin-top:4px;transition:background .15s,color .15s}
-.sb-logout-btn:hover{background:rgba(239,68,68,.15);color:#f87171}
-#sbAdmin{display:block;text-decoration:none;color:#b0c6de;line-height:1.5}
-#sbAdmin:hover{background:var(--sb-hover);color:#fff}
-.sb-login-link{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;background:var(--accent);color:#fff;text-decoration:none;border-radius:10px;font:800 13px Pretendard;transition:background .15s}
-.sb-login-link:hover{background:var(--accent-d)}
-.sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:199}
-.sb-overlay.open{display:block}
-.main{flex:1;margin-left:var(--sb-w);display:flex;flex-direction:column;min-height:100vh}
-.topbar{min-height:var(--tb-h);height:auto;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:12px 28px;position:sticky;top:0;z-index:100;box-shadow:0 4px 18px rgba(15,23,42,.035);backdrop-filter:blur(12px)}
-.menu-toggle{display:none;width:38px;height:38px;border:0;background:transparent;border-radius:9px;font-size:18px;cursor:pointer;color:var(--t2);align-items:center;justify-content:center}
-.menu-toggle:hover{background:var(--bg)}
-.topbar-title{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;min-width:158px}
-.topbar-kicker{font-size:8px;font-weight:950;letter-spacing:1.35px;color:#2563eb;text-transform:uppercase}
-.topbar-heading{font-size:14px;font-weight:950;letter-spacing:-.25px;color:var(--t1);white-space:nowrap}
-.topbar-divider{width:1px;height:32px;background:var(--line);flex:0 0 1px}
-.search-wrap{flex:1;max-width:460px;display:flex;align-items:center;gap:9px;background:#f3f6f9;border:1px solid transparent;border-radius:10px;padding:0 13px;height:38px;transition:background .15s}
-.search-wrap:focus-within{border-color:transparent;background:#f3f6f9;box-shadow:none}
-.search-icon{color:var(--t3);font-size:13px;flex:0 0 auto}
-.search{flex:1;border:0;background:transparent;font:500 13px Pretendard;color:var(--t1);outline:none;box-shadow:none;min-width:0}
-html.ps-ui-v2 .search:focus,html.ps-ui-v2 .search:focus-visible{outline:0!important;box-shadow:none!important}
-.search::placeholder{color:var(--t3)}
-.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.topbar-login{display:flex;align-items:center;gap:8px}
-.tb-btn{padding:9px 15px;border-radius:10px;font:800 12px Pretendard;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:.15s;white-space:nowrap}
-.tb-outline{border:1.5px solid var(--line);background:#fff;color:var(--t2)}
-.tb-outline:hover{border-color:#94a3b8}
-.tb-primary{border:0;background:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(37,99,235,.18)}
-.tb-primary:hover{background:var(--accent-d)}
-.topbar-user{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;position:relative;background:#fff;transition:border-color .15s;user-select:none}
-.topbar-user:hover{border-color:#94a3b8}
-.tb-avatar{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#1e40af,#0ea5e9);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden;flex:0 0 30px}
-.tb-avatar img{width:100%;height:100%;object-fit:cover}
-.tb-user-name{font-size:12px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb-caret{font-size:10px;color:var(--t3)}
-.tb-dropdown{display:none;position:absolute;right:0;top:calc(100% + 8px);width:220px;background:#fff;border:1.5px solid var(--line);border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.12);padding:6px;z-index:300}
-.topbar-user.open .tb-dropdown{display:block}
-.tb-drop-head{padding:10px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
-.tb-drop-name{font-size:13px;font-weight:900}
-.tb-drop-email{font-size:10px;color:var(--t3);margin-top:2px}
-.tb-drop-btn{width:100%;border:0;background:transparent;padding:9px 10px;text-align:left;font:700 12px Pretendard;color:var(--t2);border-radius:8px;cursor:pointer;transition:background .12s;display:block}
-.tb-drop-btn:hover{background:var(--bg)}
-.tb-drop-danger{color:#dc2626}
-.tb-drop-danger:hover{background:#fef2f2!important}
-.content{padding:28px 32px 60px;flex:1}
-.banner{background:#fff;border:1.5px solid var(--line);border-radius:var(--r);padding:20px 24px;display:flex;align-items:center;gap:18px;margin-bottom:24px}
-.banner-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:0 0 48px}
-.banner-icon.blue{background:linear-gradient(135deg,#1e40af,#0ea5e9)}
-.banner-icon.amber{background:linear-gradient(135deg,#b45309,#f59e0b)}
-.banner-icon.green{background:linear-gradient(135deg,#15803d,#22c55e)}
-.banner-body{flex:1}
-.banner-title{font-size:15px;font-weight:950;margin-bottom:5px}
-.banner-desc{font-size:13px;color:var(--t2);line-height:1.55}
-.banner.amber-frame{border-color:#fde68a;background:#fffbeb}
-.banner.green-frame{border-color:#bbf7d0;background:#f0fdf4}
-.quick-section{margin-bottom:28px}
-.quick-label{font-size:10px;font-weight:900;color:var(--t3);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px}
-.quick-row{display:flex;gap:8px;flex-wrap:wrap}
-.quick-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:800 12px Pretendard;cursor:pointer;text-decoration:none;color:var(--t1);transition:.15s;white-space:nowrap}
-.quick-chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.12)}
-.quick-dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
-.programs-header{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
-.programs-header h2{font-size:20px;font-weight:950}
-.prog-count{font-size:12px;font-weight:800;color:var(--t3);background:var(--bg);padding:3px 9px;border-radius:999px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.prog-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);text-decoration:none;color:inherit;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
-.prog-card:hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.1),0 14px 36px rgba(0,0,0,.1);border-color:#cbd5e1}
-.card-header{height:84px;display:flex;align-items:center;padding:0 22px;gap:14px}
-.card-icon-wrap{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:22px;flex:0 0 46px}
-.card-cat{font-size:9px;font-weight:900;color:rgba(255,255,255,.7);letter-spacing:1.2px;text-transform:uppercase}
-.card-body{padding:18px 22px;flex:1;display:flex;flex-direction:column}
-.card-name{font-size:15px;font-weight:950;margin-bottom:8px;line-height:1.25;color:var(--t1)}
-.card-desc{font-size:12px;color:var(--t2);line-height:1.65;flex:1}
-.card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:14px}
-.card-tag{font-size:10px;font-weight:800;background:var(--bg);color:var(--t2);border-radius:6px;padding:4px 8px}
-.card-footer{padding:12px 22px 18px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--bg)}
-.card-status-badge{font-size:10px;font-weight:950;padding:5px 10px;border-radius:999px;background:#f0fdf4;color:#15803d}
-.card-cta{font-size:12px;font-weight:900;display:flex;align-items:center;gap:4px}
-.empty-state{grid-column:1/-1;text-align:center;padding:60px 20px}
-.empty-icon{font-size:40px;margin-bottom:14px}
-.empty-text{font-size:14px;font-weight:800;color:var(--t2);margin-bottom:6px}
-.empty-hint{font-size:12px;color:var(--t3)}
-.footer{background:#08172d;color:rgba(255,255,255,.5);padding:22px 32px;font-size:12px}
-.footer-inner{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.footer-brand{color:#fff;font-weight:900;font-size:13px}
-.footer-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.footer-link{border:0;background:transparent;color:rgba(255,255,255,.5);font:700 11px Pretendard;cursor:pointer;padding:3px 0;transition:color .15s}
-.footer-link:hover{color:#fff;text-decoration:underline}
-.legal-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(3,12,28,.68);backdrop-filter:blur(6px)}
-.legal-modal.open{display:flex}
-.legal-dialog{width:min(900px,100%);height:min(82vh,850px);background:#fff;border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
-.legal-head{height:58px;flex:0 0 58px;display:flex;align-items:center;padding:0 18px 0 22px;border-bottom:1px solid var(--line)}
-.legal-head h2{font-size:15px}
-.legal-close{margin-left:auto;width:34px;height:34px;border:0;border-radius:9px;background:var(--bg);font-size:20px;cursor:pointer}
-.legal-frame{width:100%;flex:1;border:0;background:#fff}
-@media(max-width:1200px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar-title{min-width:145px}.topbar-heading{font-size:13px}}
-@media(max-width:900px){.topbar-title{display:none}.topbar-divider{display:none}}
-@media(max-width:768px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.menu-toggle{display:flex}.content{padding:20px 16px 48px}.topbar{padding:10px 16px;gap:10px;flex-wrap:wrap}.search-wrap{order:10;max-width:none;flex:1 0 100%;height:40px}.topbar-right{margin-left:auto}.topbar-login .tb-btn:first-child{display:none}.grid{grid-template-columns:1fr}.footer{padding:20px 16px}}
-@media(max-width:520px){.banner{flex-direction:column;align-items:flex-start;gap:14px}.quick-chip{font-size:11px;padding:8px 11px}.tb-user-name{display:none}}
-</style>
-<link rel="stylesheet" href="/css/studio-workspace.css?v=20261012-2">
-  <link rel="stylesheet" href="/css/program-suite-ux-20261116.css?v=20261116-1">
+<link rel="stylesheet" href="/css/studio-workspace.css?v=20261223-1">
 </head>
 <body data-home-suite="categorized-programs-v2">
 <div id="loading"><div class="spin"></div></div>
 <div class="app">
 <aside class="sidebar" id="sidebar" aria-label="프로그램 탐색 사이드바">
-  <a class="sb-logo" href="index.html" aria-label="Program Studio 홈">
-    <div class="sb-mark"><svg viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M27 2.7 47.8 14.7v24L27 50.7 6.2 38.7v-24L27 2.7Z" fill="rgba(255,255,255,.8)"/><path d="M17.2 15.3h10.4c6 0 9.7 3.2 9.7 8.3 0 5.3-3.9 8.7-10 8.7h-4.4v6.3h-5.7V15.3Zm5.7 4.8v7.4H27c2.8 0 4.4-1.3 4.4-3.8 0-2.3-1.6-3.6-4.4-3.6h-4.1Z" fill="white"/></svg></div>
-    <div class="sb-brand"><span class="sb-name">Program Studio</span><span class="sb-sub">Print Studio</span></div>
-  </a>
-  <nav class="sb-nav" aria-label="카테고리 탐색">
-    <div class="sb-section-label">프로그램</div>
-    <button class="nav-item active" data-cat="all" type="button"><span class="nav-icon">◆</span>전체 프로그램<span class="nav-count" id="cnt-all">6</span></button>
-    <div class="sb-divider"></div>
-    <div class="sb-section-label">작업 분야</div>
-    <button class="nav-item" data-cat="design" type="button"><span class="nav-icon">▧</span>디자인 보완<span class="nav-count" id="cnt-design">1</span></button>
-    <button class="nav-item" data-cat="edit" type="button"><span class="nav-icon">✂️</span>문서 편집<span class="nav-count" id="cnt-edit">4</span></button>
-    <button class="nav-item" data-cat="utility" type="button"><span class="nav-icon">🧰</span>PDF 유틸리티<span class="nav-count" id="cnt-utility">1</span></button>
+  <a class="sb-logo" href="index.html" aria-label="Program Studio 홈"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5h7.5v14H3.5zM13 5h7.5v14H13zM1.5 2.5v1.2M22.5 2.5v1.2M1.5 20.3v1.2M22.5 20.3v1.2"/></svg></span><span class="sb-name">Program Studio</span></a>
+  <nav class="sb-nav" aria-label="작업 분야">
+    <button class="nav-item active" data-cat="all" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>전체 프로그램<span class="nav-count" id="cnt-all">6</span></button>
+    <button class="nav-item" data-cat="design" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h7.5v14H3.5zM13 5h7.5v14H13zM15.5 9h2.5"/></svg>표지 디자인<span class="nav-count" id="cnt-design">1</span></button>
+    <button class="nav-item" data-cat="edit" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></svg>문서 편집<span class="nav-count" id="cnt-edit">4</span></button>
+    <button class="nav-item" data-cat="utility" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h13M13 4l3.5 3.5L13 11M20.5 16.5h-13M11 13l-3.5 3.5L11 20"/></svg>PDF 유틸리티<span class="nav-count" id="cnt-utility">1</span></button>
   </nav>
   <div class="sb-bottom">
     <div class="sb-user hidden" id="sbUser"><div class="sb-avatar" id="sbAvatar"></div><div class="sb-user-info"><div class="sb-user-name" id="sbUserName"></div><div class="sb-user-email" id="sbUserEmail"></div></div></div>
     <a class="sb-logout-btn hidden" id="sbAdmin" href="admin.html">관리자 페이지</a>
     <button class="sb-logout-btn hidden" id="sbLogout" type="button">로그아웃</button>
-    <a class="sb-login-link" href="login.html" id="sbLogin">로그인 · 시작하기 →</a>
+    <a class="sb-login-link" href="login.html" id="sbLogin">로그인</a>
   </div>
 </aside>
 <div class="sb-overlay" id="sbOverlay"></div>
 <div class="main">
   <header class="topbar">
-    <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false">☰</button>
-    <div class="topbar-title" aria-label="Program Studio 인쇄 출력 실무 도구"><span class="topbar-kicker">Print Workspace</span><strong class="topbar-heading">인쇄·출력 실무 도구</strong></div>
-    <span class="topbar-divider" aria-hidden="true"></span>
-    <div class="search-wrap"><span class="search-icon">🔍</span><input class="search" type="text" id="search" placeholder="프로그램 이름이나 필요한 기능을 검색하세요" autocomplete="off" aria-label="프로그램 검색"></div>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="메뉴 열기" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 4.3a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"/></svg><input class="search" type="text" id="search" placeholder="이름이나 필요한 작업으로 찾기" autocomplete="off" aria-label="프로그램 검색"></div>
     <div class="topbar-right" aria-label="빠른 실행"></div>
   </header>
   <div class="content" id="mainContent">
     <section class="studio-welcome" aria-labelledby="welcomeTitle">
-      <div><span class="studio-eyebrow">YOUR PRINT WORKSPACE</span><h1 id="welcomeTitle">좋은 결과물, 더 간단한 작업.</h1><p>고객 파일 보정부터 인쇄 직전까지.<br>오늘 해야 할 일을 고르면 알맞은 도구로 연결해 드립니다.</p><a class="studio-start" href="#programStart">작업 시작하기 <span aria-hidden="true">↗</span></a></div>
-      <div class="studio-art" aria-hidden="true"><div class="art-grid"></div><div class="art-sheet art-back"><i></i><i></i><i></i></div><div class="art-sheet art-front"><span>PRINT<br>BEAUTIFULLY.</span><b>PS / 01</b><div class="art-circle"></div></div><span class="art-caption">IDEA → DESIGN → PRINT</span></div>
+      <h1 id="welcomeTitle">어떤 작업을 할까요?</h1>
+      <p>필요한 프로그램을 고르면 바로 작업 화면이 열립니다.</p>
     </section>
     <div id="bannerArea"></div>
-    <div class="quick-section" id="quickSection"><div class="quick-label">최근 방문한 도구 <span class="recent-note">이 브라우저 기준 · 작업 파일은 저장되지 않습니다</span></div><div class="quick-row" id="quickRow"></div></div>
-    <div class="programs-header" id="programStart"><h2 id="sectionTitle">프로그램 분야별 보기</h2><span class="prog-count" id="count" role="status" aria-live="polite">6개</span><button type="button" id="favoriteFilter" class="studio-filter" aria-pressed="false">☆ 즐겨찾기만</button></div>
-    <div class="grid" id="programGrid"></div><p id="preferenceStatus" role="status" class="studio-storage-note"></p><div class="studio-bottom-note"><strong>어떤 프로그램을 써야 할지 헷갈리나요?</strong><span><b>인쇄 디자인 보완</b>은 고객이 만든 파일의 도련·배경을 확장할 때, <b>문서 편집</b>은 스마트 인쇄배치와 PDF 페이지 구성·보정에, <b>PDF 유틸리티</b>는 합치기·나누기·압축·변환 같은 빠른 작업에 사용하세요.</span></div>
+    <div class="quick-section" id="quickSection"><h2 class="quick-label">최근에 연 프로그램</h2><div class="quick-row" id="quickRow"></div></div>
+    <div class="programs-header" id="programStart"><h2 id="sectionTitle">전체 프로그램</h2><span class="prog-count" id="count" role="status" aria-live="polite">6개</span><button type="button" id="favoriteFilter" class="studio-filter" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 19l1-5.5-4-3.8 5.4-.7z"/></svg>즐겨찾기만</button></div>
+    <div class="grid" id="programGrid"></div><p id="preferenceStatus" role="status" class="studio-storage-note"></p>
   </div>
   <footer class="footer"><div class="footer-inner"><div class="footer-brand">Program Studio</div><div class="footer-links"><button class="footer-link" data-legal="guide.html" data-title="이용안내" type="button">이용안내</button><button class="footer-link" data-legal="terms.html" data-title="이용약관" type="button">이용약관</button><button class="footer-link" data-legal="privacy.html" data-title="개인정보처리방침" type="button">개인정보처리방침</button><span>© <span data-current-year></span> Program Studio</span></div></div></footer>
 </div>
@@ -199,19 +53,31 @@ html.ps-ui-v2 .search:focus,html.ps-ui-v2 .search:focus-visible{outline:0!import
 <script src="js/firebase-config.js"></script>
 <script>
 const PROGRAMS=[
-  {id:'ai-design-maker',cat:'design',name:'인쇄 디자인 보완',icon:'▧',accent:'#0f766e',bg:'linear-gradient(135deg,#12396d,#0f766e 62%,#35a7a1)',catLabel:'디자인 보완 · 도련·배경 확장',desc:'다른 사람이 제작한 PDF·이미지를 업로드해 사방 도련과 배경을 확장합니다. 책자 표지부터 초대장·안내장·리플렛까지 원본을 유지하고 인쇄용 PDF를 만드세요.',url:'ai-design-maker/',tags:['파일 업로드','3mm 도련','배경 확장','전후 비교','PDF 저장']},
-  {id:'smart-print-layout',cat:'edit',name:'스마트 인쇄배치',icon:'▦',accent:'#0f766e',bg:'linear-gradient(135deg,#115e59,#14b8a6)',catLabel:'문서 편집 · 스마트 인쇄배치',desc:'명함·쿠폰·소형 인쇄물처럼 같은 작업물을 한 장의 용지에 여러 개 놓을 때 실제 크기와 수량을 기준으로 자동배치합니다.',url:'smart-print-layout/',tags:['한 장에 여러 개','자동배치','앞면·뒷면','종이 절약']},
-  {id:'pdf-editor',cat:'edit',name:'PDF N-UP 배치',icon:'🖨️',accent:'#059669',bg:'linear-gradient(135deg,#065f46,#059669)',catLabel:'문서 편집 · 페이지 구성',desc:'여러 PDF 페이지의 순서를 정리하고 N-up·반복배치·간지·여백·실제 출력크기를 설정합니다.',url:'pdf-editor/?app=layout',tags:['페이지 정리','N-up','반복배치','실제 출력크기']},
-  {id:'pdf-booklet',cat:'edit',name:'PDF 소책자·중철 배치',icon:'▥',accent:'#0f766e',bg:'linear-gradient(135deg,#115e59,#0d9488)',catLabel:'문서 편집 · 중철제본',desc:'중철 순서, 좌우 2쪽, 중앙 밀착 0mm, 안쪽 잘라내기 및 원본 크기 100% 전용 배치.',url:'pdf-editor/?app=booklet',tags:['소책자','중철','중앙 밀착','안쪽 잘라내기']},
-  {id:'pdf-editor-advanced',cat:'edit',name:'PDF편집',icon:'✂️',accent:'#7c3aed',bg:'linear-gradient(135deg,#4c1d95,#7c3aed)',catLabel:'문서 편집 · 정밀 보정',desc:'PDF 페이지 자체를 이동·크기조절·잘라내기·회전해서 위치와 영역을 정밀하게 수정할 때 사용합니다.',url:'pdf-editor-advanced',tags:['페이지 직접 편집','자르기','크기·위치','정밀 회전']},
-  {id:'pdf-suite',cat:'utility',name:'PDF 유틸리티',icon:'🧰',accent:'#d97706',bg:'linear-gradient(135deg,#92400e,#d97706)',catLabel:'PDF 유틸리티 · 빠른 작업',desc:'PDF를 편집 화면에 올리지 않고 합치기·나누기·압축·변환·검사처럼 자주 쓰는 간단한 작업을 빠르게 처리합니다.',url:'pdf-suite/',tags:['합치기','나누기','압축','변환','검사']}
+  {id:'ai-design-maker',cat:'design',name:'표지 디자인 제작',catLabel:'표지 디자인 · 앞·뒷표지·책등',desc:'앞표지·뒷표지·책등을 실제 크기로 보면서 문구와 이미지를 직접 놓고, 배경 디자인은 AI에게 맡겨 채웁니다. 이미 완성된 파일에 도련만 추가하는 도구도 안에 있습니다.',url:'ai-design-maker/',tags:['앞·뒷표지 따로','책등 계산','AI 디자인','도련 추가','인쇄용 PDF']},
+  {id:'smart-print-layout',cat:'edit',name:'스마트 인쇄배치',catLabel:'문서 편집 · 스마트 인쇄배치',desc:'명함·쿠폰·소형 인쇄물처럼 같은 작업물을 한 장의 용지에 여러 개 놓을 때 실제 크기와 수량을 기준으로 자동배치합니다.',url:'smart-print-layout/',tags:['한 장에 여러 개','자동배치','앞면·뒷면','종이 절약']},
+  {id:'pdf-editor',cat:'edit',name:'PDF N-UP 배치',catLabel:'문서 편집 · 페이지 구성',desc:'여러 PDF 페이지의 순서를 정리하고 N-up·반복배치·간지·여백·실제 출력크기를 설정합니다.',url:'pdf-editor/?app=layout',tags:['페이지 정리','N-up','반복배치','실제 출력크기']},
+  {id:'pdf-booklet',cat:'edit',name:'PDF 소책자·중철 배치',catLabel:'문서 편집 · 중철제본',desc:'중철 순서, 좌우 2쪽, 중앙 밀착 0mm, 안쪽 잘라내기 및 원본 크기 100% 전용 배치.',url:'pdf-editor/?app=booklet',tags:['소책자','중철','중앙 밀착','안쪽 잘라내기']},
+  {id:'pdf-editor-advanced',cat:'edit',name:'PDF편집',catLabel:'문서 편집 · 정밀 보정',desc:'PDF 페이지 자체를 이동·크기조절·잘라내기·회전해서 위치와 영역을 정밀하게 수정할 때 사용합니다.',url:'pdf-editor-advanced',tags:['페이지 직접 편집','자르기','크기·위치','정밀 회전']},
+  {id:'pdf-suite',cat:'utility',name:'PDF 유틸리티',catLabel:'PDF 유틸리티 · 빠른 작업',desc:'PDF를 편집 화면에 올리지 않고 합치기·나누기·압축·변환·검사처럼 자주 쓰는 간단한 작업을 빠르게 처리합니다.',url:'pdf-suite/',tags:['합치기','나누기','압축','변환','검사']}
 ];
 const CATS={
-  all:{label:'프로그램 분야별 보기',icon:'◆',desc:'작업 목적에 따라 프로그램을 나눠 표시합니다.'},
-  design:{label:'인쇄 디자인 보완',icon:'▧',desc:'고객이 제작한 PDF·이미지 파일에 도련과 배경을 이어 주는 프로그램'},
-  edit:{label:'문서 편집',icon:'✂️',desc:'스마트 인쇄배치, PDF 페이지 구성 및 정밀 편집 프로그램'},
-  utility:{label:'PDF 유틸리티',icon:'🧰',desc:'합치기·나누기·압축·변환 같은 빠른 PDF 작업'}
+  all:{label:'전체 프로그램'},
+  design:{label:'표지 디자인'},
+  edit:{label:'문서 편집'},
+  utility:{label:'PDF 유틸리티'}
 };
+// 카드 그림: 그 프로그램이 종이를 어떻게 다루는지 보여 준다.
+const page=(x,y,w,h,extra='')=>'<path class="sheet" d="M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'z"/>'+extra;
+const lines=(x,y,widths)=>'<path class="text" d="'+widths.map((w,i)=>'M'+x+' '+(y+i*8)+'h'+w).join('')+'"/>';
+const ART={
+  'ai-design-maker':'<path class="mark" d="M46 6v9M194 6v9M46 105v9M194 105v9M30 22h9M30 98h9M201 22h9M201 98h9"/><path class="a" d="M46 22h68v76H46zM126 22h68v76h-68z"/><path class="b" d="M114 22h12v76h-12z"/><path class="c" d="M46 82c22-16 44-18 68-12v28H46zM126 72c24 6 46 3 68-16v42h-68z"/><path class="d" d="M137 36h40M137 45h26"/><path class="e" d="M57 36h32M57 43h38M57 50h26M120 34v22"/><path class="trim" d="M46 22h148v76H46z"/>',
+  'smart-print-layout':page(60,10,120,100)+'<path class="a" d="M72 21h45v22H72zM123 21h45v22h-45zM72 49h45v22H72zM72 77h45v22H72zM123 77h45v22h-45z"/><path class="b" d="M123 49h45v22h-45z"/><path class="d" d="M79 29h18M130 29h18M79 57h18M130 57h18M79 85h18M130 85h18"/><path class="mark" d="M66 21h-3M66 43h-3M66 49h-3M66 71h-3M66 77h-3M66 99h-3M177 21h-3M177 43h-3M177 49h-3M177 71h-3M177 77h-3M177 99h-3"/>',
+  'pdf-editor':page(74,8,92,104)+'<path class="soft" d="M82 16h35v44H82zM123 16h35v44h-35zM82 65h35v39H82zM123 65h35v39h-35z"/><g class="num"><text x="99.5" y="43">1</text><text x="140.5" y="43">2</text><text x="99.5" y="90">3</text><text x="140.5" y="90">4</text></g>',
+  'pdf-booklet':'<path class="sheet" d="M120 28C104 18 80 16 52 21v72c28-5 52-3 68 7 16-10 40-12 68-7V21c-28-5-52-3-68 7z"/><path class="fold" d="M120 28v72"/>'+lines(64,38,[40,44,36,42])+'<path class="a" d="M134 38c12-4 26-6 42-5v28c-16-1-30 1-42 5z"/><path class="staple" d="M120 46v8M120 74v8"/>',
+  'pdf-editor-advanced':page(82,8,76,104)+lines(92,24,[44,56,50])+'<path class="soft" d="M92 52h56v38H92z"/><path class="crop" d="M98 58h44v26H98z"/><path class="grip" d="M95 55h6v6h-6zM139 55h6v6h-6zM95 81h6v6h-6zM139 81h6v6h-6z"/><path class="mark" d="M120 98v7M116 101.5h8"/>',
+  'pdf-suite':page(36,14,36,46)+page(48,26,36,46)+page(60,38,36,46,'<path class="a" d="M60 38h36v11H60z"/>')+'<path class="arrow" d="M108 61h26M126 53l8 8-8 8"/>'+page(148,22,56,76,'<path class="a" d="M148 22h56v16h-56z"/>')+lines(158,52,[36,30,34,22])
+};
+const svg=id=>'<svg class="card-art" viewBox="0 0 240 120" aria-hidden="true">'+(ART[id]||'')+'</svg>';
 let activeCat='all';
 let searchQuery='';
 let favoritesOnly=false;
@@ -220,21 +86,26 @@ let favorites=new Set(readPreferences('ps-favorite-tools'));
 function savePreferences(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(_){document.getElementById('preferenceStatus').textContent='이 브라우저에서는 설정을 저장할 수 없습니다. 현재 화면에서만 적용됩니다.';}}
 
 function filteredPrograms(){let list=activeCat==='all'?PROGRAMS:PROGRAMS.filter(p=>p.cat===activeCat);if(favoritesOnly)list=list.filter(p=>favorites.has(p.id));const q=searchQuery.trim().toLowerCase();if(q)list=list.filter(p=>p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)||p.tags.some(t=>t.toLowerCase().includes(q))||p.catLabel.toLowerCase().includes(q));return list;}
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 19l1-5.5-4-3.8 5.4-.7z"/></svg>';
 function makeCard(p){
-  const wrapper=document.createElement('article');wrapper.className='studio-card';
+  const wrapper=document.createElement('article');wrapper.className='studio-card';wrapper.dataset.program=p.id;
   const a=document.createElement('a');a.href=p.url;a.className='prog-card';
-  a.innerHTML='<div class="card-header"><div class="card-icon-wrap" style="color:'+p.accent+'">'+p.icon+'</div><div class="card-heading"><h3 class="card-name">'+p.name+'</h3><div class="card-cat">'+p.catLabel+'</div></div></div><div class="card-body"><div class="card-desc">'+p.desc+'</div><div class="card-tags">'+p.tags.map(t=>'<span class="card-tag">'+t+'</span>').join('')+'</div></div><div class="card-footer"><span class="card-status-badge">승인 회원 이용</span><span class="card-cta">도구 열기 ↗</span></div>';
-  const pin=document.createElement('button');pin.type='button';pin.className='studio-pin';pin.textContent=favorites.has(p.id)?'★':'☆';pin.setAttribute('aria-label',p.name+' 즐겨찾기');pin.setAttribute('aria-pressed',String(favorites.has(p.id)));
+  a.innerHTML=svg(p.id)+'<div class="card-body"><h3 class="card-name">'+p.name+'</h3><p class="card-desc">'+p.desc+'</p></div>';
+  const pin=document.createElement('button');pin.type='button';pin.className='studio-pin';pin.innerHTML=STAR;pin.setAttribute('aria-label',p.name+' 즐겨찾기');pin.setAttribute('aria-pressed',String(favorites.has(p.id)));
   pin.onclick=()=>{if(favorites.has(p.id))favorites.delete(p.id);else favorites.add(p.id);savePreferences('ps-favorite-tools',[...favorites]);renderGrid();document.querySelector('[aria-label="'+p.name+' 즐겨찾기"]')?.focus();};
   wrapper.append(a,pin);return wrapper;
 }
-function makeProgramGroup(catKey,programs){const meta=CATS[catKey];const section=document.createElement('section');section.className='program-group';section.dataset.cat=catKey;const head=document.createElement('div');head.className='program-group-head';head.innerHTML='<span class="program-group-icon">'+meta.icon+'</span><div class="program-group-copy"><div class="program-group-title-row"><h3>'+meta.label+'</h3><span>'+programs.length+'개</span></div><p>'+meta.desc+'</p></div>';const cards=document.createElement('div');cards.className='program-group-grid';programs.forEach(p=>cards.appendChild(makeCard(p)));section.append(head,cards);return section;}
-function renderGrid(){const list=filteredPrograms();const grid=document.getElementById('programGrid');grid.replaceChildren();document.getElementById('sectionTitle').textContent=CATS[activeCat].label;document.getElementById('count').textContent=list.length+'개';if(!list.length){const el=document.createElement('div');el.className='empty-state';el.innerHTML='<div class="empty-icon">⌕</div><div class="empty-text">표시할 도구가 없습니다</div><div class="empty-hint">검색어나 작업 분야를 바꾸거나 ☆로 즐겨찾기를 추가해 보세요.</div><button type="button" class="studio-filter">전체 도구 보기</button>';el.querySelector('button').onclick=resetFilters;grid.appendChild(el);return;}if(activeCat==='all'){['design','print','edit','utility'].forEach(catKey=>{const programs=list.filter(p=>p.cat===catKey);if(programs.length)grid.appendChild(makeProgramGroup(catKey,programs));});return;}list.forEach(p=>grid.appendChild(makeCard(p)));}
+function renderGrid(){
+  const list=filteredPrograms();const grid=document.getElementById('programGrid');grid.replaceChildren();
+  document.getElementById('sectionTitle').textContent=CATS[activeCat].label;document.getElementById('count').textContent=list.length+'개';
+  if(!list.length){const el=document.createElement('div');el.className='empty-state';el.innerHTML='<p class="empty-text">'+(favoritesOnly&&!searchQuery?'즐겨찾기한 프로그램이 없습니다':'맞는 프로그램이 없습니다')+'</p><p class="empty-hint">'+(favoritesOnly&&!searchQuery?'카드 오른쪽 위의 별을 누르면 여기에 모입니다.':'다른 낱말로 찾아보세요. 예: 합치기, 소책자, 명함')+'</p><button type="button" class="studio-filter">전체 프로그램 보기</button>';el.querySelector('button').onclick=resetFilters;grid.appendChild(el);return;}
+  list.forEach(p=>grid.appendChild(makeCard(p)));
+}
 function switchCat(key){if(!CATS[key])key='all';activeCat=key;document.querySelectorAll('.nav-item[data-cat]').forEach(btn=>(btn.classList.toggle('active',btn.dataset.cat===key),btn.setAttribute('aria-pressed',String(btn.dataset.cat===key))));renderGrid();}
-function buildQuickRow(){const row=document.getElementById('quickRow');row.replaceChildren();const recent=readPreferences('ps-recent-tools').slice(0,4);document.getElementById('quickSection').hidden=!recent.length;recent.forEach(id=>{const p=PROGRAMS.find(p=>p.id===id);const a=document.createElement('a');a.href=p.url;a.className='quick-chip';a.textContent=p.name+' ↗';row.appendChild(a);});}
+function buildQuickRow(){const row=document.getElementById('quickRow');row.replaceChildren();const recent=readPreferences('ps-recent-tools').slice(0,4);document.getElementById('quickSection').hidden=!recent.length;recent.forEach(id=>{const p=PROGRAMS.find(p=>p.id===id);const a=document.createElement('a');a.href=p.url;a.className='quick-chip';a.innerHTML=svg(p.id)+'<span></span>';a.lastChild.textContent=p.name;row.appendChild(a);});}
 function resetFilters(){searchQuery='';document.getElementById('search').value='';favoritesOnly=false;document.getElementById('favoriteFilter').setAttribute('aria-pressed','false');switchCat('all');}
 document.getElementById('favoriteFilter').onclick=e=>{favoritesOnly=!favoritesOnly;e.currentTarget.setAttribute('aria-pressed',String(favoritesOnly));renderGrid();};
-function setBanner(cls,iconCls,iconText,title,desc){const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));title=escape(title);desc=escape(desc);document.getElementById('bannerArea').innerHTML='<div class="banner '+cls+'"><div class="banner-icon '+iconCls+'">'+iconText+'</div><div class="banner-body"><div class="banner-title">'+title+'</div><div class="banner-desc">'+desc+'</div></div></div>';}
+function setBanner(kind,title,desc){const box=document.createElement('div');box.className='banner '+kind;const head=document.createElement('strong');head.textContent=title;const text=document.createElement('span');text.textContent=desc;box.append(head,text);document.getElementById('bannerArea').replaceChildren(box);}
 function showUser(user){
   const name=user.displayName||(user.email||'').split('@')[0];
   const avatar=document.getElementById('sbAvatar');
@@ -269,8 +140,8 @@ document.querySelectorAll('.nav-item[data-cat]').forEach(btn=>{btn.onclick=()=>{
 document.getElementById('search').oninput=e=>{searchQuery=e.target.value;renderGrid();};
 const legalModal=document.getElementById('legalModal');const legalFrame=document.getElementById('legalFrame');const legalTitle=document.getElementById('legalTitle');function openLegal(url,title){legalTitle.textContent=title;legalFrame.src=url;legalModal.classList.add('open');document.body.style.overflow='hidden';}function closeLegal(){legalModal.classList.remove('open');document.body.style.overflow='';legalFrame.src='about:blank';}document.querySelectorAll('[data-legal]').forEach(btn=>btn.onclick=()=>openLegal(btn.dataset.legal,btn.dataset.title));document.getElementById('legalClose').onclick=closeLegal;legalModal.onclick=e=>{if(e.target===legalModal)closeLegal();};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&legalModal.classList.contains('open'))closeLegal();});
 document.querySelectorAll('[data-current-year]').forEach(el=>el.textContent=new Date().getFullYear());
-if(window.auth){auth.onAuthStateChanged(async user=>{document.getElementById('loading').style.display='none';if(!user)return;showUser(user);try{const access=await ProgramAccess.getAccess(user);if(!access.approved){setBanner('amber-frame','amber','⏳','관리자 승인 대기 중','관리자가 계정을 승인하면 모든 프로그램을 사용할 수 있습니다. 승인 완료 후 페이지를 새로고침하세요.');document.getElementById('quickSection').classList.add('hidden');const grid=document.getElementById('programGrid');grid.style.opacity='0.35';grid.style.pointerEvents='none';return;}const name=user.displayName||(user.email||'').split('@')[0];setBanner('green-frame','green','👋','안녕하세요, '+name+'님!','작업 목적에 맞는 프로그램을 선택해 바로 시작하세요.');if(access.admin)document.getElementById('sbAdmin').classList.remove('hidden');}catch(err){setBanner('amber-frame','amber','⚠️','상태를 확인할 수 없습니다','페이지를 새로고침하거나 잠시 후 다시 시도해 주세요.');}});}else{document.getElementById('loading').style.display='none';}
-buildQuickRow();renderGrid();window.ProgramStudioHome={PROGRAMS,CATS,switchCat,get activeCategory(){return activeCat;},stage:'purpose-grouped-program-home-v6'};
+if(window.auth){auth.onAuthStateChanged(async user=>{document.getElementById('loading').style.display='none';if(!user)return;showUser(user);try{const access=await ProgramAccess.getAccess(user);if(!access.approved){if(access.status==='error')setBanner('warn','승인 상태를 확인하지 못했습니다','네트워크 연결을 확인한 뒤 페이지를 새로고침하세요.');else setBanner('warn','관리자 승인을 기다리고 있습니다','관리자가 계정을 승인하면 모든 프로그램을 사용할 수 있습니다. 승인 완료 후 페이지를 새로고침하세요.');document.getElementById('quickSection').classList.add('hidden');const grid=document.getElementById('programGrid');grid.style.opacity='0.35';grid.style.pointerEvents='none';return;}const name=user.displayName||(user.email||'').split('@')[0];if(name)document.getElementById('welcomeTitle').textContent=name+'님, 어떤 작업을 할까요?';if(access.admin)document.getElementById('sbAdmin').classList.remove('hidden');}catch(err){setBanner('warn','상태를 확인할 수 없습니다','페이지를 새로고침하거나 잠시 후 다시 시도해 주세요.');}});}else{document.getElementById('loading').style.display='none';}
+buildQuickRow();renderGrid();document.documentElement.dataset.pdfHomeUnified='ready';window.ProgramStudioHome={PROGRAMS,CATS,switchCat,get activeCategory(){return activeCat;},stage:'purpose-grouped-program-home-v6'};
 </script>
 </body>
 </html>

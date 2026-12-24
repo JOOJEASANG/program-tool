@@ -95,18 +95,16 @@
     if (!scroll) return;
     const extreme = !!window.__pdfEditorExtremeMode;
     const msg = fastModeMessage(total || parsedPages.length, fileSize || 0, extreme);
-    scroll.innerHTML = '<div class="empty-state"><div class="icon">' + (extreme ? '🧊' : '⚡') + '</div><p><b>'
-      + (extreme ? '초대용량 목록 모드' : '대용량 최적화 모드')
-      + '</b><br><span style="font-size:12px;color:#92400e;line-height:1.6;display:inline-block;margin-top:6px;max-width:460px;">'
+    scroll.innerHTML = '<div class="empty-state"><strong>' + (extreme ? '쪽수가 아주 많은 파일입니다' : '쪽수가 많은 파일입니다') + '</strong><p>'
       + msg + '<br>'
-      + (extreme ? `레이아웃 미리보기는 선택한 출력면 주변만 표시합니다.` : '페이지를 선택하거나 미리보기 버튼을 누르면 해당 구간의 실제 내용을 확인할 수 있습니다.')
-      + '</span></p></div>';
+      + (extreme ? '고른 면 주변만 미리 보여 줍니다.' : '페이지를 고르거나 ‘미리보기 적용’을 누르면 그 부분을 보여 줍니다.')
+      + '</p></div>';
     const info = document.getElementById('previewInfo');
     const pagesElement = document.getElementById('previewPages');
     if (info) info.textContent = extreme
       ? '초대용량 목록 편집 · 저장은 원본 PDF 기준 처리'
       : '대용량 최적화 · 필요한 출력면만 실제 렌더링';
-    if (pagesElement) pagesElement.textContent = total ? `총 ${total}페이지` : '';
+    if (pagesElement) pagesElement.textContent = total ? `원본 ${total}쪽` : '';
   }
 
   function drawPlaceholder(context, width, height, pageNumber, total, rotation) {
@@ -172,6 +170,7 @@
   async function safePdfGetDocument(buffer, heavyMode) {
     const options = {
       data: buffer,
+      isEvalSupported: false,
       disableAutoFetch: !!heavyMode,
       disableStream: false,
       disableFontFace: !!heavyMode,
@@ -368,7 +367,7 @@
       fileNupMap = {};
       document.getElementById('previewBtn').disabled = true;
       document.getElementById('downloadBtn').disabled = true;
-      document.getElementById('previewScroll').innerHTML = '<div class="empty-state"><div class="icon">⏳</div><p>페이지 정보 분석 중...</p></div>';
+      document.getElementById('previewScroll').innerHTML = '<div class="empty-state"><strong>페이지를 읽는 중입니다</strong></div>';
     }
 
     const fileIndex = uploadedFiles.length;
@@ -492,7 +491,7 @@
         renderThumbs();
         if (previewCanvases.length && typeof displayPreview === 'function') displayPreview(previewCanvases, false);
       } else {
-        document.getElementById('previewScroll').innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>PDF 로딩 실패<br><span style="font-size:11px;color:#991b1b;"></span></p></div>';
+        document.getElementById('previewScroll').innerHTML = '<div class="empty-state is-error"><strong>PDF를 열지 못했습니다</strong><p><span></span></p></div>';
         const detail = document.querySelector('#previewScroll .empty-state span');
         if (detail) detail.textContent = error.message || String(error);
       }

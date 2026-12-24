@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 import subprocess
 
@@ -9,31 +10,26 @@ def read(path):
 
 
 def test_three_print_specialists_are_inside_existing_five_programs():
-    main = read("js/pdf-suite-home-launcher.js")
+    main = read("index.html")
     smart = read("smart-print-layout/index.html")
     advanced = read("pdf-editor-advanced/index.html")
     suite = read("pdf-suite/index.html")
-    curated = read("js/pdf-suite/curated-core.js")
-    hosting = read("scripts/prepare_hosting_dist.py")
+    tools = read("js/pdf-suite/tools.js")
     assert main.count("id:'") == 6, "six live apps, including the dedicated booklet workspace"
     assert "id:'pdf-booklet'" in main
-    assert "/js/print-specialists/ui.js?v=20261029-1" in smart
-    assert "/js/print-specialists/variable-data.js?v=20261028-1" in smart
+    assert "/js/print-specialists/ui.js?v=20261223-1" in smart
+    assert "/js/print-specialists/variable-data.js?v=20261223-1" in smart
     assert "/js/print-specialists/ui.js" not in advanced
     assert "/js/print-specialists/duplex-align.js" not in advanced
-    assert '<span class="tool-name">스캔 문서 깨끗하게</span>' in suite
-    assert "'대형 분할 출력','스캔 문서 깨끗하게'" in curated
-    assert "PDF_SUITE_SPECIALISTS_UI_MARKER" in hosting
-    assert "PDF_SUITE_SCAN_MARKER" in hosting
-    assert "scan-cleanup.js?v=20261028-1" in hosting
-    assert "curated-core.js?v=20261028-4" in hosting
+    assert "id: 'scan'" in tools and "name: '스캔 깨끗하게'" in tools
+    assert "/js/print-specialists/scan-cleanup.js?v=20261223-1" in suite
 
 
 def test_variable_data_has_local_csv_excel_and_real_300dpi_pdf_output():
     src = read("js/print-specialists/variable-data.js")
     for marker in (
         "ui.register('variable'", ".xlsx,.xls,.csv", "parseCsv(raw)",
-        "window.XLSX.read(", "sheet_to_json(", "rows.length>1000",
+        "ctx.readSheet(file)", "rows.length>1000",
         "total>100", "ctx.library('pdf')", "pdf.embedJpg(",
         "pdf.addPage([ctx.mm(w),ctx.mm(h)])", "render(k,300)",
         "QR 주소 열", "id=\"pvMarks\"", "line(c,x,y,w,h,scale)",
@@ -44,15 +40,32 @@ def test_variable_data_has_local_csv_excel_and_real_300dpi_pdf_output():
         assert marker in src
 
 
+def test_excel_and_pdf_libraries_use_patched_versions_with_fingerprints():
+    sources = {
+        name: read(name)
+        for name in ("js/print-specialists/ui.js", "js/image-pdf-adapter.js", "pdf-editor/index.html")
+    }
+    joined = "\n".join(sources.values())
+    assert "xlsx@0.18.5" not in joined and "jspdf@2.5.1" not in joined
+    assert "/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" in sources["js/print-specialists/ui.js"]
+    fingerprint = re.compile(r"sha384-[A-Za-z0-9+/]{64}")
+    assert len(fingerprint.findall(sources["js/print-specialists/ui.js"])) == 1
+    pdf = [set(fingerprint.findall(sources[name])) for name in ("js/image-pdf-adapter.js", "pdf-editor/index.html")]
+    assert len(pdf[0]) == 1 and pdf[0] == pdf[1]
+    for name in ("js/image-pdf-adapter.js", "pdf-editor/index.html"):
+        assert "/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" in sources[name]
+    # 세 가지 명단 인쇄가 날짜와 긴 번호를 똑같이 읽도록 한 곳에서만 엑셀을 연다.
+    readers = [path.name for path in (ROOT / "js").rglob("*.js") if "XLSX.read(" in path.read_text(encoding="utf-8")]
+    assert readers == ["ui.js"]
+
+
 def test_scan_cleanup_is_real_image_processing_not_ocr_claim():
     src = read("js/print-specialists/scan-cleanup.js")
     for marker in (
-        "ui.register('scan'", "pdfjsLib.getDocument", "page.render(",
-        "getImageData(", "putImageData(", "pix[i]=out",
-        "c.rotate(angle)", "opt.border", "opt.mode==='bw'",
-        "out.embedJpg(", "out.addPage([w,h]).drawImage(",
-        "pages>20", "50*1024*1024", "검색 가능한 텍스트 레이어",
-        "window.addEventListener('click'"
+        "page.render(", "getImageData(", "putImageData(", "c.rotate(opt.degree",
+        "opt.border", "opt.mode === 'bw'", "output.embedJpg(",
+        "output.addPage([width, height]).drawImage(", "MAX_PAGES = 20", "maxMB: 50",
+        "결과는 이미지로 된 PDF라 글자를 고르거나 고칠 수 없습니다.",
     ):
         assert marker in src
 
@@ -78,12 +91,11 @@ def test_new_tools_have_user_guides_and_valid_javascript():
         "js/program-manuals/pdf-suite.js",
     ]
     for path in manual_paths:
-        expected_date = '2026-12-11'
-        assert f"updated: '{expected_date}'" in read(path)
-    assert "엑셀 명단 자동 출력" in read(manual_paths[0])
+        assert "updated: '2026-12-23'" in read(path)
+    assert "명단 인쇄" in read(manual_paths[0])
     assert "양면 인쇄 위치 맞추기" not in read(manual_paths[1])
-    assert "양면 마주보기" in read(manual_paths[1])
-    assert "스캔 문서 깨끗하게" in read(manual_paths[2])
+    assert "용지·여백" in read(manual_paths[1])
+    assert "스캔 깨끗하게" in read(manual_paths[2])
     shared = read("js/print-specialists/ui.js")
     variable = read("js/print-specialists/variable-data.js")
     assert "qrcodejs@1.0.0/qrcode.min.js" in shared

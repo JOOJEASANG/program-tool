@@ -71,7 +71,7 @@ def test_expired_window_resets_request_counter():
     }
 
     update = _reservation_update(
-        state, now=NOW, policy=POLICIES["layout"], token="fresh-token"
+        state, now=NOW, policy=POLICIES["image"], token="fresh-token"
     )
 
     assert update["request_count"] == 1
@@ -107,7 +107,7 @@ def test_image_route_returns_retry_after_without_calling_provider(monkeypatch):
     monkeypatch.setattr(preflight_ai_design, "generate_cover_image", provider)
 
     response = main.flask_app.test_client().post(
-        "/api/preflight/ai-design/cover-image",
+        "/api/preflight/ai-design-maker/cover-background",
         json={"style_request": "clean report cover"},
         headers={"X-Request-ID": "guard-test-123"},
     )
@@ -148,11 +148,9 @@ def test_global_cap_last_slot_and_exhaustion():
 def test_production_ai_limits_are_conservative_and_cannot_be_disabled(monkeypatch):
     from services.ai_usage_guard import _budget_limits
     monkeypatch.setenv("K_SERVICE", "api")
-    for kind in ("IMAGE", "LAYOUT"):
-        for period in ("DAILY", "MONTHLY"):
-            monkeypatch.delenv(f"AI_{kind}_{period}_LIMIT", raising=False)
+    for period in ("DAILY", "MONTHLY"):
+        monkeypatch.delenv(f"AI_IMAGE_{period}_LIMIT", raising=False)
     assert _budget_limits("image") == {"daily": 5, "monthly": 50}
-    assert _budget_limits("layout") == {"daily": 30, "monthly": 300}
     monkeypatch.setenv("AI_IMAGE_DAILY_LIMIT", "0")
     with pytest.raises(AiUsageGuardError):
         _budget_limits("image")

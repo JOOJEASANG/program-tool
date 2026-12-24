@@ -13,7 +13,8 @@
   const JSPDF_LOAD_TIMEOUT_MS=15000;
   const IMAGE_EXT=/\.(?:jpe?g|png|webp)$/i;
   const PDF_EXT=/\.pdf$/i;
-  const JSPDF_SRC='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+  const JSPDF_SRC='https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+  const JSPDF_INTEGRITY='sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3';
   let jsPdfPromise=null;
 
   function withTimeout(promise,timeoutMs,message,onTimeout){
@@ -105,16 +106,16 @@
     if(!jsPdfPromise){
       jsPdfPromise=new Promise((resolve,reject)=>{
         const existing=document.querySelector(`script[data-program-image-jspdf="1"]`)||
-          Array.from(document.scripts||[]).find(script=>String(script.src||'').includes('/jspdf@2.5.1/'));
+          Array.from(document.scripts||[]).find(script=>script.src===JSPDF_SRC);
         const script=existing||document.createElement('script');
         let timer;
         const cleanup=()=>{clearTimeout(timer);script.removeEventListener('load',onLoad);script.removeEventListener('error',onError);};
         const onLoad=()=>{const ctor=window.jspdf?.jsPDF;cleanup();if(typeof ctor==='function')resolve(ctor);else reject(new Error('이미지 PDF 변환 모듈을 초기화하지 못했습니다.'));};
-        const onError=()=>{cleanup();reject(new Error('이미지 PDF 변환 모듈을 불러오지 못했습니다.'));};
+        const onError=()=>{cleanup();script.remove();reject(new Error('이미지 PDF 변환 모듈을 불러오지 못했습니다.'));};
         script.addEventListener('load',onLoad,{once:true});
         script.addEventListener('error',onError,{once:true});
         timer=setTimeout(onError,JSPDF_LOAD_TIMEOUT_MS);
-        if(!existing){script.src=JSPDF_SRC;script.async=true;script.dataset.programImageJspdf='1';document.head.appendChild(script);}
+        if(!existing){script.src=JSPDF_SRC;script.integrity=JSPDF_INTEGRITY;script.crossOrigin='anonymous';script.async=true;script.dataset.programImageJspdf='1';document.head.appendChild(script);}
         else if(typeof window.jspdf?.jsPDF==='function')onLoad();
       }).catch(error=>{jsPdfPromise=null;throw error;});
     }

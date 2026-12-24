@@ -53,6 +53,8 @@
       return {kind:'advanced',target:$('advancedPaperSize'),w:$('advancedPaperCustomW'),h:$('advancedPaperCustomH')};
     if($('paperSize')&&$('customW')&&$('customH'))
       return {kind:'pdf-layout',target:$('paperSize'),w:$('customW'),h:$('customH')};
+    if($('tilingPaper')&&$('tilingPaperWidth')&&$('tilingPaperHeight'))
+      return {kind:'tiling',target:$('tilingPaper'),w:$('tilingPaperWidth'),h:$('tilingPaperHeight')};
     if($('sizePreset')&&$('trimWidth')&&$('trimHeight'))
       return {kind:'design',target:$('sizePreset'),w:$('trimWidth'),h:$('trimHeight')};
     return null;
@@ -74,33 +76,15 @@
     trigger(a.w,'change');trigger(a.h,'change');
     trigger(a.w,'input');trigger(a.h,'input');
   }
-  function styles(){
-    if($('sharedPaperFavoritesStyles'))return;
-    const style=document.createElement('style');style.id='sharedPaperFavoritesStyles';
-    style.textContent=[
-      '.shared-paper-favorites{display:flex;flex-direction:column;gap:6px;margin:9px 0;padding:10px;border:1px solid #cbdce4;border-radius:9px;background:#f6fafb;color:#284259;font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif}',
-      '.shared-paper-favorites label{font-size:10px;font-weight:900;color:#33566b}',
-      '.shared-paper-favorites .shared-paper-row{display:flex;gap:5px;min-width:0}',
-      '.shared-paper-favorites select,.shared-paper-favorites input{flex:1 1 auto;min-width:0;height:33px;border:1px solid #cbd9e4;border-radius:7px;background:#fff;color:#243c55;padding:5px 7px;font-size:11px}',
-      '.shared-paper-favorites button{flex:0 0 auto;min-height:32px;padding:5px 9px;border:1px solid #0f766e;border-radius:7px;background:#0f766e;color:#fff;cursor:pointer;font-size:10px;font-weight:850}',
-      '.shared-paper-favorites button.secondary{border-color:#cbd5e1;background:#fff;color:#3b546c}',
-      '.shared-paper-favorites button:disabled{opacity:.48;cursor:not-allowed}',
-      '.shared-paper-favorites small{font-size:9px;line-height:1.5;color:#64748b}',
-      '.shared-paper-favorites .shared-paper-status{min-height:13px;font-size:10px}',
-      '@media(max-width:520px){.shared-paper-favorites .shared-paper-row{flex-wrap:wrap}}'
-    ].join('\n');
-    document.head.appendChild(style);
-  }
   function mount(a){
     if(!a||a.kind==='native'||$('sharedPaperFavorites'))return;
-    styles();
-    const div=document.createElement('div');div.id='sharedPaperFavorites';
+    const div=document.createElement('details');div.id='sharedPaperFavorites';
     div.className='shared-paper-favorites';
     div.innerHTML=[
-      '<label for="sharedPaperSelect">자주 쓰는 용지 · 모든 프로그램 공통</label>',
-      '<div class="shared-paper-row"><select id="sharedPaperSelect" aria-label="저장한 용지 규격"><option value="">저장된 용지 선택</option></select><button type="button" id="sharedPaperApply">적용</button></div>',
-      '<div class="shared-paper-row"><input id="sharedPaperName" type="text" maxlength="32" aria-label="저장할 규격 이름" placeholder="예: 디지털출력 305×457"><button type="button" id="sharedPaperSave">현재 크기 저장</button><button type="button" id="sharedPaperDelete" class="secondary">삭제</button></div>',
-      '<small>같은 브라우저에서 PDF배치·PDF편집·스마트 인쇄배치·디자인 보완이 목록을 공유합니다.</small>',
+      '<summary>자주 쓰는 용지</summary>',
+      '<div class="shared-paper-row"><select id="sharedPaperSelect" aria-label="저장한 용지 규격"><option value="">저장된 용지 선택</option></select><button type="button" id="sharedPaperApply">적용</button><button type="button" id="sharedPaperDelete" class="ps-danger" disabled>삭제</button></div>',
+      '<div class="shared-paper-row"><input id="sharedPaperName" type="text" maxlength="32" aria-label="저장할 규격 이름" placeholder="이름 (예: 디지털 305×457)"><button type="button" id="sharedPaperSave">지금 크기 저장</button></div>',
+      '<small>이 브라우저에 저장되며 PDF배치·PDF편집·스마트 인쇄배치·도련 추가·크게 나눠 찍기가 함께 씁니다.</small>',
       '<div id="sharedPaperStatus" class="shared-paper-status" role="status" aria-live="polite"></div>'
     ].join('');
     const parent=a.target.closest('.field')||a.target.closest('.tool-section')||a.target.parentElement;
@@ -109,7 +93,7 @@
     const select=$('sharedPaperSelect');
     const message=(text,error=false)=>{
       $('sharedPaperStatus').textContent=text;
-      $('sharedPaperStatus').style.color=error?'#b42336':'#0f766e';
+      $('sharedPaperStatus').style.color=error?'#b42318':'#0b5c55';
     };
     const refresh=()=>{
       const selected=select.value;
@@ -127,7 +111,7 @@
     const choose=()=>{
       const item=load().find(p=>p.id===select.value);
       if(!item)return message('저장된 용지 규격을 선택해 주세요.',true);
-      const limit=a.kind==='design'?1500:1200;
+      const limit=a.kind==='tiling'?2000:a.kind==='design'?1500:1200;
       if(item.width>limit||item.height>limit)return message(
         '이 프로그램은 최대 '+limit+'mm까지 지원합니다. 다른 규격을 선택해 주세요.',true);
       apply(a,item);message(item.name+' · '+item.width+'×'+item.height+'mm 적용');

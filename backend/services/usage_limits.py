@@ -49,5 +49,5 @@ def member_count(state, key, now):
         raise ValueError("invalid member counter")
     return count
 
-def next_member_count(state, key, now):
-    return {"period": period_stamp(now, key), "count": member_count(state, key, now) + 1}
+def next_member_count(state, key, now, units=1):
+    return {"period": period_stamp(now, key), "count": member_count(state, key, now) + units}

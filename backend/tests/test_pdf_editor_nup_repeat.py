@@ -11,7 +11,7 @@ def test_lightweight_pdf_editor_loads_same_page_repeat_module():
     runtime = RUNTIME.read_text(encoding="utf-8")
 
     assert "function loadNupRepeat()" in runtime
-    assert "/js/pdf-editor/nup-repeat.js?v=20261014-4" in runtime
+    assert "/js/pdf-editor/nup-repeat.js?v=20261223-1" in runtime
     assert ".then(()=>advanced?loadAdvancedRuntime():(document.documentElement.dataset.pdfDedicatedApp==='booklet'?true:loadNupRepeat()))" in runtime
 
 
@@ -19,7 +19,7 @@ def test_repeat_supports_only_two_or_four_copies_per_sheet():
     source = REPEAT.read_text(encoding="utf-8")
 
     for marker in (
-        "title.textContent = '반복배치'",
+        "title.textContent = '같은 페이지로 한 면 채우기'",
         "const VALID_REPEAT_COUNTS = new Set([2, 4]);",
         "setEnabled(false, { schedule: false });",
         "controls.setAttribute('aria-label', '반복배치 개수')",

@@ -31,7 +31,7 @@
       overlay.className='pdf-booklet-fold-guide-overlay';
       overlay.setAttribute('aria-hidden','true');
       const label=document.createElement('span');
-      label.textContent='접지선 0mm';
+      label.textContent='접는 선';
       overlay.appendChild(label);
       wrapper.appendChild(overlay);
     });
@@ -56,8 +56,8 @@
     const desc=$('pdfLayoutModeDescription');
     if(desc){
       desc.textContent=booklet
-        ? '소책자·중철 전용: 한 면에 좌·우 2쪽을 배치하고 용지 중앙 접지선에 두 페이지를 0mm 간격으로 맞춥니다. 4의 배수 자동 보충 및 중철 순서로 출력합니다.'
-        : '일반 N-up 배치: 1·2·4·6·8·9장 선택, 페이지 순서·슬라이드 간격을 자유롭게 지정합니다. 중철 접지·페이지 재정렬은 적용하지 않습니다.';
+        ? '한 면에 두 쪽씩 놓고 접어서 책이 되는 순서로 자동 정렬합니다. 쪽수는 4의 배수가 되도록 빈 쪽을 채웁니다.'
+        : '용지 한 면에 넣을 페이지 수를 고릅니다.';
     }
     const notice=$('pdfBookletGapNote');
     if(notice)notice.hidden=!booklet;

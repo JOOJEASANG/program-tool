@@ -10,9 +10,9 @@ def read(path):
 
 def test_all_print_paper_workbenches_load_shared_favorites():
     for page in ("smart-print-layout/index.html","pdf-editor/index.html",
-                 "pdf-editor-advanced/index.html","ai-design-maker/index.html"):
+                 "pdf-editor-advanced/index.html","ai-design-maker/bleed.html"):
         html=read(page)
-        assert "shared-paper-favorites.js?v=20261124-1" in html, page
+        assert "shared-paper-favorites.js?v=20261223-1" in html, page
 
 
 def test_schema_migrates_existing_smart_layout_presets_without_copying():
@@ -43,7 +43,7 @@ def test_saved_size_applies_through_each_editors_own_change_events():
 
 
 def test_manuals_disclose_shared_local_browser_storage():
-    for path in ("js/program-manuals/ai-design-maker.js",
+    for path in ("js/program-manuals/design-bleed.js",
                  "js/program-manuals/smart-print-layout.js",
                  "js/program-manuals/pdf-editor.js",
                  "js/program-manuals/pdf-editor-advanced.js"):
@@ -54,7 +54,7 @@ def test_manuals_disclose_shared_local_browser_storage():
 
 
 def test_ai_bleed_opt_in_is_separate_from_free_modes():
-    html=read("ai-design-maker/index.html")
+    html=read("ai-design-maker/bleed.html")
     js=read("js/design-bleed-enhancer.js")
     for token in ('value="ai"','id="aiQuality"','id="aiSide"','id="aiConsent"',
                   'id="aiBleedOptions" hidden','id="aiDirection"'):
@@ -71,7 +71,7 @@ def test_ai_bleed_opt_in_is_separate_from_free_modes():
     assert 'if edge_mode == "ai"' in service
     assert '_insert_ai_border(page, generated, trim, bpt, ai_side)' in service
     router=read("backend/routers/design_bleed.py")
-    assert 'with guard_ai_usage(uid, "image"):' in router
+    assert 'with guard_ai_usage(uid, "image", units=pages):' in router
     assert 'outpaint_bleed(' in router
 
 

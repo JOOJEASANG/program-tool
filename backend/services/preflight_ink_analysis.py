@@ -278,7 +278,7 @@ def check_spot_colors(doc, file_size_bytes: int | None = None) -> CheckItem:
             detail += " 일부 리소스는 완전히 읽지 못했습니다."
         return CheckItem(
             id="spot_colors",
-            label="별색(Spot Color)",
+            label="별색",
             severity=CheckSeverity.warning,
             detail=detail + note,
             page_refs=pages[:100],
@@ -286,15 +286,15 @@ def check_spot_colors(doc, file_size_bytes: int | None = None) -> CheckItem:
     if incomplete:
         return CheckItem(
             id="spot_colors",
-            label="별색(Spot Color)",
+            label="별색",
             severity=CheckSeverity.warning,
             detail="일부 페이지 리소스를 완전히 읽지 못해 별색 검사를 부분 수행했습니다." + note,
         )
     return CheckItem(
         id="spot_colors",
-        label="별색(Spot Color)",
+        label="별색",
         severity=CheckSeverity.pass_,
-        detail="명시된 Separation/DeviceN 별색 정의가 발견되지 않았습니다." + note,
+        detail="별색을 쓰지 않았습니다." + note,
     )
 
 
@@ -329,7 +329,7 @@ def check_overprint(doc, file_size_bytes: int | None = None) -> CheckItem:
             detail += " 일부 리소스 또는 콘텐츠 스트림은 완전히 읽지 못했습니다."
         return CheckItem(
             id="overprint",
-            label="오버프린트",
+            label="겹쳐 찍기(오버프린트)",
             severity=CheckSeverity.warning,
             detail=detail + note,
             page_refs=pages[:100],
@@ -337,15 +337,15 @@ def check_overprint(doc, file_size_bytes: int | None = None) -> CheckItem:
     if incomplete:
         return CheckItem(
             id="overprint",
-            label="오버프린트",
+            label="겹쳐 찍기(오버프린트)",
             severity=CheckSeverity.warning,
             detail="일부 페이지의 그래픽 상태를 완전히 읽지 못해 오버프린트 검사를 부분 수행했습니다." + note,
         )
     return CheckItem(
         id="overprint",
-        label="오버프린트",
+        label="겹쳐 찍기(오버프린트)",
         severity=CheckSeverity.pass_,
-        detail="사용 중인 그래픽 상태에서 명시적 Overprint 설정이 발견되지 않았습니다." + note,
+        detail="색을 겹쳐 찍는 설정이 없습니다." + note,
     )
 
 
@@ -404,7 +404,7 @@ def check_black_ink(doc, file_size_bytes: int | None = None) -> CheckItem:
             detail += " 일부 콘텐츠 스트림은 완전히 읽지 못했습니다."
         return CheckItem(
             id="black_ink",
-            label="검정판(100K/Rich Black)",
+            label="검은색 잉크",
             severity=CheckSeverity.warning,
             detail=detail + note,
             page_refs=rich_pages[:100],
@@ -413,7 +413,7 @@ def check_black_ink(doc, file_size_bytes: int | None = None) -> CheckItem:
     if result["incomplete"]:
         return CheckItem(
             id="black_ink",
-            label="검정판(100K/Rich Black)",
+            label="검은색 잉크",
             severity=CheckSeverity.warning,
             detail="일부 콘텐츠 스트림을 읽지 못해 검정판 검사를 부분 수행했습니다." + note,
         )
@@ -421,14 +421,14 @@ def check_black_ink(doc, file_size_bytes: int | None = None) -> CheckItem:
     if pure_pages:
         return CheckItem(
             id="black_ink",
-            label="검정판(100K/Rich Black)",
+            label="검은색 잉크",
             severity=CheckSeverity.pass_,
             detail=f"명시 CMYK 연산자 기준 Rich Black 위험 조합은 없고 순수 100K 검정이 {len(pure_pages)}페이지에서 확인되었습니다." + note,
         )
 
     return CheckItem(
         id="black_ink",
-        label="검정판(100K/Rich Black)",
+        label="검은색 잉크",
         severity=CheckSeverity.pass_,
         detail="명시 CMYK 연산자에서 Rich Black 또는 순수 100K 검정 사용이 확인되지 않았습니다. 이미지 내부 픽셀은 이 검사 범위에 포함되지 않습니다." + note,
     )
@@ -450,7 +450,7 @@ def check_total_ink_coverage(doc, file_size_bytes: int | None = None) -> CheckIt
             detail += " 일부 콘텐츠 스트림은 완전히 읽지 못했습니다."
         return CheckItem(
             id="total_ink_coverage",
-            label="총잉크량(TAC)",
+            label="잉크 총량",
             severity=CheckSeverity.warning,
             detail=detail + note,
             page_refs=high_pages[:100],
@@ -459,7 +459,7 @@ def check_total_ink_coverage(doc, file_size_bytes: int | None = None) -> CheckIt
     if result["incomplete"]:
         return CheckItem(
             id="total_ink_coverage",
-            label="총잉크량(TAC)",
+            label="잉크 총량",
             severity=CheckSeverity.warning,
             detail="일부 콘텐츠 스트림을 읽지 못해 TAC 검사를 부분 수행했습니다. 이미지 내부 픽셀 TAC는 별도 RIP 검수가 필요합니다." + note,
         )
@@ -467,14 +467,14 @@ def check_total_ink_coverage(doc, file_size_bytes: int | None = None) -> CheckIt
     if result["cmyk_pages"]:
         return CheckItem(
             id="total_ink_coverage",
-            label="총잉크량(TAC)",
+            label="잉크 총량",
             severity=CheckSeverity.pass_,
             detail=f"명시 DeviceCMYK 연산자 기준 {TAC_WARNING_PERCENT:.0f}% 초과 TAC가 발견되지 않았습니다. 최대 약 {max_tac:.0f}%이며 이미지 내부 픽셀은 검사 범위에 포함되지 않습니다." + note,
         )
 
     return CheckItem(
         id="total_ink_coverage",
-        label="총잉크량(TAC)",
+        label="잉크 총량",
         severity=CheckSeverity.pass_,
         detail="명시 DeviceCMYK k/K 연산자가 없어 벡터·텍스트 TAC 경고가 없습니다. 임베디드 이미지와 ICC 변환 후 TAC는 RIP에서 별도 확인해야 합니다." + note,
     )
@@ -483,10 +483,10 @@ def check_total_ink_coverage(doc, file_size_bytes: int | None = None) -> CheckIt
 def run_advanced_print_checks(doc, file_size_bytes: int | None = None) -> list[CheckItem]:
     checks: list[CheckItem] = []
     for check, item_id, label in (
-        (check_spot_colors, "spot_colors", "별색(Spot Color)"),
-        (check_overprint, "overprint", "오버프린트"),
-        (check_black_ink, "black_ink", "검정판(100K/Rich Black)"),
-        (check_total_ink_coverage, "total_ink_coverage", "총잉크량(TAC)"),
+        (check_spot_colors, "spot_colors", "별색"),
+        (check_overprint, "overprint", "겹쳐 찍기(오버프린트)"),
+        (check_black_ink, "black_ink", "검은색 잉크"),
+        (check_total_ink_coverage, "total_ink_coverage", "잉크 총량"),
     ):
         try:
             checks.append(check(doc, file_size_bytes))

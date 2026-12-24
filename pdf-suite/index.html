@@ -1,94 +1,45 @@
 <!doctype html>
-<html lang="ko" data-pdf-suite="workspace-v3" data-suite-screen="pdf-tools">
+<html lang="ko" data-suite-screen="pdf-tools">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PDF 유틸리티 · Program Studio</title>
-  <meta name="description" content="합치기, 추출, 회전, 변환, OCR, 압축, 암호, 검사 등 자주 쓰는 PDF 작업을 한 화면에서 실행하는 Program Studio PDF 유틸리티">
+  <meta name="description" content="합치기, 나누기, 변환, 글자 읽기, 용량 줄이기, 암호, 검사처럼 자주 쓰는 PDF 작업을 한 화면에서 합니다.">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-  <style>
-    *,*::before,*::after{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;font-family:Pretendard,"Noto Sans KR",sans-serif;background:#eef3f7;color:#172033;-webkit-font-smoothing:antialiased}
-    button,input{font:inherit}
-    .suite-topbar{height:62px;display:flex;align-items:center;gap:11px;padding:0 18px;background:#fff;border-bottom:1px solid #dbe4ee}
-    .suite-back{display:grid;place-items:center;width:36px;height:36px;border:1px solid #dbe4ee;border-radius:10px;background:#fff;color:#475569;text-decoration:none;font-size:17px}
-    .suite-brand{display:flex;align-items:center;gap:10px;min-width:0}.suite-brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#12396d;color:#fff;font-size:11px;font-weight:950}.suite-brand strong{display:block;font-size:14px;font-weight:950;letter-spacing:-.25px}.suite-brand span{display:block;margin-top:1px;font-size:9px;font-weight:800;letter-spacing:.55px;color:#94a3b8}
-    .wrap{min-height:calc(100vh - 62px)}
-    .suite-loading{min-height:calc(100vh - 62px);display:grid;place-items:center;text-align:center;color:#64748b;font-size:12px}.suite-loading strong{display:block;margin-bottom:5px;color:#0f2f59;font-size:17px}.suite-loading::before{content:"";width:30px;height:30px;margin:0 auto 13px;border:3px solid #dbe5ee;border-top-color:#2563eb;border-radius:50%;animation:suiteSpin .75s linear infinite;display:block}@keyframes suiteSpin{to{transform:rotate(360deg)}}
-    html[data-pdf-utility-layout] .suite-loading{display:none!important}
-    #pdfSuiteSourceCatalog{display:none!important}
-    html:not([data-pdf-utility-layout="centered"]) #pdfUtilitySplit{visibility:hidden!important}
-    .local-panel{background:#fff}.local-head{display:flex;align-items:flex-start;gap:12px}.local-head-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:#eff6ff;color:#1d4ed8;font-size:21px;flex:0 0 46px}.local-head>div:nth-child(2){flex:1;min-width:0}.local-head h2{margin:0;font-size:16px}.local-head p{margin:5px 0 0;font-size:10px;color:#64748b;line-height:1.55}.local-badge{border-radius:999px;background:#ecfdf5;color:#047857;padding:5px 8px;font-size:8px;font-weight:900;white-space:nowrap}.drop{display:flex;min-height:160px;flex-direction:column;align-items:center;justify-content:center;margin-top:15px;padding:22px 16px;border:2px dashed #bfd2e5;border-radius:14px;background:#f8fbff;text-align:center;cursor:pointer}.drop:hover,.drop.drag{border-color:#60a5fa;background:#eff6ff}.drop strong{font-size:12px}.drop span{margin-top:5px;font-size:9px;color:#64748b}.file-note{display:none;margin-top:9px;padding:8px 10px;border:1px solid #dbe4ee;border-radius:9px;font-size:9px;color:#475569}.file-note.show{display:block}#localFile{display:none}.local-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.local-btn{min-height:42px;border:1px solid #dbe4ee;border-radius:10px;background:#fff;color:#334155;font-size:10px;font-weight:900;cursor:pointer}.local-btn:disabled{opacity:.4;cursor:not-allowed}.local-status{min-height:20px;margin-top:10px;font-size:10px;font-weight:800;color:#2563eb}.local-status.ok{color:#15803d}.local-status.err{color:#dc2626}.meta-box{display:none}.meta-box.show{display:block}
-    @media(max-width:620px){.suite-topbar{padding:0 12px}.suite-brand span{display:none}.local-head{flex-wrap:wrap}.local-badge{display:none}.local-actions{grid-template-columns:1fr}}
-    @media(prefers-reduced-motion:reduce){.suite-loading::before{animation-duration:1.5s}}
-  </style>
-  <link rel="stylesheet" href="/css/program-suite-ux-20261116.css?v=20261116-1">
+  <link rel="stylesheet" href="/css/studio-shell.css?v=20261223-1">
+  <link rel="stylesheet" href="/css/pdf-suite.css?v=20261223-1">
 </head>
-<body>
-  <header class="suite-topbar">
-    <a class="suite-back" href="../index.html" aria-label="프로그램 목록으로 돌아가기">←</a>
-    <div class="suite-brand"><div class="suite-brand-mark">PDF</div><div><strong>PDF 유틸리티</strong><span>PROGRAM STUDIO</span></div></div>
-  </header>
-
-  <main class="wrap">
-    <div class="suite-loading" aria-live="polite"><div><strong>PDF 유틸리티 준비 중</strong>작업 메뉴를 불러오고 있습니다.</div></div>
-  </main>
-
-  <!-- 실행 엔진이 읽는 최소 원본 카탈로그입니다. 사용자 화면은 centered workspace가 한 번만 렌더링합니다. -->
-  <div id="pdfSuiteSourceCatalog" aria-hidden="true">
-    <section class="section" data-category="pages">
-      <div class="tool-grid">
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">＋</span><span class="tool-name">PDF 합치기</span><span class="tool-desc">여러 PDF를 원하는 순서대로 하나의 문서로 결합합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">↥</span><span class="tool-name">페이지 추출·나누기</span><span class="tool-desc">원하는 페이지 범위만 골라 새 PDF로 저장합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">▦</span><span class="tool-name">시각적 페이지 정리</span><span class="tool-desc">페이지를 미리보며 회전·삭제·순서를 정리합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">−</span><span class="tool-name">빈 페이지 자동 제거</span><span class="tool-desc">스캔 문서의 빈 페이지를 찾아 제거합니다.</span></a>
-        <a class="tool available" data-status="local" data-local-action="rotate" href="#local-tools"><span class="tool-icon">↻</span><span class="tool-name">전체 페이지 회전</span><span class="tool-desc">문서 전체를 90°·180°·270° 회전합니다.</span></a>
-        <a class="tool available" data-status="local" data-local-action="reverse" href="#local-tools"><span class="tool-icon">⇅</span><span class="tool-name">페이지 순서 역순</span><span class="tool-desc">마지막 페이지부터 첫 페이지까지 순서를 뒤집습니다.</span></a>
-      </div>
-    </section>
-
-    <section class="section" data-category="convert">
-      <div class="tool-grid">
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">IMG</span><span class="tool-name">이미지 → PDF</span><span class="tool-desc">JPG·PNG 등 이미지를 PDF로 변환합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">PDF</span><span class="tool-name">PDF 이미지 변환</span><span class="tool-desc">PDF 페이지를 이미지 파일로 변환합니다.</span></a>
-        <div class="tool planned" data-status="planned"><span class="tool-icon">OCR</span><span class="tool-name">검색 가능한 PDF</span><span class="tool-desc">스캔 페이지를 OCR 처리해 검색 가능한 PDF로 만듭니다.</span></div>
-        <div class="tool planned" data-status="planned"><span class="tool-icon">TXT</span><span class="tool-name">텍스트·문서 추출</span><span class="tool-desc">PDF의 실제 텍스트 레이어를 TXT로 저장합니다.</span></div>
-      </div>
-    </section>
-
-    <section class="section" data-category="security">
-      <div class="tool-grid">
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">⌗</span><span class="tool-name">여백·크롭·배경</span><span class="tool-desc">페이지 외곽 여백·크롭·배경을 정리합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">KEY</span><span class="tool-name">AES-256 암호 설정</span><span class="tool-desc">PDF에 열기 비밀번호를 설정합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">OPEN</span><span class="tool-name">암호 해제</span><span class="tool-desc">열기 비밀번호를 알고 있는 PDF의 보호를 해제합니다. 비밀번호가 없으면 해제할 수 없는 경우가 많습니다.</span></a>
-      </div>
-    </section>
-
-    <section class="section" data-category="print">
-      <div class="tool-grid">
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">✓</span><span class="tool-name">PDF 프리플라이트</span><span class="tool-desc">PDF 구조와 인쇄 전 주요 위험 요소를 검사합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">FIX</span><span class="tool-name">안전 자동 수정</span><span class="tool-desc">RGB→CMYK · 폰트 · 도련 · 안전여백 · 투명도 · 저해상도 보조 보정. 전후 비교 후 저장합니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">⇣</span><span class="tool-name">PDF 압축</span><span class="tool-desc">용도에 맞는 품질로 파일 용량을 줄입니다.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">▦</span><span class="tool-name">대형 분할 출력</span><span class="tool-desc">큰 PDF·이미지를 A4/A3 여러 장으로 분할합니다. 1~2mm 그림 겹침과 재단 표시 지원.</span></a>
-        <a class="tool available" data-status="available" href="../pdf-preflight/"><span class="tool-icon">▤</span><span class="tool-name">스캔 문서 깨끗하게</span><span class="tool-desc">스캔 PDF·이미지의 회색 배경, 검은 테두리, 기울기를 보정해 인쇄용 PDF를 만듭니다.</span></a>
-      </div>
-    </section>
-
-    <section class="local-panel" id="local-tools">
-      <div class="local-head"><div class="local-head-icon">PDF</div><div><h2 id="localTitle">내 PC에서 처리</h2><p>선택한 PDF는 이 로컬 작업에서 서버로 업로드하지 않습니다.</p></div><span class="local-badge">브라우저 로컬</span></div>
-      <label class="drop" id="localDrop" for="localFile"><strong>PDF 한 개를 선택하거나 여기에 놓으세요</strong><span>회전 · 페이지 역순 · 텍스트 추출용 파일 선택 / 120MB 이하</span></label>
-      <input id="localFile" type="file" accept="application/pdf,.pdf">
-      <div class="file-note" id="localFileNote"></div>
-      <div class="local-actions">
-        <button class="local-btn" type="button" data-local-run="rotate90" disabled>90° 회전</button>
-        <button class="local-btn" type="button" data-local-run="rotate180" disabled>180° 회전</button>
-        <button class="local-btn" type="button" data-local-run="reverse" disabled>페이지 역순</button>
-      </div>
-      <div class="local-status" id="localStatus" role="status" aria-live="polite"></div>
-      <div class="meta-box" id="localMetadata"></div>
-    </section>
+<body class="pdf-suite">
+  <div class="suite-layout">
+    <nav class="ps-rail" aria-label="PDF 유틸리티 분류">
+      <a id="suiteHomeBtn" href="/">홈</a>
+      <button type="button" id="logoutBtn">로그아웃</button>
+    </nav>
+    <aside class="ps-panel suite-tools" id="suiteTools" aria-label="도구">
+      <div class="suite-list" data-ps-tool="all"></div>
+      <div class="suite-list" data-ps-tool="pages"></div>
+      <div class="suite-list" data-ps-tool="convert"></div>
+      <div class="suite-list" data-ps-tool="print"></div>
+      <div class="suite-list" data-ps-tool="check"></div>
+    </aside>
+    <header class="ps-topbar"><h1 class="ps-title" id="suiteTitle">PDF 유틸리티</h1><p class="suite-text" id="suiteText"></p></header>
+    <main class="suite-stage" id="suiteStage">
+      <div class="suite-overview" id="suiteOverview"></div>
+    </main>
   </div>
 
-  <script defer src="../js/pdf-suite/local-tools.js"></script>
+  <script defer src="/js/api.js?v=20261124-export-2"></script>
+  <script defer src="/js/shared-paper-favorites.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-suite/tool-panel.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-suite/server-jobs.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-suite/tools.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-suite/ocr-tools.js?v=20261223-1"></script>
+  <script defer src="/js/print-specialists/scan-cleanup.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-print-auto-fix.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-large-output-tiling.js?v=20261223-1"></script>
+  <script defer src="/js/studio-rail.js?v=20261223-1"></script>
+  <script defer src="/js/pdf-suite/workspace.js?v=20261223-1"></script>
 </body>
 </html>

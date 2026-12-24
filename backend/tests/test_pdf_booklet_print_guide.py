@@ -81,12 +81,6 @@ def test_preview_annotation_uses_observer_without_render_function_wrapping():
     assert "renderThumbs =" not in text
 
 
-def test_old_click_to_exclude_hint_is_replaced():
-    text = source()
-    assert "클릭=미리보기 이동" in text
-    assert "우클릭=페이지 메뉴" in text
-
-
 def test_booklet_guide_has_no_eval_or_unbounded_polling():
     text = source()
     guard = PREVIEW_ROW.read_text(encoding="utf-8")

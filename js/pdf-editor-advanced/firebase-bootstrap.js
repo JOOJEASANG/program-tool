@@ -94,15 +94,6 @@
     });
   })();
 
-  const loadSidebarActions=()=>{
-    if(document.getElementById('programSidebarActionsScriptV1')||window.__programSidebarActionsV1)return;
-    const script=document.createElement('script');
-    script.id='programSidebarActionsScriptV1';
-    script.src='/js/program-sidebar-actions.js?v=20260916-1';
-    script.async=false;
-    document.head.appendChild(script);
-  };
-
   const loadDirectPrint=()=>{
     if(document.getElementById('programStudioDirectPrintScript')||window.__programStudioDirectPrintV1)return;
     const script=document.createElement('script');
@@ -121,7 +112,6 @@
     document.body.appendChild(script);
   };
   const loadStandaloneEnhancements=()=>{
-    loadSidebarActions();
     loadDirectPrint();
     loadSessionOverlayRestore();
   };

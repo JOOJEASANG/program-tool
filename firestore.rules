@@ -15,8 +15,12 @@ service cloud.firestore {
           || (request.resource.data.stampData is string && request.resource.data.stampData.size() <= 700000))
         && (!request.resource.data.keys().hasAny(['updatedAt']) || request.resource.data.updatedAt is timestamp);
     }
+    // Document IDs are concatenated into storage-path regexes below, so an ID
+    // with regex metacharacters could match another member's path. Keep these
+    // patterns identical to the ID patterns in storage.rules.
     function validDesignProjectMetadata(uid, projectId){
-      return request.resource.data.keys().hasOnly(['id','name','presetId','width','height','storagePath','size','updatedAt','createdAt'])
+      return projectId.matches('^[A-Za-z0-9_-]{1,80}$')
+        && request.resource.data.keys().hasOnly(['id','name','presetId','width','height','storagePath','size','updatedAt','createdAt'])
         && request.resource.data.id == projectId
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -39,7 +43,8 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp;
     }
     function validAiDesignGalleryMetadata(uid, designId){
-      return request.resource.data.keys().hasOnly([
+      return designId.matches('^[A-Za-z0-9_-]{8,80}$')
+        && request.resource.data.keys().hasOnly([
           'id','title','prompt','presetId','presetName','coverMode','qualityMode',
           'trimWidth','trimHeight','imagePath','backgroundPath','publicPreviewPath',
           'stateJson','createdAt','logoPath'
@@ -79,7 +84,8 @@ service cloud.firestore {
     }
 
     function validPublicAiDesignGalleryMetadata(designId){
-      return request.resource.data.keys().hasOnly([
+      return designId.matches('^[A-Za-z0-9_-]{8,80}$')
+        && request.resource.data.keys().hasOnly([
           'id','ownerUid','prompt','presetId','presetName','coverMode','qualityMode',
           'trimWidth','trimHeight','imagePath','visualMode','colorIntensity',
           'designMood','primaryColor','textColor','promptLanguage','createdAt'

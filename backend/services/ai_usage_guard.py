@@ -33,11 +33,6 @@ POLICIES = {
         window=timedelta(minutes=10),
         lease=timedelta(minutes=6),
     ),
-    "layout": AiUsagePolicy(
-        max_requests=15,
-        window=timedelta(minutes=10),
-        lease=timedelta(minutes=2),
-    ),
 }
 
 
@@ -117,8 +112,7 @@ def _budget_limits(kind: str = "image") -> dict[str, int]:
     K_SERVICE is supplied by the deployed Cloud Run functions runtime.
     Environment values can adjust the limits without changing source code.
     """
-    defaults = {"image": {"daily": 5, "monthly": 50},
-                "layout": {"daily": 30, "monthly": 300}}
+    defaults = {"image": {"daily": 5, "monthly": 50}}
     if kind not in defaults:
         raise ValueError("unsupported budget kind")
     limits = {}
@@ -136,16 +130,18 @@ def _budget_limits(kind: str = "image") -> dict[str, int]:
     return limits
 
 
-def _budget_update(state, limit: int, now: datetime) -> dict:
+def _budget_update(state, limit: int, now: datetime, units: int = 1) -> dict:
     count = (state or {}).get("request_count", 0)
     if not isinstance(count, int) or isinstance(count, bool) or count < 0:
         raise AiUsageGuardError("AI_GUARD_UNAVAILABLE", status_code=503)
-    if count >= limit:
+    if count + units > limit:
         raise AiUsageGuardError("AI_SERVICE_BUDGET_EXHAUSTED", status_code=429)
-    return {"request_count": count + 1, "updated_at": now}
+    return {"request_count": count + units, "updated_at": now}
 
 
-def _reserve(uid: str, kind: str) -> tuple[object, str]:
+def _reserve(uid: str, kind: str, units: int = 1) -> tuple[object, str]:
+    if type(units) is not int or units < 1:
+        raise ValueError("AI usage units must be a positive integer")
     policy = POLICIES.get(kind)
     if policy is None:
         raise ValueError(f"Unsupported AI usage kind: {kind}")
@@ -180,14 +176,14 @@ def _reserve(uid: str, kind: str) -> tuple[object, str]:
             key = f"{kind}_{period}"
             limit = effective_limit(global_config, key, limit)
             member_limit = effective_limit(member_config, key, limit)
-            if member_count(member_state, key, now) >= member_limit:
+            if member_count(member_state, key, now) + units > member_limit:
                 raise AiUsageGuardError("AI_SERVICE_BUDGET_EXHAUSTED", status_code=429)
-            member_updates[key] = next_member_count(member_state, key, now)
+            member_updates[key] = next_member_count(member_state, key, now, units)
             stamp = local_now.strftime("%Y-%m-%d" if period == "daily" else "%Y-%m")
             budget_ref = db.collection(_COLLECTION).document(f"{kind}-{period}-{stamp}")
             budget_snapshot = budget_ref.get(transaction=current_transaction)
             budget_state = budget_snapshot.to_dict() if budget_snapshot.exists else {}
-            budget_writes.append((budget_ref, _budget_update(budget_state, limit, now)))
+            budget_writes.append((budget_ref, _budget_update(budget_state, limit, now, units)))
         # All reads precede writes. User and service reservations commit atomically.
         current_transaction.set(reference, update, merge=True)
         if member_updates:
@@ -233,9 +229,13 @@ def _release(reference, token: str) -> None:
 
 
 @contextmanager
-def guard_ai_usage(uid: str, kind: str):
-    """Reserve one user AI request and always release its concurrency lease."""
-    reference, token = _reserve(uid, kind)
+def guard_ai_usage(uid: str, kind: str, units: int = 1):
+    """Reserve one user AI request and always release its concurrency lease.
+
+    ``units`` is the number of paid provider calls the request will make, so a
+    multi-page job is charged against the daily and monthly budgets in full.
+    """
+    reference, token = _reserve(uid, kind, units)
     try:
         yield
     finally:

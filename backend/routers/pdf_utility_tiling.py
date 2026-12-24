@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import tempfile
 from pathlib import Path
 
@@ -17,9 +18,11 @@ from routers.pdf_utility import (
 )
 from services.pdf_tiling import tile_pdf_bytes
 from utils.auth import require_auth
+from utils.storage import get_request_id
 
 
 pdf_utility_tiling_bp = Blueprint("pdf_utility_tiling", __name__)
+logger = logging.getLogger(__name__)
 MAX_DIRECT_BYTES = 20 * 1024 * 1024
 
 
@@ -67,6 +70,7 @@ def _run_with_uid(uid: str, filename: str, data: bytes | Path, output_path: Path
     except ValueError as exc:
         return _error(str(exc), 400, "PDF_TILING_INVALID")
     except Exception:
+        logger.exception("PDF tiling failed request_id=%s", get_request_id())
         return _error("대형 분할 출력 PDF 생성 중 오류가 발생했습니다.", 500, "PDF_TILING_INTERNAL")
 
     base = _safe_name(filename, "large_output").rsplit(".", 1)[0]
@@ -115,6 +119,7 @@ def tile_storage(uid):
     except ValueError as exc:
         return _error(str(exc), 400, "PDF_TILING_STORAGE_INVALID")
     except Exception:
+        logger.exception("PDF tiling storage job failed request_id=%s", get_request_id())
         return _error("대형 분할 출력 원본을 처리할 수 없습니다.", 500, "PDF_TILING_STORAGE_ERROR")
     finally:
         if path:

@@ -44,16 +44,10 @@ def test_noncontinuous_batch_keeps_each_following_pdf_as_a_new_group():
     assert "if(batchMode==='new')return index===0?'new':'cont'" in source
 
 
-def test_pdf_processing_redirect_card_is_hidden_from_print_editor():
-    source = UPLOAD_ORDER.read_text(encoding="utf-8")
-
-    assert "#pdfPrintUtilityRedirectCard{display:none!important}" in source
-
-
 def test_upload_order_helper_loads_without_expanding_stable_core_module_manifest():
     source = CORE_RUNTIME.read_text(encoding="utf-8")
 
     assert source.count("src:'/js/pdf-editor/") == 8
-    assert "upload-order-ui.js?v=20260831-1" in source
+    assert "upload-order-ui.js?v=20261223-1" in source
     assert "pending.push(loadUploadOrderUi())" in source
     assert "installUploadOrderModeSafety()" in source

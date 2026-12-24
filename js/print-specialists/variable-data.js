@@ -77,9 +77,7 @@ function install(){
             if(decoded.includes('\uFFFD'))decoded=new TextDecoder('euc-kr').decode(buffer);
             sheet=parseCsv(decoded.replace(/^\uFEFF/,''));
           }else{
-            await ctx.library('xlsx');
-            const book=window.XLSX.read(await file.arrayBuffer(),{type:'array'});
-            sheet=window.XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1,defval:''});
+            sheet=await ctx.readSheet(file);
           }
           head=(sheet.shift()||[]).map(x=>String(x));rows=sheet.filter(row=>row.some(cell=>String(cell??'').trim()!=='')).slice(0,1001);
           if(rows.length>1000)throw Error('1회 1,000명까지만 지원합니다. 명단을 나눠주세요.');
@@ -158,7 +156,7 @@ function install(){
   });
   let tries=0;
   function launch(){let existing=document.getElementById('pvLaunch');if(existing)return true;
-    const panel=document.querySelector('.sidebar .first-panel');if(!panel)return false;
+    const panel=document.getElementById('variableDataPanel');if(!panel)return false;
     const button=document.createElement('button');button.type='button';button.id='pvLaunch';button.className='ps-launch';button.textContent='엑셀 명단 자동 출력 · 명찰/번호표';
     button.addEventListener('click',()=>ui.open('variable'));panel.appendChild(button);return true;}
   if(!launch()){const timer=setInterval(()=>{if(launch()||++tries>70)clearInterval(timer);},80);}

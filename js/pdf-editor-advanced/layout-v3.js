@@ -3,15 +3,6 @@ import { advancedState } from './state.js';
 const $ = id => document.getElementById(id);
 let fitFrame = 0;
 
-function installCss() {
-  if ($('pdfAdvancedLayoutV3Css')) return;
-  const link = document.createElement('link');
-  link.id = 'pdfAdvancedLayoutV3Css';
-  link.rel = 'stylesheet';
-  link.href = '/css/pdf-editor-advanced-layout-v3.css?v=20260909-1';
-  document.head.appendChild(link);
-}
-
 function syncEmptyState() {
   const empty = $('emptyState');
   if (!empty) return;
@@ -50,7 +41,6 @@ function scheduleFit() {
 }
 
 function install() {
-  installCss();
   syncEmptyState();
   scheduleFit();
   window.addEventListener('pdf-advanced-state-change', scheduleFit);

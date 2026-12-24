@@ -89,22 +89,15 @@
           const guideAfterDrag=Array.from(guideCtx.getImageData(200,100,1,1).data);
           const guidesStillFixed=guideAfterDrag.join(',')===guideBefore.join(',')&&canvas.width===widthBefore&&canvas.height===heightBefore;
 
-          // 실시간 요약이 스택 내부로 들어와도 즉시 바깥으로 분리한다.
-          const stack=canvas.parentElement;
-          const live=document.createElement('div');live.id='printCheckerLiveSummary';
-          stack.insertBefore(live,canvas);
-          window.PrintCheckerFileLayer.stabilizeStack(stack);
-          const summaryOutside=live.parentElement!==stack&&live.nextElementSibling===stack;
-
           const coreNeutral=window.__coreEvents.length>=3&&window.__coreEvents.every(value=>['adjX:0','adjY:0','adjScale:100'].includes(value));
           const isolated=lateSliderLeaks===0;
           const ready=document.documentElement.dataset.printCheckerFileOnlyPreview==='v5-hard-guide-lock';
-          const note=document.getElementById('fileOnlyAdjustmentNote')?.textContent.includes('완전히 고정');
-          const pass=fixedCanvas&&separateLayer&&labels&&dragged&&guidesStillFixed&&hardLocked&&summaryOutside&&coreNeutral&&isolated&&ready&&note;
+          const note=document.getElementById('fileOnlyAdjustmentNote')?.textContent.includes('안내선은 그대로');
+          const pass=fixedCanvas&&separateLayer&&labels&&dragged&&guidesStillFixed&&hardLocked&&coreNeutral&&isolated&&ready&&note;
           document.documentElement.dataset.printCheckerFileOnlyAdjustmentSmoke=pass?'pass':'fail';
           const out=document.createElement('pre');
           out.id='result';
-          out.textContent=pass?'PASS: hard-locked guide canvas stays fixed for sliders and pointer drag':`FAIL fixed=${fixedCanvas} separate=${separateLayer} labels=${labels} dragged=${dragged} guides=${guidesStillFixed} locked=${hardLocked} summary=${summaryOutside} core=${coreNeutral} isolated=${isolated} ready=${ready} note=${note} events=${JSON.stringify(window.__coreEvents)}`;
+          out.textContent=pass?'PASS: hard-locked guide canvas stays fixed for sliders and pointer drag':`FAIL fixed=${fixedCanvas} separate=${separateLayer} labels=${labels} dragged=${dragged} guides=${guidesStillFixed} locked=${hardLocked} core=${coreNeutral} isolated=${isolated} ready=${ready} note=${note} events=${JSON.stringify(window.__coreEvents)}`;
           document.body.appendChild(out);
         }catch(error){
           document.documentElement.dataset.printCheckerFileOnlyAdjustmentSmoke='fail';

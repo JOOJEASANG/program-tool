@@ -48,29 +48,13 @@ def test_retired_usage_quota_runtime_stays_removed():
     for relative in retired:
         assert not (ROOT / relative).exists(), relative
 
-def test_modular_shell_owns_only_pdf_apps():
+def test_app_addresses_only_redirect():
     apps_html = read("apps/index.html")
-    shell = read("js/studio-app-shell.js")
-    access = read("js/modular-app-access.js")
-
     assert "/print-checker?product=" in apps_html
+    assert "/pdf-editor/?app=layout" in apps_html
     assert "design-editor/general" not in apps_html
-
-    for marker in (
-        "design-editor",
-        "DesignEditor",
-        "DESIGN_PRELOADS",
-        "warmDesignAssets",
-        "design-studio",
-    ):
-        assert marker not in shell
-        assert marker not in access
-
-    assert "'pdf-layout'" in shell
-    assert "booklet" in shell
-    assert "/pdf-editor/?embed=1&app=layout" in shell
-    assert "/pdf-editor/?embed=1&app=booklet" in shell
-    assert "['pdf-layout','booklet']" in access
+    for retired_shell in ("css/studio-app-shell.css", "js/studio-app-shell.js", "js/modular-app-access.js"):
+        assert not (ROOT / retired_shell).exists(), retired_shell
 
 
 def test_retired_cover_entrypoint_redirects_without_old_pdf_runtime():
@@ -80,16 +64,6 @@ def test_retired_cover_entrypoint_redirects_without_old_pdf_runtime():
     assert 'http-equiv="refresh"' in html
     assert not (ROOT / "js" / "cover-jspdf-loader.js").exists()
     assert not (ROOT / "js" / "design-editor" / "output.js").exists()
-
-
-def test_live_pdf_preflight_helpers_remain_available():
-    preflight = read("pdf-preflight/index.html")
-    for relative in (
-        "js/common-context-menu.js",
-        "js/editor-enhancements.js",
-    ):
-        assert (ROOT / relative).is_file()
-        assert Path(relative).name in preflight
 
 
 def test_current_docs_describe_removed_design_runtime_as_retired():

@@ -52,30 +52,6 @@
     return shapeById(activeShapeId);
   }
 
-  function installStyles() {
-    if ($('pdfDividerInteractionStabilityStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'pdfDividerInteractionStabilityStyles';
-    style.textContent = `
-      #dividerModal .divider-studio-body{grid-template-columns:minmax(500px,50%) minmax(0,50%)!important}
-      #dividerModal .divider-studio-controls{min-width:0!important;padding:16px 18px 24px!important}
-      #dividerModal .divider-studio-preview{min-width:0!important}
-      #dividerModal .divider-shape-card.divider-shape-selected{border-color:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.14)!important;background:#dbeafe!important}
-      #dividerModal .divider-shape-card{cursor:pointer}
-      #dividerModal .divider-shape-card input,#dividerModal .divider-shape-card select,#dividerModal .divider-shape-card button{cursor:auto}
-      #dividerModal .divider-shape-drag-hint{font-size:10px;line-height:1.5;color:#475569;background:#fff;border:1px solid #dbeafe;border-radius:7px;padding:7px 8px;margin:0 0 8px}
-      #dividerModal #dividerPrevCanvas{touch-action:none}
-      #dividerModal .divider-shape-selection-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:14}
-      #dividerModal .divider-shape-delete-float{position:absolute;z-index:20;display:none;border:1px solid #fecaca;border-radius:7px;background:#fff;color:#b91c1c;padding:5px 8px;font:900 10px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.18);white-space:nowrap}
-      #dividerModal .divider-shape-delete-float:hover{background:#fef2f2;border-color:#f87171}
-      #dividerModal .divider-style-reset-btn{width:100%;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#64748b;padding:6px 8px;font-size:10px;font-weight:900;cursor:pointer}
-      #dividerModal .divider-style-reset-btn:hover{background:#f8fafc;color:#334155}
-      @media(max-width:1100px) and (min-width:851px){#dividerModal .divider-studio-body{grid-template-columns:minmax(450px,48%) minmax(0,52%)!important}}
-      @media(max-width:850px){#dividerModal .divider-studio-body{grid-template-columns:1fr!important;grid-template-rows:minmax(300px,54%) minmax(240px,46%)!important}}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensureDragHint() {
     const list = $('dividerShapeList');
     const card = list?.closest('.divider-settings-card');
@@ -561,7 +537,7 @@
   }
 
   function boot() {
-    installStyles();
+
     ensureDragHint();
     ensureStyleReset();
     ensureOverlay();

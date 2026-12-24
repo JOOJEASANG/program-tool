@@ -77,3 +77,23 @@ def test_phase11_latency_is_diagnostic_not_a_flaky_failure_budget():
     assert "latency_is_diagnostic_only" in source
     assert "response_ms_p95_diagnostic" in source
     assert "LATENCY_BUDGET" not in source
+
+
+def test_built_pages_never_request_the_same_first_party_file_twice():
+    """배포 때 넣는 줄과 화면에 직접 적은 줄이 겹치면 미리보기 배포 검사가 멈춘다."""
+    inject = load_module("phase11_inject", SCRIPTS / "inject_boot_guard.py")
+    delivery = load_module("phase11_delivery_pages", SCRIPTS / "verify_preview_delivery.py")
+    base = "https://program-tool.web.app/"
+    for relative in sorted(inject.DEPLOY_HTML):
+        page = ROOT / relative
+        built = inject.inject_guard(
+            page.read_text(encoding="utf-8"),
+            "test",
+            approval_required=inject.requires_approval(page),
+            favicon=inject.requires_favicon(page),
+            metadata=inject.page_metadata(page),
+            pdf_booklet=inject.is_pdf_booklet_page(page),
+        )
+        paths = [asset.partition("?")[0] for asset in delivery.extract_bootstrap_assets(base, base + relative, built)]
+        assert paths.count("/favicon.svg") == 1, relative
+        assert sorted(paths) == sorted(set(paths)), relative

@@ -340,7 +340,7 @@ def check_bleed(doc: fitz.Document, file_size_bytes: int | None = None) -> Check
     if skipped_pages and not pages_with_content_at_edge:
         return CheckItem(
             id="bleed",
-            label="재단 여백 (도련)",
+            label="잘림 위험",
             severity=CheckSeverity.warning,
             detail=f"일부 페이지의 텍스트/객체 정보를 읽지 못해 도련 검사를 부분 수행했습니다.{sample_note}",
             page_refs=skipped_pages[:20],
@@ -348,16 +348,16 @@ def check_bleed(doc: fitz.Document, file_size_bytes: int | None = None) -> Check
     if pages_with_content_at_edge:
         return CheckItem(
             id="bleed",
-            label="재단 여백 (도련)",
+            label="잘림 위험",
             severity=CheckSeverity.warning,
-            detail=f"{len(pages_with_content_at_edge)}페이지에서 텍스트/이미지가 재단선 3mm 이내에 있습니다. 재단 시 내용이 잘릴 수 있습니다.{sample_note}",
+            detail=f"{len(pages_with_content_at_edge)}쪽에서 글자나 그림이 자르는 선에서 3mm 안에 있습니다. 자를 때 잘릴 수 있습니다.{sample_note}",
             page_refs=pages_with_content_at_edge,
         )
     return CheckItem(
         id="bleed",
-        label="재단 여백 (도련)",
+        label="잘림 위험",
         severity=CheckSeverity.pass_,
-        detail=f"재단 여백이 적절합니다.{sample_note}",
+        detail=f"자르는 선 가까이에 있는 글자나 그림이 없습니다.{sample_note}",
     )
 
 
@@ -389,24 +389,24 @@ def check_color_mode(doc: fitz.Document, file_size_bytes: int | None = None) -> 
     if rgb_pages:
         return CheckItem(
             id="color_mode",
-            label="색상 모드",
+            label="색상",
             severity=CheckSeverity.warning,
-            detail=f"{len(rgb_pages)}페이지에 RGB 이미지 또는 벡터 색상이 포함되어 있습니다. 오프셋 인쇄는 CMYK를 권장합니다.{sample_note}",
+            detail=f"{len(rgb_pages)}쪽에 화면용 색(RGB)이 있습니다. 인쇄하면 색이 달라질 수 있어 인쇄용 색(CMYK)을 권장합니다.{sample_note}",
             page_refs=rgb_pages,
         )
     if unknown_pages:
         return CheckItem(
             id="color_mode",
-            label="색상 모드",
+            label="색상",
             severity=CheckSeverity.warning,
             detail=f"일부 이미지 색상 모드를 메타정보만으로 확인하지 못했습니다. 파일은 검수 완료했지만 출력 전 샘플 확인을 권장합니다.{sample_note}",
             page_refs=unknown_pages[:20],
         )
     return CheckItem(
         id="color_mode",
-        label="색상 모드",
+        label="색상",
         severity=CheckSeverity.pass_,
-        detail=f"이미지와 벡터 색상 기준으로 RGB 문제가 발견되지 않았습니다.{sample_note}",
+        detail=f"화면용 색(RGB)이 없습니다.{sample_note}",
     )
 
 
@@ -443,24 +443,24 @@ def check_font_embedding(doc: fitz.Document, file_size_bytes: int | None = None)
         pages = list(set(f[1] for f in not_embedded))
         return CheckItem(
             id="font_embed",
-            label="폰트 임베딩",
+            label="글꼴 포함",
             severity=CheckSeverity.fail,
-            detail=f"미임베딩 폰트: {', '.join(font_names[:3])}{'...' if len(font_names) > 3 else ''}. 다른 환경에서 폰트가 대체될 수 있습니다.{sample_note}",
+            detail=f"파일에 들어 있지 않은 글꼴이 있습니다: {', '.join(font_names[:3])}{'...' if len(font_names) > 3 else ''}. 다른 컴퓨터나 인쇄소에서 글자 모양이 바뀔 수 있습니다.{sample_note}",
             page_refs=sorted(pages),
         )
     if skipped_pages:
         return CheckItem(
             id="font_embed",
-            label="폰트 임베딩",
+            label="글꼴 포함",
             severity=CheckSeverity.warning,
             detail=f"일부 페이지의 폰트 정보를 읽지 못해 부분 검수했습니다.{sample_note}",
             page_refs=skipped_pages[:20],
         )
     return CheckItem(
         id="font_embed",
-        label="폰트 임베딩",
+        label="글꼴 포함",
         severity=CheckSeverity.pass_,
-        detail=f"모든 폰트가 PDF에 임베딩되어 있습니다.{sample_note}",
+        detail=f"모든 글꼴이 파일에 들어 있습니다.{sample_note}",
     )
 
 
@@ -468,7 +468,7 @@ def check_page_size_consistency(doc: fitz.Document, file_size_bytes: int | None 
     if len(doc) == 0:
         return CheckItem(
             id="page_size",
-            label="페이지 규격",
+            label="쪽 크기",
             severity=CheckSeverity.warning,
             detail="페이지가 없습니다.",
         )
@@ -493,14 +493,14 @@ def check_page_size_consistency(doc: fitz.Document, file_size_bytes: int | None 
     if inconsistent:
         return CheckItem(
             id="page_size",
-            label="페이지 규격",
+            label="쪽 크기",
             severity=CheckSeverity.warning,
             detail=f"첫 페이지({size_label})와 다른 규격의 페이지가 {len(inconsistent)}개 있습니다.",
             page_refs=inconsistent,
         )
     return CheckItem(
         id="page_size",
-        label="페이지 규격",
+        label="쪽 크기",
         severity=CheckSeverity.pass_,
         detail=f"모든 페이지가 {size_label} 규격으로 통일되어 있습니다.",
     )
@@ -524,24 +524,24 @@ def check_transparency(doc: fitz.Document, file_size_bytes: int | None = None) -
     if pages_with_transparency:
         return CheckItem(
             id="transparency",
-            label="투명도",
+            label="투명 효과",
             severity=CheckSeverity.warning,
-            detail=f"{len(pages_with_transparency)}페이지에 투명도 효과가 있습니다. 일부 인쇄 환경에서 렌더링 문제가 발생할 수 있습니다.{sample_note}",
+            detail=f"{len(pages_with_transparency)}쪽에 투명 효과가 있습니다. 인쇄기에 따라 다르게 찍힐 수 있습니다.{sample_note}",
             page_refs=pages_with_transparency,
         )
     if unknown_pages:
         return CheckItem(
             id="transparency",
-            label="투명도",
+            label="투명 효과",
             severity=CheckSeverity.warning,
             detail=f"일부 페이지의 투명도 리소스를 완전히 확인하지 못했습니다. 출력 전 샘플 확인을 권장합니다.{sample_note}",
             page_refs=unknown_pages[:20],
         )
     return CheckItem(
         id="transparency",
-        label="투명도",
+        label="투명 효과",
         severity=CheckSeverity.pass_,
-        detail=f"투명도 문제가 발견되지 않았습니다.{sample_note}",
+        detail=f"투명 효과가 없습니다.{sample_note}",
     )
 
 
@@ -549,7 +549,7 @@ def check_heavy_pdf_notice(doc: fitz.Document, file_size_bytes: int | None = Non
     if not _is_heavy_pdf(doc, file_size_bytes):
         return CheckItem(
             id="file_weight",
-            label="파일 용량/복잡도",
+            label="파일 용량",
             severity=CheckSeverity.pass_,
             detail="파일 용량 기준으로 일반 검수 범위입니다.",
         )
@@ -557,7 +557,7 @@ def check_heavy_pdf_notice(doc: fitz.Document, file_size_bytes: int | None = Non
     avg = round((file_size_bytes or 0) / max(1, len(doc)) / 1024 / 1024, 1)
     return CheckItem(
         id="file_weight",
-        label="파일 용량/복잡도",
+        label="파일 용량",
         severity=CheckSeverity.warning,
         detail=f"{len(doc)}페이지 / {mb}MB 파일입니다. 페이지당 평균 {avg}MB로 무거운 PDF라 이미지·색상·투명도 검사는 빠른검수 방식으로 샘플링했습니다. 필요 시 PDF 복구/정상화 후 다시 검수하세요.",
     )
@@ -591,7 +591,7 @@ def run_all_checks(doc: fitz.Document, file_size_bytes: int | None = None) -> li
         _safe_run(check_color_mode,           "color_mode",   "색상 모드",       doc, file_size_bytes),
         _safe_run(check_font_embedding,       "font_embed",   "폰트 임베딩",     doc, file_size_bytes),
         _safe_run(check_page_size_consistency,"page_size",    "페이지 규격",     doc, file_size_bytes),
-        _safe_run(check_transparency,         "transparency", "투명도",         doc, file_size_bytes),
+        _safe_run(check_transparency,         "transparency", "투명 효과",         doc, file_size_bytes),
     ]
     # Keep normal reports compact while showing the notice only when useful.
     return [c for c in checks if not (c.id == "file_weight" and c.severity == CheckSeverity.pass_)]

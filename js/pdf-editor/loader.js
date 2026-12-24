@@ -5,150 +5,6 @@
   window.__pdfEditorModuleLoaderV18 = true;
 
   function installPreviewToolbarLayoutFix() {
-    if (!document.getElementById('pdfEditorPreviewToolbarWidthFix')) {
-      const style = document.createElement('style');
-      style.id = 'pdfEditorPreviewToolbarWidthFix';
-      style.textContent = `
-        .preview-info {
-          min-width: 0 !important;
-          overflow: hidden !important;
-        }
-        #previewInfo {
-          flex: 1 1 auto !important;
-          min-width: 0 !important;
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-          white-space: nowrap !important;
-        }
-        #previewPages {
-          flex: 0 1 auto !important;
-          min-width: 0 !important;
-          max-width: 220px !important;
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-          white-space: nowrap !important;
-        }
-        .preview-zoom {
-          min-width: 0 !important;
-          max-width: 100% !important;
-          flex: 0 0 auto !important;
-          overflow: hidden !important;
-        }
-        #perRowSelect {
-          width: 86px !important;
-          min-width: 86px !important;
-          max-width: 86px !important;
-          flex: 0 0 86px !important;
-          padding: 2px 22px 2px 7px !important;
-        }
-        .preview-zoom > * {
-          flex-shrink: 0;
-        }
-        /* Match the upload-mode buttons with a compact 32px toolbar. */
-        .preview-info {
-          align-items: center !important;
-          column-gap: 8px !important;
-          row-gap: 8px !important;
-        }
-        #previewInfo {
-          min-height: 32px !important;
-          line-height: 32px !important;
-        }
-        #previewPages:not(:empty) {
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          height: 32px !important;
-          min-height: 32px !important;
-          padding: 0 10px !important;
-          border: 1px solid #bfdbfe !important;
-          border-radius: 8px !important;
-          background: #eff6ff !important;
-          box-sizing: border-box !important;
-        }
-        #previewPages:empty {
-          display: none !important;
-        }
-        .preview-zoom {
-          align-items: center !important;
-          gap: 6px !important;
-          overflow-x: auto !important;
-          overflow-y: hidden !important;
-          scrollbar-width: none;
-        }
-        .preview-zoom::-webkit-scrollbar {
-          display: none;
-        }
-        .preview-info button,
-        .preview-info select,
-        .preview-info input[type="number"],
-        .preview-zoom .zoom-label {
-          box-sizing: border-box !important;
-          height: 32px !important;
-          min-height: 32px !important;
-          max-height: 32px !important;
-          line-height: normal !important;
-          vertical-align: middle !important;
-        }
-        .preview-info button,
-        .preview-zoom .zoom-label {
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-        }
-        .preview-info button {
-          flex-shrink: 0 !important;
-          padding: 0 10px !important;
-          border-radius: 8px !important;
-          font-size: 12px !important;
-          font-weight: 800 !important;
-          white-space: nowrap !important;
-        }
-        .preview-zoom .zoom-btn:not(#zoomResetBtn) {
-          width: 32px !important;
-          min-width: 32px !important;
-          padding: 0 !important;
-        }
-        .preview-zoom .zoom-label {
-          min-width: 52px !important;
-          padding: 0 8px !important;
-          border: 1px solid #dbe3ed !important;
-          border-radius: 8px !important;
-          background: #f8fafc !important;
-          color: #475569 !important;
-        }
-        #zoomResetBtn {
-          min-width: 72px !important;
-          padding: 0 10px !important;
-          font-size: 10px !important;
-        }
-        .preview-info select,
-        .preview-info input[type="number"] {
-          padding-top: 0 !important;
-          padding-bottom: 0 !important;
-        }
-        @media (max-width: 900px) {
-          .preview-info {
-            flex-wrap: wrap !important;
-            overflow: visible !important;
-          }
-          .preview-zoom {
-            width: 100% !important;
-            max-width: 100% !important;
-            margin-left: 0 !important;
-          }
-        }
-        #thumbArea .thumb-wrap[data-sidebar-current="true"] {
-          border-color: #2563eb !important;
-          box-shadow: 0 0 0 2px rgba(37,99,235,.18);
-        }
-        #previewScroll .page-preview[data-sidebar-focus="true"] {
-          outline: 3px solid #2563eb;
-          outline-offset: 3px;
-        }
-      `;
-      document.head.appendChild(style);
-    }
 
     const select = document.getElementById('perRowSelect');
     if (select && !select.getAttribute('aria-label')) {
@@ -515,20 +371,20 @@
    *
   const MODULES = [
     '/js/pdf-editor/font-render-fix.js?v=20260618-1',
-    '/js/pdf-editor/upload-fix.js?v=20260724-5',
-    '/js/pdf-editor/live-preview.js?v=20260724-4',
-    '/js/pdf-editor/layout-export.js?v=20261112-5',
-    '/js/pdf-editor/page-count-hint.js?v=20261112-4',
-    '/js/pdf-editor/nup-helper.js?v=20260731-1',
-    '/js/pdf-editor/preview-row-default.js?v=20260731-1',
-    '/js/pdf-editor/divider-helper.js?v=20260731-2'
+    '/js/pdf-editor/upload-fix.js?v=20261223-1',
+    '/js/pdf-editor/live-preview.js?v=20261223-1',
+    '/js/pdf-editor/layout-export.js?v=20261223-1',
+    '/js/pdf-editor/page-count-hint.js?v=20261223-1',
+    '/js/pdf-editor/nup-helper.js?v=20261223-1',
+    '/js/pdf-editor/preview-row-default.js?v=20261223-1',
+    '/js/pdf-editor/divider-helper.js?v=20261223-1'
   ];
    */
 
   function loadCoreRuntime() {
     const context = window.ProgramStudioPdfEditorRuntimeContext || {};
     const hostLoad = context.load;
-    const coreSrc = "/js/pdf-editor/core-runtime.js?v=20261014-4";
+    const coreSrc = "/js/pdf-editor/core-runtime.js?v=20261223-1";
     const promise = typeof hostLoad === 'function'
       ? hostLoad('pdfEditorCoreRuntimeScriptV1', coreSrc)
       : new Promise((resolve, reject) => {

@@ -25,15 +25,15 @@ def test_preview_drawing_executes_rotation_guard():
 def test_certificate_mode_is_separate_from_standard_business_card_vdp():
     smart=SMART.read_text(encoding="utf-8")
     cert=CERT.read_text(encoding="utf-8")
-    assert 'certificate-variable.js?v=20261102-2' in smart
-    assert 'variable-multiup.js?v=20261102-1' in smart
+    assert 'certificate-variable.js?v=20261223-1' in smart
+    assert 'variable-multiup.js?v=20261223-1' in smart
     assert 'variable-hub.js?v=20261102-1' in smart
-    assert 'variable-data.js?v=20261028-1' in smart
+    assert 'variable-data.js?v=20261223-1' in smart
     for snippet in (
         "ui.register('certificates'", "cvPdf", "cvRoster", "cvColumn",
         "cvPerson", "cvRun", "cvMode", "cvPreview", "cvCancel",
         "가변데이터 자동인쇄 · 일반/다단", "sourceDoc", "pdfjsLib.getDocument",
-        "window.XLSX.read", "sheet_to_json", "localStorage.setItem",
+        "ctx.readSheet(file)", "localStorage.setItem",
         "ctx.library('pdf')", "output.embedPage(original.getPage(0),exportBox",
         "output.embedPng", "dpi=300", "MAX_PEOPLE=300",
         "가변데이터_일반_", "canvas.setPointerCapture",

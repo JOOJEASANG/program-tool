@@ -5,7 +5,7 @@
 
   // Historical filename: this module owns shared runtime loading and retired
   // service-worker cleanup. It intentionally does not register a worker.
-  const VERSION='2026.12.14.001';
+  const VERSION='2026.12.23.002';
   const CACHE_PREFIX='program-studio-';
   const CLEANUP_KEY='program-studio-legacy-runtime-cleanup-'+VERSION;
   const SCRIPT_TIMEOUT_MS=8000;
@@ -17,11 +17,10 @@
   function isProtectedRuntimePage(){
     return isPath(
       '/print-checker','/print-checker/index.html',
-      '/ai-design-maker','/ai-design-maker/index.html',
+      '/ai-design-maker','/ai-design-maker/index.html','/ai-design-maker/bleed','/ai-design-maker/bleed.html',
       '/smart-print-layout','/smart-print-layout/index.html',
       '/pdf-suite','/pdf-suite/index.html',
       '/tools/pdf-editor.html','/pdf-editor','/pdf-editor/index.html','/pdf-editor-advanced','/pdf-editor-advanced/index.html',
-      '/tools/preflight.html','/tools/pdf-Checker.html','/pdf-preflight','/pdf-preflight/index.html',
       '/tools/perfect-binding-cover.html','/perfect-binding-cover','/perfect-binding-cover/index.html'
     );
   }
@@ -78,48 +77,13 @@
     loadPromises.set(id,tracked);return tracked;
   }
 
-  /*
-   * PDF route source-contract compatibility metadata only. Executable loading
-   * is owned by /js/pdf-editor/route-runtime.js for the general layout editor.
-   * The standalone /pdf-editor-advanced route never enters this manifest.
-   *
-      tasks.push(load('programShellUnifyScriptV1','/js/program-shell-unify.js?v=20260824-1'));
-      tasks.push(load('pdfAllInOneStage1ScriptV1','/js/pdf-all-in-one-stage1.js?v=20260824-1'));
-      tasks.push(load('desktopToolMobileNoticeScriptV1','/js/desktop-tool-mobile-notice.js?v=20260807-1'));
-      tasks.push(load('pdfEditorModuleLoaderScript','/js/pdf-editor/loader.js?v='+VERSION));
-      tasks.push(load('pdfEditorTransferLimitGuardScriptV1','/js/pdf-editor/transfer-limit-guard.js?v=20260818-1'));
-      tasks.push(load('pdfCropMarksScript','/js/pdf-editor/crop-marks.js?v=20261113-1'));
-      tasks.push(load('pdfSaveOperationScript','/js/pdf-editor/save-operation.js?v=20260731-3'));
-      tasks.push(load('pdfSaveRecoveryScriptV1','/js/pdf-editor/save-recovery.js?v=20260803-1'));
-      tasks.push(load('pdfSessionSaveSafetyScriptV1','/js/pdf-editor/session-save-safety.js?v=20261021-5'));
-      tasks.push(load('pdfFileContextScopeScript','/js/pdf-editor/file-context-scope.js?v=20260805-1'));
-      tasks.push(load('pdfImportTransactionSafetyScriptV1','/js/pdf-editor/import-transaction-safety.js?v=20260806-1'));
-      tasks.push(load('pdfViewportLazyPreviewScriptV1','/js/pdf-editor/viewport-lazy-preview.js?v=20261112-5'));
-      tasks.push(load('pdfViewportLazyPreviewGuardScriptV1','/js/pdf-editor/viewport-lazy-preview-guard.js?v=20260806-1'));
-      tasks.push(load('pdfFileNavigationScriptV1','/js/pdf-editor/file-navigation.js?v=20261112-2'));
-      tasks.push(load('pdfDividerLocalImageUploadScriptV1','/js/pdf-divider-local-image-upload.js?v=20260818-2'));
-      tasks.push(load('pdfEditorFinalCheckScriptV1','/js/pdf-editor-final-check.js?v='+VERSION));
-      tasks.push(load('pdfEditorSpreadSplitScriptV1','/js/pdf-editor/spread-split.js?v=20260825-1'));
-      tasks.push(load('pdfBookletSheetPreviewScriptV1','/js/pdf-editor/booklet-sheet-preview.js?v=20261112-2'));
-   */
-
   function loadPdfEditorRuntime(){
     window.ProgramStudioPdfEditorRuntimeContext={entryPath:currentPath,load};
-    return load('pdfEditorRouteRuntimeScriptV1','/js/pdf-editor/route-runtime.js?v=20261021-6').then(()=>{
+    return load('pdfEditorRouteRuntimeScriptV1','/js/pdf-editor/route-runtime.js?v=20261223-1').then(()=>{
       const runtime=window.PdfEditorRouteRuntime;
       if(!runtime||typeof runtime.loadAll!=='function')throw new Error('PDF editor route runtime API is unavailable');
       return runtime.loadAll();
     });
-  }
-  function loadPreflightRuntime(){
-    window.ProgramStudioPreflightRuntimeContext={entryPath:currentPath,load};
-    const ready=load('pdfPreflightRouteRuntimeScriptV1','/js/pdf-preflight/route-runtime.js?v=20260831-1').then(()=>{
-      const runtime=window.ProgramStudioPreflightRuntime;
-      if(!runtime||typeof runtime.loadAll!=='function')throw new Error('PDF preflight route runtime API is unavailable');
-      return runtime.loadAll();
-    });
-    window.ProgramStudioPreflightRuntimeReady=ready;
-    return ready;
   }
 
   async function cleanupLegacyRuntime(){
@@ -146,7 +110,6 @@
       tasks.push(load('appVersionHelperScript','/js/app-version.js?v='+VERSION));
     }
     if(isPath('/tools/pdf-editor.html','/pdf-editor','/pdf-editor/index.html'))tasks.push(loadPdfEditorRuntime());
-    if(isPath('/tools/pdf-Checker.html','/tools/preflight.html','/pdf-preflight','/pdf-preflight/index.html'))tasks.push(loadPreflightRuntime());
     return Promise.allSettled(tasks);
   }
 

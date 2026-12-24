@@ -108,35 +108,6 @@ function selectedOverlay() {
   return ensurePageOverlays(page).find(item => item.id === selectedOverlayId) || null;
 }
 
-function installStyles() {
-  if ($('pdfAdvancedPageOverlayStyles')) return;
-  const style = document.createElement('style');
-  style.id = 'pdfAdvancedPageOverlayStyles';
-  style.textContent = `
-    #insertOverlaySection .overlay-actions{margin-bottom:8px}
-    #insertOverlaySection .overlay-editor{border:1px solid #dbe3ec;border-radius:9px;background:#f8fafc;padding:9px;margin-top:8px}
-    #insertOverlaySection .overlay-editor[hidden]{display:none!important}
-    #insertOverlaySection textarea{width:100%;min-height:62px;resize:vertical;border:1px solid #cfd8e3;border-radius:7px;padding:7px;font:500 11px Pretendard,sans-serif;color:#1e293b;background:#fff;outline:none}
-    #insertOverlaySection textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.08)}
-    #insertOverlaySection .overlay-props{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
-    #insertOverlaySection .overlay-props label{font-size:9px;font-weight:800;color:#64748b}
-    #insertOverlaySection .overlay-props input,#insertOverlaySection .overlay-props select{width:100%;height:31px;margin-top:3px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;font-size:10px;padding:0 6px}
-    #insertOverlaySection .overlay-check{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;font-weight:800;color:#475569}
-    #insertOverlaySection .overlay-check input{width:auto}
-    #overlayDeleteBtn{width:100%;height:32px;margin-top:8px;border:1px solid #fecaca;border-radius:7px;background:#fff;color:#b91c1c;font-size:10px;font-weight:850;cursor:pointer}
-    #pdfAdvancedOverlayLayer{position:absolute;z-index:12;pointer-events:none;overflow:hidden}
-    .pdf-advanced-overlay{position:absolute;box-sizing:border-box;pointer-events:auto;cursor:move;user-select:none;border:1px solid transparent;touch-action:none}
-    .pdf-advanced-overlay:hover{border-color:rgba(37,99,235,.5)}
-    .pdf-advanced-overlay.selected{border:1.5px solid #2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
-    .pdf-advanced-overlay.text{display:flex;align-items:flex-start;overflow:hidden;white-space:pre-wrap;word-break:break-word;line-height:1.25;padding:2px}
-    .pdf-advanced-overlay.image{background:#fff center/contain no-repeat}
-    .pdf-advanced-overlay .overlay-resize{position:absolute;right:-5px;bottom:-5px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#2563eb;box-shadow:0 0 0 1px #2563eb;cursor:nwse-resize;display:none}
-    .pdf-advanced-overlay.selected .overlay-resize{display:block}
-    html[data-pdf-advanced-erase-sticky="true"] .pdf-advanced-overlay{pointer-events:auto}
-  `;
-  document.head.appendChild(style);
-}
-
 function installUi() {
   if ($('insertOverlaySection')) return;
   const anchor = $('pageEditSection');
@@ -144,11 +115,11 @@ function installUi() {
   const section = document.createElement('section');
   section.className = 'tool-section';
   section.id = 'insertOverlaySection';
+  section.dataset.psTool = 'insert';
   section.innerHTML = `
-    <div class="section-title">삽입</div>
     <div class="button-grid two overlay-actions">
-      <button id="addTextOverlayBtn" class="tool-btn" type="button" disabled>T 텍스트 추가</button>
-      <button id="addImageOverlayBtn" class="tool-btn" type="button" disabled>▧ 이미지 추가</button>
+      <button id="addTextOverlayBtn" class="tool-btn" type="button" disabled>글자 추가</button>
+      <button id="addImageOverlayBtn" class="tool-btn" type="button" disabled>이미지 추가</button>
     </div>
     <input id="overlayImageInput" type="file" accept="image/png,image/jpeg" hidden>
     <div id="overlayEditPanel" class="overlay-editor" hidden>
@@ -161,10 +132,10 @@ function installUi() {
         </div>
         <label class="overlay-check"><input id="overlayBold" type="checkbox"> 굵게</label>
       </div>
-      <div id="overlayImageFields" class="hint" hidden>이미지를 드래그하여 이동하고 오른쪽 아래 파란 점으로 크기를 조절합니다.</div>
-      <button id="overlayDeleteBtn" type="button">선택 항목 삭제</button>
+      <div id="overlayImageFields" class="hint" hidden>이미지를 드래그하여 이동하고 오른쪽 아래 점으로 크기를 조절합니다.</div>
+      <button id="overlayDeleteBtn" class="ps-danger" type="button">선택 항목 삭제</button>
     </div>
-    <p class="hint">현재 페이지에만 추가됩니다. 텍스트·이미지를 직접 드래그하고 크기를 조절할 수 있습니다.</p>`;
+    <p class="hint">지금 보는 페이지에만 들어갑니다. 미리보기에서 끌어 옮기고 크기를 바꿀 수 있습니다.</p>`;
   anchor.insertAdjacentElement('afterend', section);
 
   $('addTextOverlayBtn').addEventListener('click', addTextOverlay);
@@ -467,6 +438,7 @@ function bindGlobalEvents() {
   window.addEventListener('resize', () => requestAnimationFrame(renderOverlayLayer));
   window.addEventListener('pdf-advanced-state-change', handleStateChange);
   window.addEventListener('pdf-advanced-preview-rendered', renderOverlayLayer);
+  window.addEventListener('pdf-advanced-busy-change', syncButtons);
   $('pageList')?.addEventListener('click', () => { selectedOverlayId = null; setTimeout(renderOverlayLayer, 0); }, true);
   document.addEventListener('keydown', event => {
     if ((event.key !== 'Delete' && event.key !== 'Backspace') || !selectedOverlay()) return;
@@ -483,7 +455,6 @@ function bindGlobalEvents() {
 }
 
 function boot() {
-  installStyles();
   installUi();
   hydrateAllPages();
   syncButtons();

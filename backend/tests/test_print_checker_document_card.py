@@ -31,6 +31,4 @@ def test_document_file_review_is_moved_to_advanced_editor():
     assert "import './print-review.js';" not in loader
     assert "import './print-review-validation.js';" not in loader
     assert "파일 실제" in inline
-    assert "재단사이즈" in inline
     assert "advancedTrimGuide" in inline
-    assert "advanced-page-sidebar" in inline

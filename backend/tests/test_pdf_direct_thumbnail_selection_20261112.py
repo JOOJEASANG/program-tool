@@ -16,10 +16,6 @@ def test_only_thumbnail_list_has_visible_selection_controls():
     html=read("pdf-editor/index.html")
     selection=read("js/pdf-editor/page-selection-preview-focus.js")
     product=read("js/pdf-editor/page-count-hint.js")
-    assert "html.pdf-direct-thumb-selection #pageSidebar #pageSelectionToolbar" in html
-    assert "html.pdf-direct-thumb-selection #pageSidebar #pdfPageJumpDetails" in html
-    assert "single-selection-ui:not(.selecting):not(.has-history)" in html
-    assert "html.pdf-direct-thumb-selection #pageSidebar #thumbArea .pdf-page-select-checkbox{display:block!important}" in html
     assert "document.documentElement.classList.add('pdf-direct-thumb-selection');" in selection
     assert "function ensureListSelectionControls()" in selection
     assert "toggle.id = 'pageListSelectAll';" in selection
@@ -67,7 +63,6 @@ def test_selection_toggle_is_not_swallowed_by_capture_phase_collapse_handlers():
     sidebar=read("js/pdf-editor/simple-sidebar-ui.js")
     browser=read("tests/browser/pdf-page-select-icons-smoke.html")
     assert "if (event.target?.closest?.('button,input,select,textarea,a,[contenteditable=\"true\"]')) return;" in standalone
-    assert "if(header&&!event.target?.closest?.('button,input,select,textarea,a,[contenteditable=\"true\"]')" in sidebar
     assert "const directAll=get('#pageListSelectAll');" in browser
     assert "within capture-enabled heading" in browser
     assert "if(get('#sb-pages').hidden)fail('click on selection button collapsed page list')" in browser

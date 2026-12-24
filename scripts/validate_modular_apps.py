@@ -7,8 +7,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+COVER_MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "app")
 
-PDF_KEYS = {"pdf-layout", "booklet"}
+APP_ROUTES = {
+    "'pdf-layout'": "/pdf-editor/?app=layout",
+    "booklet": "/pdf-editor/?app=booklet",
+}
 PRINT_CHECKER_PRODUCTS = ("cover", "leaflet", "flyer", "invitation")
 
 
@@ -21,16 +25,16 @@ def validate() -> None:
 
     required = (
         "apps/index.html",
-        "css/studio-app-shell.css",
         "css/print-checker.css",
-        "js/studio-app-shell.js",
-        "js/modular-app-access.js",
         "js/pdf-editor/standalone-app-profile.js",
         "js/pdf-editor/app-boundary.js",
         "js/pdf-editor/route-runtime.js",
         "print-checker/index.html",
         "js/print-checker/access.js",
         "ai-design-maker/index.html",
+        "css/cover-studio.css",
+        *(f"js/cover-studio/{name}.js" for name in COVER_MODULES),
+        "ai-design-maker/bleed.html",
         "css/design-bleed-enhancer.css",
         "js/design-bleed-enhancer.js",
         "js/print-checker/print-checker.js",
@@ -40,7 +44,6 @@ def validate() -> None:
         "js/pdf-editor-advanced/state.js",
         "js/pdf-editor-advanced/preview.js",
         "js/pdf-editor-advanced/api.js",
-        "tests/browser/modular-app-shell-smoke.html",
         "tests/browser/standalone-boundary-ui-smoke.html",
         "tests/browser/print-checker-smoke.html",
         "tests/browser/pdf-advanced-sidebar-hard-isolation-smoke.html",
@@ -86,6 +89,11 @@ def validate() -> None:
     apps_html = read("apps/index.html")
     if "/print-checker?product=" not in apps_html:
         errors.append("apps/index.html does not redirect to /print-checker?product=")
+    for key, target in APP_ROUTES.items():
+        if f"{key}:'{target}'" not in apps_html:
+            errors.append(f"apps/index.html does not open the canonical PDF editor for: {key}")
+    if "<iframe" in apps_html:
+        errors.append("apps/index.html must redirect instead of wrapping a program in a frame")
     if "design-editor/general" in apps_html:
         errors.append("apps/index.html must not reference design-editor/general")
 
@@ -97,18 +105,27 @@ def validate() -> None:
     if "design-cover-maker.js" in checker_html or "design-cover-maker.css" in checker_html:
         errors.append("print-checker must not load AI design maker runtime")
 
-    maker_html = read("ai-design-maker/index.html")
+    cover_html = read("ai-design-maker/index.html")
+    for marker in ('data-program="cover-studio"', 'id="viewTabs"', 'id="board"', 'id="aiGenerate"', 'id="exportPdf"',
+                   'href="/ai-design-maker/bleed"'):
+        if marker not in cover_html:
+            errors.append(f"ai-design-maker/index.html is missing element: {marker}")
+    positions = [cover_html.find(f'src="/js/cover-studio/{name}.js') for name in COVER_MODULES]
+    if -1 in positions or positions != sorted(positions):
+        errors.append("ai-design-maker/index.html must load cover-studio modules in dependency order")
+
+    maker_html = read("ai-design-maker/bleed.html")
     maker_js = read("js/design-bleed-enhancer.js")
     for marker in ('data-program="design-bleed-enhancer"', 'id="fileInput"', 'id="beforeCanvas"',
                    'id="afterCanvas"', 'id="processBtn"', 'id="saveBtn"'):
         if marker not in maker_html:
-            errors.append(f"ai-design-maker/index.html is missing element: {marker}")
+            errors.append(f"ai-design-maker/bleed.html is missing element: {marker}")
     for marker in ("/api/design-bleed/extend", "preflight_temp/", "function drawPreviews()",
                    "function savePdf()", "function invalidateResult()"):
         if marker not in maker_js:
             errors.append(f"js/design-bleed-enhancer.js is missing contract: {marker}")
     if 'src="/js/ai-design-maker.js' in maker_html or 'id="generateBtn"' in maker_html:
-        errors.append("design enhancement route must not load AI design generator")
+        errors.append("bleed route must not load an AI design generator")
 
     checker_css = read("css/print-checker.css")
     if "/css/print-checker.css" not in checker_html:
@@ -136,13 +153,6 @@ def validate() -> None:
     if "/js/pdf-daily-free.js" in checker_html:
         errors.append("print-checker/index.html still loads the retired usage quota runtime")
 
-    access = read("js/modular-app-access.js")
-    for key in PDF_KEYS:
-        if key not in access:
-            errors.append(f"access adapter does not recognize PDF app: {key}")
-    if "ProgramAccess.guardTool" not in access:
-        errors.append("modular PDF apps must reuse ProgramAccess.guardTool")
-
     pdf_profiles = read("js/pdf-editor/standalone-app-profile.js")
     for key in ("layout", "booklet"):
         if f"{key}:Object.freeze(" not in pdf_profiles:
@@ -151,18 +161,12 @@ def validate() -> None:
     pdf_boundary = read("js/pdf-editor/app-boundary.js")
     if "PdfEditorStandaloneApps" not in pdf_boundary:
         errors.append("PDF app boundary does not consume standalone PDF profiles")
-    if "app!=='layout'&&app!=='booklet'" not in pdf_boundary or "if(app==='layout')" not in pdf_boundary:
+    if "app!=='layout'&&app!=='booklet'" not in pdf_boundary or "dataset.pdfApp=app" not in pdf_boundary:
         errors.append("PDF layout/booklet boundary is incomplete")
 
     pdf_route = read("js/pdf-editor/route-runtime.js")
     if "standalone-app-profile.js" not in pdf_route or "loadStandaloneBoundary" not in pdf_route:
         errors.append("PDF route does not load standalone app profiles outside the canonical manifest")
-
-    shell = read("js/studio-app-shell.js")
-    if "startAfterAccess" not in shell:
-        errors.append("modular app engine must start after access approval")
-    if "/pdf-editor/?embed=1&app=layout" not in shell or "/pdf-editor/?embed=1&app=booklet" not in shell:
-        errors.append("PDF apps are not routed to the canonical PDF editor")
 
     advanced_html = read("pdf-editor-advanced/index.html")
     if 'data-pdf-advanced-standalone="1"' not in advanced_html:
@@ -200,10 +204,6 @@ def validate() -> None:
     for required_marker in ("edit_scale", "offset_x_mm", "offset_y_mm", "header_footer", "page_numbers", "margins"):
         if required_marker not in advanced_frontend:
             errors.append(f"standalone advanced serialization missing: {required_marker}")
-
-    browser_smoke = read("tests/browser/modular-app-shell-smoke.html")
-    if "engine started before approval" not in browser_smoke:
-        errors.append("browser smoke does not verify approval-before-engine contract")
 
     hosting = read("scripts/prepare_hosting_dist.py")
     if '"apps",' not in hosting:

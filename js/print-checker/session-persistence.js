@@ -21,25 +21,8 @@
     }
   }
 
-  function installStyles() {
-    if ($('printCheckerSessionStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'printCheckerSessionStyles';
-    style.textContent = `
-      .checker-session-backdrop{position:fixed;inset:0;z-index:2200;background:rgba(15,23,42,.38);display:flex;align-items:center;justify-content:center;padding:18px}
-      .checker-session-backdrop[hidden]{display:none!important}
-      .checker-session-dialog{width:min(460px,94vw);max-height:min(620px,86vh);overflow:auto;background:#fff;border:1px solid #dbe3ec;border-radius:14px;box-shadow:0 22px 60px rgba(15,23,42,.24);padding:16px}
-      .checker-session-head{display:flex;align-items:center;gap:10px;margin-bottom:13px}.checker-session-head strong{font-size:15px;color:#172033}.checker-session-head button{margin-left:auto;width:30px;height:30px;border:1px solid #dbe3ec;border-radius:8px;background:#fff;color:#64748b;cursor:pointer}
-      .checker-session-field{display:block;font-size:10px;font-weight:800;color:#475569}.checker-session-field input{width:100%;height:38px;margin-top:6px;border:1px solid #cfd8e3;border-radius:8px;padding:0 10px;outline:none}.checker-session-field input:focus{border-color:#1d9bb2;box-shadow:0 0 0 2px rgba(29,155,178,.08)}
-      .checker-session-status{min-height:18px;margin-top:9px;font-size:10px;line-height:1.45;color:#64748b}
-      .checker-session-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}.checker-session-actions button{min-height:34px;padding:0 12px;border:1px solid #d5dee8;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer}.checker-session-actions button.primary{border-color:#12396d;background:#12396d;color:#fff}
-      .checker-session-list{display:flex;flex-direction:column;gap:8px}.checker-session-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #dce4ec;border-radius:10px;background:#f8fafc}.checker-session-copy{min-width:0}.checker-session-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#1e293b}.checker-session-copy span{display:block;margin-top:3px;font-size:9px;color:#64748b}.checker-session-item-actions{display:flex;gap:5px}.checker-session-item-actions button{height:30px;padding:0 9px;border:1px solid #cdd7e2;border-radius:7px;background:#fff;color:#334155;font-size:9px;font-weight:800;cursor:pointer}.checker-session-item-actions button.delete{color:#b91c1c}.checker-session-empty{padding:22px 8px;text-align:center;color:#94a3b8;font-size:11px}
-    `;
-    document.head.appendChild(style);
-  }
-
   function ensureUi() {
-    installStyles();
+
     if (!$('printCheckerSessionSaveModal')) {
       const save = document.createElement('div');
       save.id = 'printCheckerSessionSaveModal';
@@ -480,7 +463,6 @@
       trackSourceFile();
       sourceTrackingBound = true;
     }
-    // The shared sidebar is mounted by a separate access-gated script.
     const save = $('printCheckerSessionSaveBtn');
     const load = $('printCheckerSessionLoadBtn');
     if (!save || !load) {

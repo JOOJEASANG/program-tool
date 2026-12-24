@@ -34,7 +34,7 @@
         const api=window.PdfLayoutSmoothPreview;
         const hint=document.getElementById('livePreviewHint');
         if(!api?.shouldFocus()||!window.__pdfEditorFastMode)throw Error('restored 12-page job did not enable focused preview');
-        if(hint.textContent!=='빠른 배치 미리보기 ON')throw Error('fast preview hint was not installed');
+        if(hint.textContent!=='지금 보는 면만 표시')throw Error('fast preview hint was not installed');
         let hintMutations=0;
         const observer=new MutationObserver(records=>{hintMutations+=records.length});
         observer.observe(hint,{childList:true,subtree:true,characterData:true});

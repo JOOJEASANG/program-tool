@@ -44,7 +44,8 @@
         if(!api)throw new Error('adapter missing');
         if(!window.PdfEditorImageInput)throw new Error('bridge missing');
         if(!document.getElementById('fileInput').accept.includes('image/png'))throw new Error('image accept missing');
-        if(!document.getElementById('uploadZoneText').textContent.includes('이미지'))throw new Error('upload label not updated');
+        const editor=new DOMParser().parseFromString(await(await fetch('/pdf-editor/index.html')).text(),'text/html');
+        if(!editor.getElementById('uploadZoneText').textContent.includes('이미지'))throw new Error('upload label does not mention images');
 
         const canvas=document.createElement('canvas');canvas.width=300;canvas.height=600;
         const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,300,600);ctx.fillStyle='#12396d';ctx.fillRect(30,40,240,520);

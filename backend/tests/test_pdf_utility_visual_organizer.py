@@ -7,8 +7,6 @@ from routers.pdf_utility_visual import _normalize_visual_plan, _organize_pdf_byt
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FRONTEND = ROOT / "js" / "pdf-utility" / "page-visual-organizer.js"
-RUNTIME = ROOT / "js" / "pdf-preflight" / "route-runtime.js"
 ROUTER_INIT = ROOT / "backend" / "routers" / "__init__.py"
 SERVER = ROOT / "backend" / "routers" / "pdf_utility_visual.py"
 
@@ -59,34 +57,6 @@ def test_visual_organizer_applies_order_delete_and_rotation():
         assert doc[2].rotation % 360 == 0
     finally:
         doc.close()
-
-
-def test_visual_frontend_is_thumbnail_local_first_and_accessible():
-    source = FRONTEND.read_text(encoding="utf-8")
-    for marker in (
-        "thumbnail-local-first-with-server-fallback",
-        "pdfjs-dist@${PDFJS_VERSION}",
-        "pdf.worker.min.js",
-        "draggable=true",
-        "movePage",
-        "rotatePage",
-        "deletePage",
-        "왼쪽 90도 회전",
-        "오른쪽 90도 회전",
-        "서버 업로드 없이",
-        "/api/pdf-utility/organize-storage",
-        "MAX_VISUAL_PAGES=300",
-    ):
-        assert marker in source
-
-
-def test_visual_runtime_loads_after_text_page_organizer_without_changing_contract():
-    runtime = RUNTIME.read_text(encoding="utf-8")
-    text_pos = runtime.index("pdfUtilityPageOrganizeScriptV1")
-    visual_pos = runtime.index("pdfUtilityVisualPageOrganizerScriptV1")
-    assert text_pos < visual_pos
-    assert "/js/pdf-utility/page-visual-organizer.js?v=20260904-1" in runtime
-    assert "canonical-preflight-runtime-v1" in runtime
 
 
 def test_visual_server_route_is_installed_on_canonical_blueprint_and_storage_scoped():

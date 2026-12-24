@@ -29,7 +29,7 @@ def test_only_server_processing_is_metered():
     assert not is_metered_pdf_job("/api/pdf/stage-upload", "POST")
     assert not is_metered_pdf_job("/api/pdf/session-stage-upload", "POST")
     assert not is_metered_pdf_job("/api/pdf/session-source", "GET")
-    assert not is_metered_pdf_job("/api/preflight/ai-design/cover-image", "POST")
+    assert not is_metered_pdf_job("/api/preflight/ai-design-maker/cover-background", "POST")
 
 def test_server_limit_rejects_before_processing(monkeypatch):
     import main

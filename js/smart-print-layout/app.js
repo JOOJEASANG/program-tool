@@ -77,7 +77,7 @@
     if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: 500MB 이하 PDF를 사용해 주세요.`);
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const doc = await lib.getDocument({ data: bytes }).promise;
+    const doc = await lib.getDocument({ isEvalSupported:false, data: bytes }).promise;
     try {
       if (!doc.numPages || doc.numPages > 2) throw new Error(`${file.name}: 스마트 인쇄배치는 파일별 1~2페이지 PDF를 지원합니다.`);
       const p1 = await doc.getPage(1);
@@ -519,8 +519,6 @@
       await window.authPersistenceReady;
       const access = await window.ProgramAccess?.guardTool({ programId: 'pdf-editor', loginUrl: '/login.html', waitingUrl: '/approval-waiting.html', timeoutMs: 8000 });
       if (!access) return;
-      const user = window.auth?.currentUser;
-      $('userName').textContent = user?.displayName || user?.email || '사용자';
       document.documentElement.style.visibility = 'visible';
       updateSummary(); updateControls(); drawPreview();
     } catch (error) {

@@ -3,13 +3,12 @@
 <head>
   <meta charset="utf-8">
   <title>Print checker product transition smoke</title>
-  <link rel="stylesheet" href="../../css/print-checker-production-guides.css">
-  <link rel="stylesheet" href="../../css/print-checker-page-layout-v2.css">
-  <link rel="stylesheet" href="../../css/print-checker-leaflet-popover.css">
+  <link rel="stylesheet" href="../../css/studio-shell.css">
+  <link rel="stylesheet" href="../../css/print-checker.css">
 </head>
 <body class="print-checker-page">
   <div id="productGrid"></div>
-  <section id="specSection" hidden><div class="sb-title">사양 입력</div><form id="specForm"></form></section>
+  <section id="specSection" hidden><form id="specForm"></form></section>
   <section class="sb-section" id="uploadSection"><div id="uploadZone"><div id="uploadFilename" style="display:none"></div></div></section>
   <input id="fileInput" type="file">
   <span id="uploadFileInfo" hidden></span><span id="uploadError" hidden></span>
@@ -50,7 +49,6 @@
   <script src="../../js/print-checker/print-checker.js"></script>
   <script src="../../js/print-checker/production-guides-v2.js"></script>
   <script src="../../js/print-checker/spine-live-dimension.js"></script>
-  <script src="../../js/print-checker/live-summary-cleanup.js"></script>
   <script src="../../js/print-checker/defaults-live.js"></script>
   <script src="../../js/print-checker/booklet-layout-only.js"></script>
   <script src="../../js/print-checker/page-layout-v2.js"></script>
@@ -82,21 +80,13 @@
         const impositionGuide=document.getElementById('impositionGuide');
         const uploadSection=document.getElementById('uploadSection');
         const actionRow=document.getElementById('actionRow');
-        const specTitle=document.querySelector('#specSection .sb-title');
         const zoomToolbar=document.getElementById('previewZoomToolbar');
         const zoomControls=document.getElementById('previewZoomControls');
         const canvasWrap=document.querySelector('.canvas-wrap');
         const liveDimensions=document.getElementById('coverLiveDimensions');
-        const legacySummary=document.getElementById('printCheckerLiveSummary');
         const popoverWrap=document.getElementById('leafletLayoutPopoverWrap');
         const popoverButton=document.getElementById('leafletLayoutPopoverButton');
         const popoverLayer=document.getElementById('leafletLayoutPopoverLayer');
-
-        const legacySummaryClean=Boolean(legacySummary)
-          &&legacySummary.hidden===true
-          &&legacySummary.parentElement===document.body
-          &&getComputedStyle(legacySummary).display==='none'
-          &&!canvasWrap.contains(legacySummary);
 
         const rapidLeaflet=stateAfterRapid.product==='leaflet'
           &&document.documentElement.dataset.printCheckerProductTransition==='ready'
@@ -111,11 +101,11 @@
           &&!document.getElementById('pageCount')
           &&!document.getElementById('bookletPages')
           &&visible(leafletGuide)
-          &&leafletGuide.textContent.includes('리플렛 페이지 배치')
+          &&leafletGuide.textContent.includes('말아접기 (3단)')
           &&leafletGuide.textContent.includes('앞면 배치')
           &&leafletGuide.textContent.includes('뒷면 배치')
           &&popoverWrap?.hidden===false
-          &&popoverButton?.textContent.trim()==='페이지 배치 보기'
+          &&popoverButton?.textContent.trim()==='쪽 배치 보기'
           &&popoverButton?.getAttribute('aria-expanded')==='false'
           &&popoverLayer?.hidden===true
           &&leafletGuide.parentElement===popoverLayer
@@ -131,18 +121,16 @@
           &&getComputedStyle(liveDimensions).display==='flex'
           &&liveDimensions.textContent.includes('리플렛')
           &&liveDimensions.textContent.includes('297.0 × 210.0 mm')
-          &&liveDimensions.textContent.includes('303.0 × 216.0 mm')
-          &&legacySummaryClean
-          &&specTitle.textContent==='사양 입력';
+          &&liveDimensions.textContent.includes('303.0 × 216.0 mm');
 
-        popoverWrap.dispatchEvent(new MouseEvent('mouseenter',{bubbles:false}));
+        popoverButton.click();
         await sleep(30);
         const leafletHeight=leafletGuide.getBoundingClientRect().height;
         const popoverOpen=popoverLayer.hidden===false
           &&popoverButton.getAttribute('aria-expanded')==='true'
-          &&leafletHeight>0&&leafletHeight<170
+          &&leafletHeight>0&&leafletHeight<280
           &&getComputedStyle(popoverLayer).display!=='none';
-        popoverWrap.dispatchEvent(new MouseEvent('mouseleave',{bubbles:false}));
+        document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
         await sleep(20);
         const popoverClosed=popoverLayer.hidden===true&&popoverButton.getAttribute('aria-expanded')==='false';
 
@@ -155,7 +143,7 @@
           &&document.querySelectorAll('#specForm .spec-field').length===1
           &&document.getElementById('bookletPages')?.value==='8'
           &&visible(impositionGuide)
-          &&impositionGuide.textContent.includes('소책자 페이지 배치')
+          &&impositionGuide.textContent.includes('8쪽 소책자 · 종이 2장')
           &&impositionGuide.textContent.includes('앞면 배치')
           &&impositionGuide.textContent.includes('뒷면 배치')
           &&leafletGuide.hidden===true
@@ -166,8 +154,7 @@
           &&getComputedStyle(canvasWrap).display==='none'
           &&getComputedStyle(document.getElementById('contentPreflightSection')).display==='none'
           &&getComputedStyle(document.getElementById('reportSection')).display==='none'
-          &&productionLayer?.style.display==='none'
-          &&specTitle.textContent==='총 페이지 입력';
+          &&productionLayer?.style.display==='none';
 
         document.querySelector('[data-product="invitation"]').click();
         await sleep(240);
@@ -195,18 +182,15 @@
           &&getComputedStyle(invitationDimensions).display==='flex'
           &&invitationDimensions.textContent.includes('초대장/안내장')
           &&invitationDimensions.textContent.includes('148.0 × 210.0 mm')
-          &&invitationDimensions.textContent.includes('154.0 × 216.0 mm')
-          &&legacySummary.parentElement===document.body
-          &&legacySummary.hidden===true
-          &&specTitle.textContent==='사양 입력';
+          &&invitationDimensions.textContent.includes('154.0 × 216.0 mm');
 
         const canvasDimensionClean=!window.__previewCanvasTextCalls.some(value=>/\b(?:\d+(?:\.\d+)?|\?)\s*(?:×\s*(?:\d+(?:\.\d+)?|\?)\s*)?mm\b/i.test(value));
 
         if(!(initial&&rapidLeaflet&&popoverOpen&&popoverClosed&&bookletClean&&invitationClean&&canvasDimensionClean)){
-          throw new Error(`initial=${initial} rapidLeaflet=${rapidLeaflet} popoverOpen=${popoverOpen} popoverClosed=${popoverClosed} leafletHeight=${leafletHeight} booklet=${bookletClean} invitation=${invitationClean} legacySummaryClean=${legacySummaryClean} canvasDimensionClean=${canvasDimensionClean} calls=${window.__previewCanvasTextCalls.join('|')}`);
+          throw new Error(`initial=${initial} rapidLeaflet=${rapidLeaflet} popoverOpen=${popoverOpen} popoverClosed=${popoverClosed} leafletHeight=${leafletHeight} booklet=${bookletClean} invitation=${invitationClean} canvasDimensionClean=${canvasDimensionClean} calls=${window.__previewCanvasTextCalls.join('|')}`);
         }
         document.documentElement.dataset.printCheckerProductTransitionSmoke='pass';
-        const out=document.createElement('pre');out.textContent='PASS: duplicate canvas live summary is disabled, leaflet page placement lives in the centered toolbar hover layer, live dimensions stay left, zoom controls stay right, no mm dimensions render inside previewCanvas, and booklet/other products remain stable';document.body.appendChild(out);
+        const out=document.createElement('pre');out.textContent='PASS: leaflet page placement opens from the toolbar button, live dimensions stay in the toolbar, no mm dimensions render inside previewCanvas, and booklet/other products remain stable';document.body.appendChild(out);
       }catch(error){fail(error?.message||String(error));}
     });
   </script>
