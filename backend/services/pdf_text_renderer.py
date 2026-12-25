@@ -5,9 +5,8 @@ from types import SimpleNamespace
 
 import fitz
 
-from services import pdf_ops
+from services import pdf_fonts, pdf_ops
 
-CJK_FONT_NAME = "korea"
 MAX_OVERLAY_TEXT_LENGTH = 500
 
 
@@ -29,6 +28,7 @@ def apply_watermark(page: fitz.Page, settings) -> None:
     repeat_step = max(fontsize * 3, fontsize * (len(text) * 0.6 + 2))
     count = min(40, int(diagonal / repeat_step) + 4)
 
+    fontname = pdf_fonts.embed(page, pdf_fonts.SANS, text)
     shape = page.new_shape()
     for row in range(-count, count):
         for column in range(-count, count):
@@ -40,7 +40,7 @@ def apply_watermark(page: fitz.Page, settings) -> None:
                     anchor,
                     text,
                     fontsize=fontsize,
-                    fontname=CJK_FONT_NAME,
+                    fontname=fontname,
                     color=color,
                     fill=color,
                     morph=(anchor, fitz.Matrix(settings.angle)),
@@ -163,7 +163,7 @@ def apply_header_footer(
             rect,
             resolved,
             fontsize=fontsize,
-            fontname=CJK_FONT_NAME,
+            fontname=pdf_fonts.embed(page, pdf_fonts.SANS, resolved),
             color=color,
             align=align,
             overlay=True,
@@ -283,9 +283,7 @@ def apply_page_numbers(
         rect,
         text,
         fontsize=fontsize,
-        # Page numbers contain only ASCII digits and separators. CJK fonts
-        # advance each digit by a full em, producing excessive digit spacing.
-        fontname="helv",
+        fontname=pdf_fonts.embed(page, "helv", text),
         color=color,
         align=align,
         overlay=True,

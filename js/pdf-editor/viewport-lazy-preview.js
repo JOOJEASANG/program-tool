@@ -281,7 +281,7 @@
       const buffer = await file.arrayBuffer();
       const safety = window.PdfImportTransactionSafety;
       if (typeof safety?.safePdfGetDocument === 'function') return safety.safePdfGetDocument(buffer, true);
-      return pdfjsLib.getDocument({ isEvalSupported:false, data: buffer, disableAutoFetch: true, disableFontFace: true }).promise;
+      return pdfjsLib.getDocument({ isEvalSupported:false, data: buffer, disableAutoFetch: true, disableFontFace: true, ...window.PdfReadOptions }).promise;
     })();
     cache.set(fileIndex, promise);
     return promise;

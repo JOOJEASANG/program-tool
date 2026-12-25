@@ -126,7 +126,7 @@ def test_independent_margin_ui_is_integrated_into_the_existing_export_module():
     loader = LOADER.read_text(encoding="utf-8")
     source = LAYOUT_EXPORT.read_text(encoding="utf-8")
 
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert "individual-margins-facing-pages.js" not in loader
     assert "layout-export.js?v=20261224-2" in loader
     assert "__pdfEditorLayoutExportV8" in source
@@ -193,7 +193,7 @@ def test_page_number_reserve_does_not_reactivate_legacy_wrapper_modules():
     loader = LOADER.read_text(encoding="utf-8")
     source = LAYOUT_EXPORT.read_text(encoding="utf-8")
 
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert "page-number-auto-reserve.js" not in loader
     assert "page-number-auto-reserve-layout-v2.js" not in loader
     assert "setInterval(" not in source

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import fitz
 
-from services.smart_print_layout import LayoutPlan, Placement, mirror_back_placement
+from services.smart_print_layout import LayoutPlan, Placement
 
 
 MM_TO_PT = 72.0 / 25.4
@@ -97,13 +97,7 @@ def apply_trim_crop_marks(
                 back = output[page_index]
                 page_index += 1
                 for placement in sheet:
-                    back_placement = mirror_back_placement(
-                        placement,
-                        plan.paper_width_mm,
-                        plan.paper_height_mm,
-                        plan.flip_edge,
-                    )
-                    _draw_trim_marks(back, back_placement, gap_mm, trim_width_mm, trim_height_mm)
+                    _draw_trim_marks(back, plan.back_placement(placement), gap_mm, trim_width_mm, trim_height_mm)
 
         return output.tobytes(garbage=4, deflate=True, clean=True)
     finally:

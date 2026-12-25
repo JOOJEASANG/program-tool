@@ -26,6 +26,13 @@ const PrintChecker = (() => {
     '3zfold': { outside: [1, 2, 3], inside: [6, 5, 4], total: 6, cover: 1, back: 6, desc: 'Z접기 — 총 6페이지. 가장 왼쪽(P1)이 표지이며 지그재그로 접힙니다.' },
     '4fold':  { outside: [8, 7, 6, 1], inside: [2, 3, 4, 5], total: 8, cover: 1, back: 8, desc: '4단 접기 — 총 8페이지. 가장 오른쪽(P1)이 표지, 왼쪽 끝(P8)이 뒷면입니다.' },
   };
+  const STANDARD_SIZES = [
+    { w: 210, h: 297, n: 'A4' }, { w: 297, h: 210, n: 'A4 가로' },
+    { w: 148, h: 210, n: 'A5' }, { w: 210, h: 148, n: 'A5 가로' },
+    { w: 182, h: 257, n: 'B5' }, { w: 257, h: 182, n: 'B5 가로' },
+    { w: 297, h: 420, n: 'A3' }, { w: 420, h: 297, n: 'A3 가로' },
+    { w: 100, h: 210, n: 'DL' }, { w: 90, h: 50, n: '명함' },
+  ];
   const PAPER_TYPES = {
     mojo80:  { label: '모조지 80g', mmPerSheet: 0.100 },
     mojo100: { label: '모조지 100g', mmPerSheet: 0.130 },
@@ -46,6 +53,7 @@ const PrintChecker = (() => {
   let _product = null;
   let _specs = {};
   let _reportItems = [];
+  let _reportCounts = null;
   let _offsetX = 0;
   let _offsetY = 0;
   let _scaleAdj = 1;
@@ -69,6 +77,9 @@ const PrintChecker = (() => {
     if (requested) selectProduct(requested, { syncUrl: false });
     drawCanvas();
     syncFileInfo();
+    window.addEventListener('programstudio:print-checker-content-checked', () => {
+      if (!byId('reportSection')?.hidden) renderReportSummary();
+    });
   }
 
   function normalizeProduct(value) {
@@ -279,6 +290,7 @@ const PrintChecker = (() => {
       if (serial !== _loadSerial) return false;
       syncSideControls();
       drawCanvas();
+      syncFileSize();
       return true;
     } catch (error) {
       if (serial !== _loadSerial) return false;
@@ -351,7 +363,7 @@ const PrintChecker = (() => {
     const lib = await requirePdfJs();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (serial !== _loadSerial) return;
-    const loadingTask = lib.getDocument({ isEvalSupported:false, data: bytes });
+    const loadingTask = lib.getDocument({ isEvalSupported:false, data: bytes, ...window.PdfReadOptions });
     const documentProxy = await loadingTask.promise;
     if (serial !== _loadSerial) {
       try { await documentProxy.destroy?.(); } catch (_) {}
@@ -509,15 +521,120 @@ const PrintChecker = (() => {
     if (element) element.hidden = true;
   }
 
+  // 잘라 낸 뒤의 가로 크기에 더해지는 책등과 날개. 표지에만 있다.
+  function coverExtraW(specs) {
+    if (!PRODUCTS[_product]?.hasSpine) return 0;
+    return (specs.spine || 0) + (specs.hasWing ? 2 * (specs.wingW || 0) : 0);
+  }
+
+  function finishedW(specs) {
+    return PRODUCTS[_product]?.hasSpine ? 2 * (specs.trimW || 0) + coverExtraW(specs) : (specs.trimW || 0);
+  }
+
+  // 올린 파일이 도련까지 든 크기인지, 잘라 낸 크기인지 실제 크기로 가린다.
+  // 어느 쪽도 아니거나 둘을 가릴 수 없으면 빈 값이다.
+  function fileSizeKind(specs = _specs) {
+    const bleed = 2 * (specs.bleed || 0);
+    const width = finishedW(specs);
+    const height = specs.trimH || 0;
+    if (!width || !height) return '';
+    let fits;
+    if (_fileKind === 'image' && _naturalW && _naturalH) {
+      // 이미지에는 mm 크기가 없어 가로세로 비율로 가린다.
+      fits = (w, h) => Math.abs(_naturalW - _naturalH * w / h) <= 2;
+    } else {
+      const meta = currentPdfMeta();
+      if (!meta) return '';
+      fits = (w, h) => Math.abs(meta.widthMm - w) <= PDF_MM_TOLERANCE && Math.abs(meta.heightMm - h) <= PDF_MM_TOLERANCE;
+    }
+    const trim = fits(width, height);
+    const work = bleed > 0 && fits(width + bleed, height + bleed);
+    if (trim === work) return '';
+    return trim ? 'trim' : 'work';
+  }
+
+  // 크기가 분명하면 ‘도련이 있음’ 표시를 맞춰 준다. 손으로 켜지 않아도 된다.
+  function syncFileSize() {
+    if (!_file || PRODUCTS[_product]?.isBooklet) return renderFileSizeNotice();
+    const kind = fileSizeKind();
+    const box = byId('fileHasBleed');
+    if (kind && box && box.checked !== (kind === 'work')) {
+      box.checked = kind === 'work';
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      return undefined;
+    }
+    return renderFileSizeNotice();
+  }
+
+  // 정한 크기와 다른 PDF라면 그 파일에 맞는 치수를 구한다. 고칠 입력 칸과 값, 단추에 적을 말을 돌려준다.
+  function sizeFromFile(specs = _specs) {
+    const meta = _fileKind === 'pdf' ? currentPdfMeta() : null;
+    if (!meta || !PRODUCTS[_product] || PRODUCTS[_product].isBooklet || fileSizeKind(specs)) return null;
+    const tidy = (value) => (Math.abs(value - Math.round(value)) <= 0.2 ? Math.round(value) : Math.round(value * 10) / 10);
+    const near = (a, b) => Math.abs(a - b) <= PDF_MM_TOLERANCE;
+    const bleed = specs.bleed || 3;
+    const margins = [bleed, 0];
+    const result = (values, margin, text) => ({
+      values: { ...values, ...(margin ? { bleed } : {}) },
+      text: `${text}로 맞추기${margin ? ` (도련 ${bleed}mm 포함)` : ''}`,
+    });
+
+    if (PRODUCTS[_product].hasSpine) {
+      // 표지는 뒤표지, 책등, 앞표지를 이은 너비다. 지금 정한 판형이나 표준 판형을 빼고 남은 너비를 책등으로 본다.
+      const wings = specs.hasWing ? 2 * (specs.wingW || 0) : 0;
+      for (const page of [{ w: specs.trimW, h: specs.trimH }, ...STANDARD_SIZES]) {
+        for (const margin of margins) {
+          const spine = tidy(meta.widthMm - 2 * margin - wings - 2 * page.w);
+          if (page.w && near(meta.heightMm - 2 * margin, page.h) && spine >= 0 && spine <= 80) {
+            return result({ trimW: page.w, trimH: page.h, spine }, margin, `${page.w} × ${page.h}mm, 책등 ${spine}mm`);
+          }
+        }
+      }
+      return null;
+    }
+
+    const sizes = margins.map((margin) => ({ margin, w: tidy(meta.widthMm - 2 * margin), h: tidy(meta.heightMm - 2 * margin) }));
+    const size = sizes.find((item) => STANDARD_SIZES.some((page) => near(page.w, item.w) && near(page.h, item.h)))
+      || sizes[_fileHasBleed ? 0 : 1];
+    if (size.w < 10 || size.h < 10) return null;
+    return result({ trimW: size.w, trimH: size.h }, size.margin, `완성 크기를 ${size.w} × ${size.h}mm`);
+  }
+
+  function renderFileSizeNotice() {
+    const notice = byId('fileSizeNotice');
+    const button = byId('fileSizeMatchBtn');
+    if (!notice || !button) return;
+    const kind = _file ? fileSizeKind() : '';
+    const size = _file ? sizeFromFile() : null;
+    let text = '';
+    if (kind === 'work' && _fileHasBleed) text = `완성 크기에 사방 ${_specs.bleed}mm 도련이 더해진 파일입니다.`;
+    else if (kind === 'trim' && !_fileHasBleed) text = '완성 크기와 같은 파일입니다. 도련은 들어 있지 않습니다.';
+    else if (size) text = '정한 완성 크기와 파일 크기가 다릅니다.';
+    notice.textContent = text;
+    notice.hidden = !text;
+    button.hidden = !size;
+    if (size) button.textContent = size.text;
+  }
+
+  function applyFileSize() {
+    const size = sizeFromFile();
+    if (!size) return;
+    Object.entries(size.values).forEach(([id, value]) => {
+      const input = byId(id);
+      if (!input) return;
+      input.value = String(value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
   function getLayout() {
     const specs = _specs;
     const bleed = specs.bleed || 0;
     const spine = PRODUCTS[_product]?.hasSpine ? (specs.spine || 0) : 0;
     const wing = specs.hasWing ? (specs.wingW || 0) : 0;
     const bleedTotal = _fileHasBleed ? 2 * bleed : 0;
-    const fileW = PRODUCTS[_product]?.hasSpine
-      ? 2 * (specs.trimW || 0) + spine + 2 * wing + bleedTotal
-      : (specs.trimW || 0) + bleedTotal;
+    const fileW = finishedW(specs) + bleedTotal;
     return {
       fileW,
       fileH: (specs.trimH || 0) + bleedTotal,
@@ -879,22 +996,20 @@ const PrintChecker = (() => {
   function bindForm() {
     byId('runBtn')?.addEventListener('click', runCheck);
     byId('resetBtn')?.addEventListener('click', resetAll);
-    byId('specForm')?.addEventListener('input', () => {
+    ['input', 'change'].forEach((type) => byId('specForm')?.addEventListener(type, () => {
       readSpecs();
       drawCanvas();
       updateInfoPanels();
-    });
-    byId('specForm')?.addEventListener('change', () => {
-      readSpecs();
-      drawCanvas();
-      updateInfoPanels();
-    });
+      syncFileSize();
+    }));
+    byId('fileSizeMatchBtn')?.addEventListener('click', applyFileSize);
   }
 
   function bindAdj() {
     byId('fileHasBleed')?.addEventListener('change', (event) => {
       _fileHasBleed = event.target.checked;
       drawCanvas();
+      renderFileSizeNotice();
     });
     document.querySelectorAll('.side-btn').forEach((button) => {
       button.addEventListener('click', () => setFileSide(button.dataset.side).catch((error) => {
@@ -933,6 +1048,7 @@ const PrintChecker = (() => {
     if (byId('adjScaleVal')) byId('adjScaleVal').textContent = '100%';
     if (byId('fileHasBleed')) byId('fileHasBleed').checked = false;
     drawCanvas();
+    syncFileSize();
   }
 
   function runCheck() {
@@ -958,6 +1074,14 @@ const PrintChecker = (() => {
   }
 
   function checkBleed(specs) {
+    if (_file && !_fileHasBleed && !fileSizeKind(specs)) {
+      addItem('잘림 여분(도련)', 'info', '확인하지 못함', '정한 크기와 파일이 맞아야 도련이 들어 있는지 알 수 있습니다.');
+      return;
+    }
+    if (_file && !_fileHasBleed) {
+      addItem('잘림 여분(도련)', 'warn', '파일에 없음', '배경이나 사진이 가장자리까지 있으면 자를 때 흰 선이 보일 수 있습니다. ‘도련 추가’에서 넣을 수 있습니다.');
+      return;
+    }
     const ok = specs.bleed >= 3;
     addItem('잘림 여분(도련)', ok ? 'pass' : 'warn', `${specs.bleed}mm`, ok ? '권장 3mm를 채웠습니다.' : '3mm보다 좁아 가장자리에 흰 선이 보일 수 있습니다.');
   }
@@ -982,13 +1106,7 @@ const PrintChecker = (() => {
   }
 
   function checkDimensions(specs) {
-    const standard = [
-      { w: 210, h: 297, n: 'A4' }, { w: 297, h: 210, n: 'A4 가로' },
-      { w: 148, h: 210, n: 'A5' }, { w: 210, h: 148, n: 'A5 가로' },
-      { w: 182, h: 257, n: 'B5' }, { w: 257, h: 182, n: 'B5 가로' },
-      { w: 100, h: 210, n: 'DL' },
-    ];
-    const match = standard.find((item) => Math.abs(item.w - specs.trimW) < 1 && Math.abs(item.h - specs.trimH) < 1);
+    const match = STANDARD_SIZES.find((item) => Math.abs(item.w - specs.trimW) < 1 && Math.abs(item.h - specs.trimH) < 1);
     addItem('완성 크기', match ? 'pass' : 'info', `${specs.trimW} × ${specs.trimH}mm`, match ? `${match.n} 표준 크기입니다.` : '표준 크기가 아닙니다. 인쇄소에 가능한지 확인하세요.');
   }
 
@@ -998,7 +1116,12 @@ const PrintChecker = (() => {
       return;
     }
     if (_fileKind === 'image') {
-      addItem('이미지 원본', 'info', `${_naturalW} × ${_naturalH}px`, '이미지에는 인쇄 크기 정보가 없어 mm 비교는 PDF에서만 합니다.');
+      const layout = getLayout();
+      const ratio = (_naturalW / _naturalH) / (layout.fileW / layout.fileH);
+      const off = Math.abs(ratio - 1) > 0.02;
+      addItem('이미지 비율', off ? 'warn' : 'pass', `${_naturalW} × ${_naturalH}px`, off
+        ? '완성 크기와 가로세로 비율이 달라, 맞추면 여백이 생기거나 가장자리가 잘립니다.'
+        : '완성 크기와 가로세로 비율이 같습니다. 이미지에는 mm 크기가 없어 비율만 견줍니다.');
       return;
     }
     if (!_pdfMeta) {
@@ -1033,7 +1156,7 @@ const PrintChecker = (() => {
       const detail = `${meta.widthMm.toFixed(1)} × ${meta.heightMm.toFixed(1)}mm`;
       const expected = `${layout.fileW.toFixed(1)} × ${layout.fileH.toFixed(1)}mm`;
       const status = ok ? 'pass' : 'fail';
-      const guide = ok ? `정한 크기 ${expected}와 같습니다.` : swapped ? `정한 크기 ${expected}와 가로·세로가 뒤바뀌었습니다.` : `정한 크기 ${expected}와 다릅니다.`;
+      const guide = ok ? `정한 크기 ${expected}와 같습니다.` : swapped ? `정한 크기 ${expected}와 가로·세로가 뒤바뀌었습니다.` : `정한 크기 ${expected}와 다릅니다. ‘파일’에서 완성 크기를 파일에 맞출 수 있습니다.`;
       addItem(`PDF 실제 크기${pagesToCheck.length > 1 ? ` (${pageNumber}쪽)` : ''}`, status, detail, guide);
     });
   }
@@ -1042,26 +1165,64 @@ const PrintChecker = (() => {
     _reportItems.push({ label, status, detail, guide });
   }
 
+  const STATUS_ICON = { pass: '✓', warn: '!', fail: '×', info: 'i' };
+  const STATUS_TITLE = { pass: '문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' };
+
   function renderReport() {
+    showReport(_reportItems);
+  }
+
+  // 확인 결과를 그린다. 앞·뒷면을 따로 올린 인쇄물은 이름 앞에 어느 면인지 붙어 온다.
+  function showReport(items) {
     const section = byId('reportSection');
     const grid = byId('reportGrid');
-    const summary = byId('reportSummary');
-    if (!section || !grid || !summary) return;
-    grid.replaceChildren();
-    const counts = { pass: 0, warn: 0, fail: 0, info: 0 };
-    _reportItems.forEach((item) => {
-      counts[item.status] = (counts[item.status] || 0) + 1;
-      const card = document.createElement('div');
-      card.className = `report-card status-${item.status}`;
-      const icon = { pass: '✓', warn: '!', fail: '×', info: 'i' }[item.status] || 'i';
-      card.innerHTML = `<div class="rc-head"><span class="rc-icon">${icon}</span><strong class="rc-label">${item.label}</strong></div><div class="rc-detail">${item.detail}</div><div class="rc-guide">${item.guide}</div>`;
-      grid.appendChild(card);
-    });
-    const overall = counts.fail ? 'fail' : counts.warn ? 'warn' : 'pass';
-    summary.className = `report-summary status-${overall}`;
-    summary.innerHTML = `<strong>${{ pass: '문제가 없습니다', warn: '확인이 필요합니다', fail: '고칠 곳이 있습니다' }[overall]}</strong><span>정상 ${counts.pass} · 확인 ${counts.warn} · 문제 ${counts.fail}</span>`;
+    if (!section || !grid) return;
+    grid.replaceChildren(...items.map(reportCard));
+    _reportCounts = { pass: 0, warn: 0, fail: 0, info: 0 };
+    items.forEach((item) => { _reportCounts[item.status] = (_reportCounts[item.status] || 0) + 1; });
+    renderReportSummary();
     section.hidden = false;
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function reportCard(item) {
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const status = STATUS_ICON[item.status] ? item.status : 'info';
+    const [, side, name] = /^(앞면|뒷면) · (.*)$/.exec(item.label) || [null, '', item.label];
+    const label = element('strong', 'rc-label');
+    if (side) label.append(element('span', 'pc-managed-side-badge', side));
+    label.append(name);
+    const head = element('div', 'rc-head');
+    head.append(element('span', 'rc-icon', STATUS_ICON[status]), label);
+    const card = element('div', `report-card status-${status}`);
+    card.append(head, element('div', 'rc-detail', item.detail), element('div', 'rc-guide', item.guide));
+    return card;
+  }
+
+  // 맨 위 한 줄은 크기·설정과 파일 내용(자동 인쇄 확인)을 함께 본 결론이다.
+  // 한쪽에 고칠 곳이 있는데 다른 쪽이 ‘문제가 없습니다’라고 말하지 않게 한다.
+  function renderReportSummary() {
+    const summary = byId('reportSummary');
+    if (!summary || !_reportCounts) return;
+    const worst = (counts) => (counts?.fail ? 'fail' : counts?.warn ? 'warn' : 'pass');
+    const contentCounts = window.PrintCheckerContentPreflight?.counts?.();
+    const own = worst(_reportCounts);
+    const content = worst(contentCounts);
+    const total = (status) => _reportCounts[status] + (contentCounts?.[status] || 0);
+    const overall = [own, content].includes('fail') ? 'fail' : [own, content].includes('warn') ? 'warn' : 'pass';
+    const title = document.createElement('strong');
+    title.textContent = STATUS_TITLE[overall];
+    const detail = document.createElement('span');
+    detail.textContent = own === 'pass' && content !== 'pass'
+      ? '크기와 설정은 맞습니다. 위의 ‘자동 인쇄 확인’을 보세요.'
+      : `정상 ${total('pass')} · 확인 ${total('warn')} · 문제 ${total('fail')}`;
+    summary.className = `report-summary status-${overall}`;
+    summary.replaceChildren(title, detail);
   }
 
   function clearReport() {
@@ -1093,6 +1254,7 @@ const PrintChecker = (() => {
     _product = null;
     _specs = {};
     _reportItems = [];
+    _reportCounts = null;
     resetAdj();
     const filename = byId('uploadFilename');
     if (filename) filename.style.display = 'none';
@@ -1137,10 +1299,11 @@ const PrintChecker = (() => {
     inspectFile,
     setFileSide,
     runCheck,
+    showReport,
     getState,
     computeImposition,
     stage: 'print-checker-v2-real-pdf-preview',
-    __test: { normalizeProduct, getLayout, checkUploadedFile },
+    __test: { normalizeProduct, getLayout, checkUploadedFile, fileSizeKind, sizeFromFile },
   };
 })();
 

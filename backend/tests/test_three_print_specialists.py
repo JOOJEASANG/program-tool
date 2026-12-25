@@ -90,8 +90,8 @@ def test_new_tools_have_user_guides_and_valid_javascript():
         "js/program-manuals/pdf-editor-advanced.js",
         "js/program-manuals/pdf-suite.js",
     ]
-    for path in manual_paths:
-        assert "updated: '2026-12-23'" in read(path)
+    for path, updated in zip(manual_paths, ("2026-12-24", "2026-12-23", "2026-12-24")):
+        assert f"updated: '{updated}'" in read(path)
     assert "명단 인쇄" in read(manual_paths[0])
     assert "양면 인쇄 위치 맞추기" not in read(manual_paths[1])
     assert "용지·여백" in read(manual_paths[1])

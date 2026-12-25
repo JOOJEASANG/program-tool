@@ -21,7 +21,7 @@ def test_final_controls_load_after_legacy_advanced_controls_and_restore_new_numb
     html = (ROOT / 'smart-print-layout' / 'index.html').read_text(encoding='utf-8')
     final_controls = (ROOT / 'js' / 'smart-print-layout' / 'final-controls.js').read_text(encoding='utf-8')
 
-    advanced_src = '/js/smart-print-layout/advanced-controls.js?v=20261224-2'
+    advanced_src = '/js/smart-print-layout/advanced-controls.js?v=20261224-5'
     final_src = '/js/smart-print-layout/final-controls.js?v='
     assert advanced_src in html and final_src in html
     assert html.index(advanced_src) < html.index(final_src)

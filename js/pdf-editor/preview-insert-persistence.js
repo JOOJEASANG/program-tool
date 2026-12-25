@@ -12,29 +12,34 @@
   let repairing=false;
   let actionBridgeBound=false;
 
+  // 다른 모듈도 미리보기의 변경을 지켜보므로 값이 다를 때만 쓴다.
+  function setAttribute(node,name,value){
+    if(node.getAttribute(name)!==value)node.setAttribute(name,value);
+  }
+
+  function markZone(zone,name,index){
+    if(!zone.classList.contains(name))zone.classList.add(name);
+    setAttribute(zone,'data-pdf-insert-boundary',String(index));
+    return prepareZoneButtons(zone);
+  }
+
   function prepareZoneButtons(zone){
     if(!zone)return zone;
     zone.querySelectorAll('.prev-ins-btn,.prev-ins-btn-v').forEach(button=>{
-      if(button.tagName==='BUTTON')button.type='button';
+      if(button.tagName==='BUTTON')setAttribute(button,'type','button');
       button.removeAttribute('disabled');
-      button.setAttribute('aria-disabled','false');
-      button.style.pointerEvents='auto';
+      setAttribute(button,'aria-disabled','false');
+      if(button.style.pointerEvents!=='auto')button.style.pointerEvents='auto';
     });
     return zone;
   }
 
   function markHorizontal(zone,index){
-    if(!zone)return null;
-    zone.classList.add('pdf-preview-boundary-insert');
-    zone.dataset.pdfInsertBoundary=String(index);
-    return prepareZoneButtons(zone);
+    return zone?markZone(zone,'pdf-preview-boundary-insert',index):null;
   }
 
   function markVertical(zone,index){
-    if(!zone)return null;
-    zone.classList.add('pdf-preview-inline-insert');
-    zone.dataset.pdfInsertBoundary=String(index);
-    return prepareZoneButtons(zone);
+    return zone?markZone(zone,'pdf-preview-inline-insert',index):null;
   }
 
   function makeHorizontal(index){

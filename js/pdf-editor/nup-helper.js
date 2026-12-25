@@ -108,7 +108,6 @@
       previews.forEach((wrap, position) => {
         // 쪽이 많으면 일부 면만 보여 주므로 화면 차례가 아니라 실제 출력면 번호를 쓴다.
         const index = Number(wrap.dataset.outputIndex ?? position);
-        wrap.querySelectorAll('.page-label,.booklet-output-label,.pdf-output-source-label').forEach((node) => node.remove());
         const pages = groups[index] || [];
         const sourceText = pages.map(pageListLabel).join(' · ') || '빈면';
         const label = document.createElement('div');
@@ -127,6 +126,10 @@
         }
 
         label.title = pages.map(pageDetail).join('\n');
+        // 이름표가 그대로면 건드리지 않는다. 다시 붙이면 다른 모듈이 변경으로 보고 끝없이 서로를 부른다.
+        const shown = [...wrap.querySelectorAll('.page-label,.booklet-output-label,.pdf-output-source-label')];
+        if (shown.length === 1 && shown[0].innerHTML === label.innerHTML && shown[0].title === label.title) return;
+        shown.forEach((node) => node.remove());
         wrap.appendChild(label);
       });
     } finally {

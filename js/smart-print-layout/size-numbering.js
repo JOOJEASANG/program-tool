@@ -439,14 +439,6 @@
     });
   }
 
-  function mirrorBack(placement, cfg) {
-    const portrait = cfg.paperH >= cfg.paperW;
-    const mirrorX = (cfg.flipEdge === 'long' && portrait) || (cfg.flipEdge === 'short' && !portrait);
-    return mirrorX
-      ? { ...placement, x: cfg.paperW - placement.x - placement.width }
-      : { ...placement, y: cfg.paperH - placement.y - placement.height };
-  }
-
   function scheduleOverlay() {
     cancelAnimationFrame(overlayFrame);
     overlayFrame = requestAnimationFrame(syncNumberingOverlay);
@@ -475,7 +467,8 @@
     const sourceDisplayHeight = placement.rotated ? sourceWidth : sourceHeight;
     const trimDisplayWidth = placement.rotated ? trimHeightSource : trimWidthSource;
     const trimDisplayHeight = placement.rotated ? trimWidthSource : trimHeightSource;
-    const fitted = Boolean($('autoFitTrim')?.checked);
+    // 도련이 든 파일은 자동 맞춤이 켜져 있어도 실제 크기로 놓이므로 재단선이 자리보다 안쪽에 온다.
+    const fitted = Boolean($('autoFitTrim')?.checked) && Math.abs(placement.width - trimDisplayWidth) < .05;
     const guideWidthMm = fitted ? placement.width : trimDisplayWidth * placement.width / Math.max(.001, sourceDisplayWidth);
     const guideHeightMm = fitted ? placement.height : trimDisplayHeight * placement.height / Math.max(.001, sourceDisplayHeight);
     const left = (placement.x + (placement.width - guideWidthMm) / 2) * scale;
@@ -508,7 +501,8 @@
     overlay.appendChild(guide);
   }
 
-  function drawNumberLabel(overlay, placement, scale, value, config) {
+  // 글자와 모양만 만든다. 자리는 numbering-preview-sync.js가 인쇄물 방향에 맞춰 잡는다.
+  function drawNumberLabel(overlay, scale, value, config) {
     const element = document.createElement('span');
     element.className = 'numbering-preview-label';
     if (config.transparent_background) element.classList.add('is-transparent');
@@ -518,24 +512,6 @@
     element.style.fontFamily = FONT_PREVIEW[config.font] || FONT_PREVIEW['helvetica-bold'];
     element.style.fontWeight = config.font.includes('bold') ? '700' : '400';
     element.style.fontStyle = config.font.includes('italic') || config.font.includes('oblique') ? 'italic' : 'normal';
-    const inset = 1.6 * scale;
-    const left = placement.x * scale;
-    const top = placement.y * scale;
-    const width = placement.width * scale;
-    const height = placement.height * scale;
-    if (config.position === 'top-left') {
-      element.style.left = `${left + inset}px`; element.style.top = `${top + inset}px`;
-    } else if (config.position === 'top-center') {
-      element.style.left = `${left + width / 2}px`; element.style.top = `${top + inset}px`; element.style.transform = 'translateX(-50%)';
-    } else if (config.position === 'top-right') {
-      element.style.left = `${left + width - inset}px`; element.style.top = `${top + inset}px`; element.style.transform = 'translateX(-100%)';
-    } else if (config.position === 'bottom-left') {
-      element.style.left = `${left + inset}px`; element.style.top = `${top + height - inset}px`; element.style.transform = 'translateY(-100%)';
-    } else if (config.position === 'bottom-center') {
-      element.style.left = `${left + width / 2}px`; element.style.top = `${top + height - inset}px`; element.style.transform = 'translate(-50%,-100%)';
-    } else {
-      element.style.left = `${left + width - inset}px`; element.style.top = `${top + height - inset}px`; element.style.transform = 'translate(-100%,-100%)';
-    }
     overlay.appendChild(element);
   }
 
@@ -571,11 +547,11 @@
     const sheet = plan.sheets[sheetIndex] || [];
     const sequenceOffset = plan.sheets.slice(0, sheetIndex).reduce((sum, entries) => sum + entries.length, 0);
     sheet.forEach((frontPlacement, index) => {
-      const placement = layout.state.side === 'back' ? mirrorBack(frontPlacement, cfg) : frontPlacement;
+      const placement = layout.placementOnSide(frontPlacement, cfg);
       const item = layout.state.items?.[frontPlacement.fileIndex];
       if (item) drawTrimGuide(overlay, placement, item, scale, trimConfig);
       const value = numberConfig.start + sequenceOffset + index;
-      if (numberConfig.enabled && (numberConfig.end == null || value <= numberConfig.end)) drawNumberLabel(overlay, placement, scale, value, numberConfig);
+      if (numberConfig.enabled && (numberConfig.end == null || value <= numberConfig.end)) drawNumberLabel(overlay, scale, value, numberConfig);
     });
   }
 
@@ -583,7 +559,7 @@
     const plan = window.SmartPrintLayout?.state?.plan;
     const cfg = plan?.cfg || {};
     return {
-      jobs: (window.SmartPrintLayout?.state?.items || []).map((item, index) => ({ file_index: index, quantity: 1 })),
+      jobs: window.SmartPrintLayout.jobs(),
       paper: { width_mm: Number($('paperWidth')?.value) || cfg.paperW, height_mm: Number($('paperHeight')?.value) || cfg.paperH },
       margin_mm: Number($('marginMm')?.value) || 0,
       gap_mm: Number($('gapMm')?.value) || 0,
@@ -593,6 +569,7 @@
       fit_mode: $('fitMode')?.value || 'contain',
       side_mode: $('sideMode')?.value || 'auto',
       flip_edge: $('flipEdge')?.value || 'long',
+      back_upside_down: Boolean($('backUpsideDown')?.checked),
       crop_marks: Boolean($('cropMarks')?.checked),
       numbering: numberingConfig(),
     };
@@ -695,6 +672,8 @@
     if ($('trimGuideWidth')) $('trimGuideWidth').value = '';
     if ($('trimGuideHeight')) $('trimGuideHeight').value = '';
     if ($('autoFitTrim')) $('autoFitTrim').checked = true;
+    if ($('keepBleed')) $('keepBleed').checked = true;
+    if ($('backUpsideDown')) $('backUpsideDown').checked = false;
     dirtyItems.clear();
     rebuildTimers.forEach(clearTimeout);
     rebuildTimers.clear();

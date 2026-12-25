@@ -90,7 +90,7 @@ def test_divider_runtime_cache_chain_points_to_current_helper():
     loader = source(LOADER)
     core = source(CORE_RUNTIME)
     helper = source(HELPER)
-    assert 'core-runtime.js?v=20261224-2' in loader
+    assert 'core-runtime.js?v=20261224-5' in loader
     assert 'divider-helper.js?v=20261224-2' in core
     assert 'divider-interaction-stability.js?v=20261224-2' in helper
 
@@ -163,8 +163,8 @@ def test_magnetic_hit_testing_uses_the_visible_vertical_offset():
     assert "['note', shifted(n('dividerNoteY', 88))]" in helper
 
 
-def test_loader_keeps_eight_direct_modules():
+def test_loader_keeps_seven_direct_modules():
     loader = source(LOADER)
     assert "__pdfEditorModuleLoaderV18" in loader
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert "divider-studio.js" not in loader

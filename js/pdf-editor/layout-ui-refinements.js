@@ -203,7 +203,8 @@
     compactLazyNavigation();
     decorateFileHeaders();
     const reset=byId('zoomResetBtn');
-    if(reset){reset.textContent='화면 맞춤';reset.title='미리보기를 현재 화면에 맞춤';reset.setAttribute('aria-label','미리보기 화면 맞춤');}
+    // 문서 전체의 변경을 지켜보므로 이미 바꾼 단추는 다시 쓰지 않는다.
+    if(reset&&reset.textContent!=='화면 맞춤'){reset.textContent='화면 맞춤';reset.title='미리보기를 현재 화면에 맞춤';reset.setAttribute('aria-label','미리보기 화면 맞춤');}
   }
 
   function queueSync(){

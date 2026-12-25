@@ -189,7 +189,7 @@
         const lib=ensurePdfJs();
         const bytes=new Uint8Array(await file.arrayBuffer());
         if(!current())return;
-        const doc=await lib.getDocument({data:bytes,isEvalSupported:false}).promise;
+        const doc=await lib.getDocument({data:bytes,isEvalSupported:false,...window.PdfReadOptions}).promise;
         pendingDoc=doc;
         if(!current())return;
         if(doc.numPages<1||doc.numPages>80)throw new Error('PDF는 1~80페이지까지 지원합니다.');
@@ -474,7 +474,7 @@
       const lib=ensurePdfJs();
       const bytes=new Uint8Array(await blob.arrayBuffer());
       if(ticket!==state.actionId||state.file!==file)return;
-      const doc=await lib.getDocument({data:bytes,isEvalSupported:false}).promise;
+      const doc=await lib.getDocument({data:bytes,isEvalSupported:false,...window.PdfReadOptions}).promise;
       if(ticket!==state.actionId){await destroy(doc);return;}
       state.resultPdf=doc;state.resultBlob=blob;state.resultSettings=params;
       $('edgeJumpBtn').disabled=false;openInspector(true);
@@ -510,6 +510,8 @@
     const value=$('sizePreset').value;
     let size=PAPER[value];
     if(value==='source')size=state.originalSize;
+    // 가로로 만든 파일은 용지도 가로로 맞춘다.
+    else if(size&&state.originalSize&&(state.originalSize[0]>state.originalSize[1])!==(size[0]>size[1]))size=[size[1],size[0]];
     if(size){$('trimWidth').value=size[0].toFixed(1);$('trimHeight').value=size[1].toFixed(1);}
     invalidateResult();
   }

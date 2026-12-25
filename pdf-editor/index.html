@@ -622,6 +622,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="/js/pdf-read-options.js?v=20261224-5"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="../js/sw-register.js" defer></script>
 <script src="/js/studio-rail.js?v=20261224-2" defer></script>
@@ -935,10 +936,10 @@ async function loadEditorSession(d, docId) {
       const buf = await files[fi].arrayBuffer();
       let pdfDoc;
       try {
-        pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: new Uint8Array(buf), disableWorker: true }).promise;
+        pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: new Uint8Array(buf), disableWorker: true, ...window.PdfReadOptions }).promise;
       } catch (parseError) {
         console.warn('[pdf-session] workerless PDF load failed; retrying', parseError);
-        pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: new Uint8Array(await files[fi].arrayBuffer()) }).promise;
+        pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: new Uint8Array(await files[fi].arrayBuffer()), ...window.PdfReadOptions }).promise;
       }
       const total = pdfDoc.numPages || 0;
       if (!total) throw new Error(`${fi + 1}번째 원본 PDF에 페이지가 없습니다.`);
@@ -1508,7 +1509,7 @@ async function handleFile(file) {
 
   try {
     const buf = await file.arrayBuffer();
-    const pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: buf }).promise;
+    const pdfDoc = await pdfjsLib.getDocument({ isEvalSupported:false, data: buf, ...window.PdfReadOptions }).promise;
     const total = pdfDoc.numPages;
 
     for (let i = 1; i <= total; i++) {

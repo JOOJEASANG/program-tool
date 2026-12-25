@@ -86,9 +86,9 @@ def test_stable_editor_surface_module_count_and_cache_versions():
     assert "/pdf-editor/" in legacy
     assert "location.replace" in legacy
     assert "location.search+location.hash" in legacy
-    assert source.count("'/js/pdf-editor/") == 8
+    assert source.count("'/js/pdf-editor/") == 7
     assert "__pdfEditorModuleLoaderV18" in source
     assert "page-count-hint.js?v=20261224-2" in source
-    assert "nup-helper.js?v=20261224-2" in source
+    assert "nup-helper.js?v=20261224-5" in source
     assert "preview-row-default.js?v=20261224-2" in source
     assert "divider-helper.js?v=20261224-2" in source

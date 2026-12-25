@@ -15,7 +15,7 @@ import fitz
 
 from models.schemas import PdfProcessRequest
 import services.pdf_ops as pdf_ops
-from services import pdf_booklet, pdf_divider_renderer, pdf_text_renderer
+from services import pdf_booklet, pdf_divider_renderer, pdf_fonts, pdf_text_renderer
 from services.pdf_print_marks import (
     apply_print_marks_if_enabled,
     rewrite_path_with_print_marks,
@@ -893,14 +893,14 @@ class _BookletRenderer:
         rect = _box_rect(leaf)
         margin = settings.margin_mm * pdf_ops.MM_TO_PT
         text = str(number)
-        text_width = fitz.get_text_length(text, fontname="helv", fontsize=settings.font_size)
+        text_width = pdf_fonts.text_width("helv", text, settings.font_size)
         if settings.position == "center":
             x = (rect.x0 + rect.x1 - text_width) / 2
         else:
             x = rect.x0 + margin if side == "left" else rect.x1 - margin - text_width
         out_page.insert_text(
             fitz.Point(x, rect.y1 - margin), text,
-            fontname="helv", fontsize=settings.font_size, color=(0,),
+            fontname=pdf_fonts.embed(out_page, "helv", text), fontsize=settings.font_size, color=(0,),
         )
 
     def _draw_marks(self, out_page, left: pdf_booklet.Box, right: pdf_booklet.Box) -> None:

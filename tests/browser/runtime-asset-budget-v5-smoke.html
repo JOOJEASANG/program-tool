@@ -44,7 +44,7 @@
     });
 
     try{
-      await loadHarness('/js/sw-register.js?v=phase8-smoke');
+      await loadHarness('/js/sw-register.js?v=20261224-6');
       await loadHarness('/js/program-studio-ui-v2.js?v=phase8-smoke');
       document.dispatchEvent(new Event('DOMContentLoaded'));
       if(window.ProgramStudioRuntimeReady)await window.ProgramStudioRuntimeReady;

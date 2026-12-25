@@ -11,13 +11,6 @@
     sra3: [320, 450],
     a3plus: [329, 483],
   };
-  const FONT_CSS = {
-    'helvetica': { family: 'Arial, Helvetica, sans-serif', weight: '400' },
-    'helvetica-bold': { family: 'Arial, Helvetica, sans-serif', weight: '700' },
-    'times': { family: '"Times New Roman", Times, serif', weight: '400' },
-    'courier': { family: '"Courier New", Courier, monospace', weight: '400' },
-  };
-  let overlayFrame = 0;
   let fitFrame = 0;
   let patching = false;
   let originalFetch = null;
@@ -286,7 +279,6 @@
     const api = layoutApi();
     const plan = api?.state?.plan;
     if (!api || !plan) {
-      scheduleOverlay();
       requestFitCanvas();
       return;
     }
@@ -295,7 +287,6 @@
       api.state.plan = null;
       $('downloadBtn').disabled = true;
       setStatus(mismatch, 'error');
-      scheduleOverlay();
       return;
     }
 
@@ -317,7 +308,6 @@
     } finally {
       patching = false;
     }
-    scheduleOverlay();
     requestFitCanvas();
   }
 
@@ -341,93 +331,11 @@
     };
   }
 
-  function formatNumber(value, format) {
-    if (format === 'plain') return String(value);
-    if (format === 'no-pad3') return `NO.${String(value).padStart(3, '0')}`;
-    return String(value).padStart(3, '0');
-  }
-
   function updateNumberingControls() {
     const enabled = Boolean($('advNumberingEnabled')?.checked);
     const options = $('advNumberingOptions');
     options?.classList.toggle('is-disabled', !enabled);
     options?.querySelectorAll('input,select').forEach(control => { control.disabled = !enabled; });
-    scheduleOverlay();
-  }
-
-  function mirrorBack(placement, cfg) {
-    const portrait = cfg.paperH >= cfg.paperW;
-    const mirrorX = (cfg.flipEdge === 'long' && portrait) || (cfg.flipEdge === 'short' && !portrait);
-    return mirrorX
-      ? { ...placement, x: cfg.paperW - placement.x - placement.width }
-      : { ...placement, y: cfg.paperH - placement.y - placement.height };
-  }
-
-  function scheduleOverlay() {
-    cancelAnimationFrame(overlayFrame);
-    overlayFrame = requestAnimationFrame(syncOverlay);
-  }
-
-  function syncOverlay() {
-    const shell = $('canvasShell');
-    const canvas = $('layoutCanvas');
-    const api = layoutApi();
-    if (!shell || !canvas || !api) return;
-    let overlay = $('advancedNumberingOverlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'advancedNumberingOverlay';
-      overlay.className = 'advanced-numbering-overlay';
-      shell.appendChild(overlay);
-    }
-    overlay.replaceChildren();
-    const config = numberingConfig();
-    const plan = api.state.plan;
-    if (!config.enabled || !plan?.sheets?.length || canvas.style.display === 'none') {
-      overlay.style.display = 'none';
-      return;
-    }
-    overlay.style.display = 'block';
-    overlay.style.left = `${canvas.offsetLeft}px`;
-    overlay.style.top = `${canvas.offsetTop}px`;
-    overlay.style.width = `${canvas.clientWidth}px`;
-    overlay.style.height = `${canvas.clientHeight}px`;
-
-    const cfg = plan.cfg;
-    const scale = canvas.clientWidth / cfg.paperW;
-    const sheetIndex = api.state.sheetIndex || 0;
-    const sheet = plan.sheets[sheetIndex] || [];
-    const sequenceOffset = plan.sheets.slice(0, sheetIndex).reduce((sum, entries) => sum + entries.length, 0);
-    const insetX = config.margin_x_mm * scale;
-    const insetY = config.margin_y_mm * scale;
-    const font = FONT_CSS[config.font] || FONT_CSS['helvetica-bold'];
-
-    sheet.forEach((frontPlacement, index) => {
-      const placement = api.state.side === 'back' ? mirrorBack(frontPlacement, cfg) : frontPlacement;
-      const element = document.createElement('span');
-      element.className = 'advanced-numbering-label';
-      element.textContent = formatNumber(config.start + sequenceOffset + index, config.format);
-      element.style.fontFamily = font.family;
-      element.style.fontWeight = font.weight;
-      element.style.fontSize = `${Math.max(7, config.font_size_pt * 25.4 / 72 * scale)}px`;
-      const left = placement.x * scale;
-      const top = placement.y * scale;
-      const width = placement.width * scale;
-      const height = placement.height * scale;
-      const position = config.position;
-      if (position.endsWith('right')) {
-        element.style.left = `${left + width - insetX}px`;
-        element.style.transform = position.startsWith('top') ? 'translateX(-100%)' : 'translate(-100%,-100%)';
-      } else if (position.endsWith('center')) {
-        element.style.left = `${left + width / 2}px`;
-        element.style.transform = position.startsWith('top') ? 'translateX(-50%)' : 'translate(-50%,-100%)';
-      } else {
-        element.style.left = `${left + insetX}px`;
-        if (!position.startsWith('top')) element.style.transform = 'translateY(-100%)';
-      }
-      element.style.top = position.startsWith('top') ? `${top + insetY}px` : `${top + height - insetY}px`;
-      overlay.appendChild(element);
-    });
   }
 
   function requestFitCanvas() {
@@ -456,7 +364,6 @@
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
     }
-    scheduleOverlay();
   }
 
   function installFetchAdapter() {
@@ -476,7 +383,7 @@
           settings.jobs = items.flatMap((item, index) => {
             if (item?.backForId) return [];
             const prior = existing.get(index) || {};
-            const job = { file_index: index, quantity: Number(prior.quantity) || 1 };
+            const job = { ...prior, file_index: index, quantity: Number(prior.quantity) || 1 };
             const backIndex = findBackIndex(item.id);
             if (backIndex >= 0) job.back_file_index = backIndex;
             return [job];
@@ -514,11 +421,7 @@
     });
 
     $('advNumberingEnabled')?.addEventListener('change', updateNumberingControls);
-    ['advNumberingStart', 'advNumberingFormat', 'advNumberingFont', 'advNumberingFontSize', 'advNumberingPosition', 'advNumberingMarginX', 'advNumberingMarginY'].forEach(id => {
-      $(id)?.addEventListener('input', scheduleOverlay);
-      $(id)?.addEventListener('change', scheduleOverlay);
-    });
-    ['prevSheet', 'nextSheet', 'frontBtn', 'backBtn'].forEach(id => $(id)?.addEventListener('click', () => requestAnimationFrame(() => { requestFitCanvas(); scheduleOverlay(); })));
+    ['prevSheet', 'nextSheet', 'frontBtn', 'backBtn'].forEach(id => $(id)?.addEventListener('click', () => requestAnimationFrame(() => { requestFitCanvas(); })));
 
     const list = $('fileList');
     if (list) {
@@ -529,7 +432,7 @@
     if (canvas) {
       new MutationObserver(() => requestFitCanvas()).observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
     }
-    window.addEventListener('resize', () => { requestFitCanvas(); scheduleOverlay(); });
+    window.addEventListener('resize', () => { requestFitCanvas(); });
     $('resetBtn')?.addEventListener('click', () => requestAnimationFrame(() => {
       $('advNumberingEnabled').checked = false;
       $('advNumberingStart').value = '1';

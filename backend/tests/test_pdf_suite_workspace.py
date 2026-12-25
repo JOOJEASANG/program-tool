@@ -1,4 +1,4 @@
-"""PDF 유틸리티: 도구 19개가 한 화면에 있고, 화면의 한도와 서버의 한도가 맞는다."""
+"""PDF 유틸리티: 도구 20개가 한 화면에 있고, 화면의 한도와 서버의 한도가 맞는다."""
 import json
 import re
 import subprocess
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOLS = {
     "merge", "extract", "organize", "remove-blank", "rotate", "reverse",
     "image-to-pdf", "pdf-to-image", "ocr", "text",
-    "background-crop", "scan", "auto-fix", "tile",
+    "background-crop", "scan", "auto-fix", "tile", "color-pages",
     "preflight", "compress", "repair", "encrypt", "decrypt",
 }
 
@@ -23,9 +23,9 @@ def tool_list() -> str:
     return source[source.index("const TOOLS = ["):]
 
 
-def test_all_nineteen_tools_are_listed_once_and_open_by_address():
+def test_all_twenty_tools_are_listed_once_and_open_by_address():
     ids = re.findall(r"\bid: '([\w-]+)'", tool_list())
-    assert len(ids) == len(set(ids)) == 19
+    assert len(ids) == len(set(ids)) == 20
     assert set(ids) == TOOLS
     assert "URLSearchParams" in read("js/pdf-suite/workspace.js")
 
@@ -37,7 +37,7 @@ def test_page_loads_every_engine_before_the_workspace():
         "js/api.js", "js/pdf-suite/tool-panel.js", "js/pdf-suite/server-jobs.js", "js/pdf-suite/tools.js", "js/pdf-suite/workspace.js",
     )]
     assert order == sorted(order)
-    for engine in ("js/pdf-suite/ocr-tools.js", "js/print-specialists/scan-cleanup.js", "js/pdf-print-auto-fix.js", "js/pdf-large-output-tiling.js"):
+    for engine in ("js/pdf-suite/ocr-tools.js", "js/pdf-suite/color-pages.js", "js/print-specialists/scan-cleanup.js", "js/pdf-print-auto-fix.js", "js/pdf-large-output-tiling.js"):
         assert order[1] < scripts.index(engine) < order[-1], engine
     for name in scripts:
         assert (ROOT / name).is_file(), name
@@ -51,11 +51,25 @@ def test_server_jobs_use_real_routes_and_clean_up():
         assert f'"{route}"' in routers, route
 
 
+def test_color_pages_are_judged_and_split_in_the_browser():
+    result = subprocess.run(["node", "backend/tests/pdf_color_pages_behavior.cjs"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    source = read("js/pdf-suite/color-pages.js")
+    # 살펴보기는 서버 하루 처리 횟수를 쓰지 않는다. 저장도 120MB까지는 브라우저에서 끝난다.
+    assert "PdfServerJobs" not in source and "/api/" not in source
+    assert "PdfSuiteTools.takePages" in source
+    # 화면용으로 그리면 다른 창을 보는 동안 멈춘다.
+    assert "intent: 'print'" in source
+    # 서버의 쪽 고르기도 같은 쪽수까지 받는다.
+    assert "MAX_PAGES = 1000" in source
+    assert "MAX_TOTAL_PAGES = 1000" in read("backend/routers/pdf_utility.py")
+
+
 def test_screen_limits_never_exceed_the_server_limits():
     main = read("backend/main.py")
     assert "PDF_UTILITY_FILE_BYTES = 500 * MIB" in main
     assert "PDF_UTILITY_TOTAL_BYTES = 800 * MIB" in main
-    sources = "\n".join(read(path) for path in ("js/pdf-suite/tools.js", "js/pdf-suite/ocr-tools.js", "js/print-specialists/scan-cleanup.js", "js/pdf-print-auto-fix.js", "js/pdf-large-output-tiling.js"))
+    sources = "\n".join(read(path) for path in ("js/pdf-suite/tools.js", "js/pdf-suite/ocr-tools.js", "js/pdf-suite/color-pages.js", "js/print-specialists/scan-cleanup.js", "js/pdf-print-auto-fix.js", "js/pdf-large-output-tiling.js"))
     assert "(options.maxMB || 500) * MB" in read("js/pdf-suite/tool-panel.js")
     assert max(int(value) for value in re.findall(r"maxMB: (\d+)", sources)) <= 500
     assert set(re.findall(r"totalMB: (\d+)", sources)) == {"800"}

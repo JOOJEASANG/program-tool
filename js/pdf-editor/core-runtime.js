@@ -7,12 +7,11 @@
   window.__pdfEditorCoreRuntimeV1=true;
 
   const MODULES=Object.freeze([
-    {id:'pdfEditorFontRenderFixScriptV1',src:'/js/pdf-editor/font-render-fix.js?v=20260618-1'},
-    {id:'pdfEditorUploadFixScriptV1',src:'/js/pdf-editor/upload-fix.js?v=20261224-2'},
+    {id:'pdfEditorUploadFixScriptV1',src:'/js/pdf-editor/upload-fix.js?v=20261224-5'},
     {id:'pdfEditorLivePreviewScriptV1',src:'/js/pdf-editor/live-preview.js?v=20261224-2'},
     {id:'pdfEditorLayoutExportScriptV1',src:'/js/pdf-editor/layout-export.js?v=20261224-2'},
     {id:'pdfEditorPageCountHintScriptV1',src:'/js/pdf-editor/page-count-hint.js?v=20261224-2'},
-    {id:'pdfEditorNupHelperScriptV1',src:'/js/pdf-editor/nup-helper.js?v=20261224-2'},
+    {id:'pdfEditorNupHelperScriptV1',src:'/js/pdf-editor/nup-helper.js?v=20261224-5'},
     {id:'pdfEditorPreviewRowDefaultScriptV1',src:'/js/pdf-editor/preview-row-default.js?v=20261224-2'},
     {id:'pdfEditorDividerHelperScriptV1',src:'/js/pdf-editor/divider-helper.js?v=20261224-2'}
   ]);
@@ -87,7 +86,7 @@
 
   function loadAdvancedRuntime(){
     const id='pdfEditorAdvancedRuntimeScriptV1';
-    const src='/js/pdf-editor/advanced-runtime.js?v=20261224-2';
+    const src='/js/pdf-editor/advanced-runtime.js?v=20261224-5';
     const loader=context().load;
     return loadAdvancedProfileScope().then(()=>{
       const pending=typeof loader==='function'?loader(id,src):fallbackLoad(id,src);

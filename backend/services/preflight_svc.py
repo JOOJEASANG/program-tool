@@ -21,6 +21,7 @@ HEAVY_PDF_BYTES = 50 * 1024 * 1024
 HUGE_PDF_BYTES = 120 * 1024 * 1024
 HEAVY_AVG_PAGE_BYTES = 3 * 1024 * 1024
 MAX_RESOURCE_XREFS_PER_PAGE = 2048
+MAX_CONTENT_BYTES_PER_PAGE = 40 * 1024 * 1024
 
 STANDARD_SIZES_PT = {
     "A4":  (595.28, 841.89),
@@ -122,6 +123,7 @@ def _info_is_rgb(info: dict) -> bool:
         return False
 
 
+_ICC_RE = re.compile(r"/ICCBased\s+(\d+)\s+\d+\s+R\b")
 _XREF_RE = re.compile(r"(?<!\d)(\d+)\s+\d+\s+R\b")
 _RGB_OPERATOR_RE = re.compile(
     rb"(?<!\S)(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)\s+){3}(?:rg|RG)(?!\S)"
@@ -145,7 +147,16 @@ def _page_resource_objects(
     incomplete = False
 
     try:
-        resource_type, resource_value = doc.xref_get_key(page.xref, "Resources")
+        # A page may leave its resources to a parent page node.
+        owner = page.xref
+        for _ in range(32):
+            resource_type, resource_value = doc.xref_get_key(owner, "Resources")
+            if resource_type != "null":
+                break
+            parent_type, parent = doc.xref_get_key(owner, "Parent")
+            if parent_type != "xref":
+                break
+            owner = int(parent.split()[0])
         if resource_type == "xref":
             pending.extend(_referenced_xrefs(resource_value))
         elif resource_value:
@@ -173,27 +184,41 @@ def _page_resource_objects(
 
 
 def _decoded_page_contents(doc: fitz.Document, page: fitz.Page) -> tuple[list[bytes], bool]:
+    """Decode the page's drawing commands, including artwork placed as form XObjects.
+
+    Imposed or placed pages keep their whole artwork inside form XObjects, so the page's own
+    stream alone would look as if it used no colour at all.
+    """
     streams: list[bytes] = []
     incomplete = False
     try:
-        content_xrefs = page.get_contents() or []
+        xrefs = list(page.get_contents() or [])
+        xrefs += [item[0] for item in page.get_xobjects()]
     except Exception:
         return streams, True
-    for xref in content_xrefs:
+    size = 0
+    for xref in dict.fromkeys(xrefs):
+        if len(streams) >= MAX_RESOURCE_XREFS_PER_PAGE or size > MAX_CONTENT_BYTES_PER_PAGE:
+            return streams, True
         try:
-            streams.append(doc.xref_stream(xref) or b"")
+            stream = doc.xref_stream(xref) or b""
         except Exception:
             incomplete = True
+            continue
+        streams.append(stream)
+        size += len(stream)
     return streams, incomplete
 
 
-def _resource_objects_use_rgb(objects: list[str]) -> bool:
-    for value in objects:
-        if re.search(r"/(?:DeviceRGB|CalRGB)\b", value):
-            return True
-        if "/ICCBased" in value and re.search(r"/N\s+3\b", value):
-            return True
-    return False
+def _icc_component_counts(doc: fitz.Document, objects: list[str]) -> set[int]:
+    """Channel counts of the ICC profiles a page refers to: 1 gray, 3 RGB, 4 CMYK."""
+    counts: set[int] = set()
+    for xref in {int(match.group(1)) for value in objects for match in _ICC_RE.finditer(value)}:
+        try:
+            counts.add(int(doc.xref_get_key(xref, "N")[1]))
+        except Exception:
+            continue
+    return counts
 
 
 def _page_uses_rgb_vectors(
@@ -202,11 +227,30 @@ def _page_uses_rgb_vectors(
 ) -> tuple[bool, bool]:
     objects, resources_incomplete = _page_resource_objects(doc, page)
     streams, contents_incomplete = _decoded_page_contents(doc, page)
-    if _resource_objects_use_rgb(objects):
+    if any(re.search(r"/(?:DeviceRGB|CalRGB)\b", value) for value in objects) or 3 in _icc_component_counts(doc, objects):
         return True, resources_incomplete or contents_incomplete
     if any(_RGB_OPERATOR_RE.search(stream) for stream in streams):
         return True, resources_incomplete or contents_incomplete
     return False, resources_incomplete or contents_incomplete
+
+
+_CMYK_OPERATOR_RE = re.compile(
+    rb"(?<!\S)(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)\s+){4}(?:k|K)(?!\S)"
+)
+
+
+def page_color_model(doc: fitz.Document, page: fitz.Page) -> str:
+    """Return "gray", "cmyk" or "rgb" for a page. Anything mixed or unreadable counts as "rgb"."""
+    uses_rgb, incomplete = _page_uses_rgb_vectors(doc, page)
+    if uses_rgb or incomplete or any(_info_is_rgb(item) for item in _safe_page_image_info(page)):
+        return "rgb"
+    objects, _ = _page_resource_objects(doc, page)
+    if any(re.search(r"/(?:DeviceCMYK|DeviceN|Separation|Lab)\b", value) for value in objects) or 4 in _icc_component_counts(doc, objects):
+        return "cmyk"
+    streams, _ = _decoded_page_contents(doc, page)
+    if any(_CMYK_OPERATOR_RE.search(stream) for stream in streams):
+        return "cmyk"
+    return "gray"
 
 
 def _resource_objects_use_transparency(objects: list[str]) -> bool:
@@ -292,7 +336,7 @@ def check_image_dpi(doc: fitz.Document, file_size_bytes: int | None = None) -> C
             id="dpi",
             label="이미지 해상도",
             severity=CheckSeverity.fail,
-            detail=f"150 DPI 미만 이미지가 {len(low_dpi_pages)}페이지에서 발견되었습니다. 인쇄 품질이 저하될 수 있습니다.{sample_note}",
+            detail=f"{len(low_dpi_pages)}쪽에 150dpi보다 낮은 그림이 있습니다. 흐리게 인쇄됩니다.{sample_note}",
             page_refs=low_dpi_pages,
         )
     if warn_dpi_pages:
@@ -300,14 +344,14 @@ def check_image_dpi(doc: fitz.Document, file_size_bytes: int | None = None) -> C
             id="dpi",
             label="이미지 해상도",
             severity=CheckSeverity.warning,
-            detail=f"300 DPI 미만 이미지가 {len(warn_dpi_pages)}페이지에서 발견되었습니다. 고품질 인쇄를 위해 300 DPI 이상을 권장합니다.{sample_note}",
+            detail=f"{len(warn_dpi_pages)}쪽에 300dpi보다 낮은 그림이 있습니다. 가까이서 보는 인쇄물이면 흐려 보일 수 있습니다.{sample_note}",
             page_refs=warn_dpi_pages,
         )
     return CheckItem(
         id="dpi",
         label="이미지 해상도",
         severity=CheckSeverity.pass_,
-        detail=f"이미지 해상도 메타정보 기준으로 문제가 발견되지 않았습니다.{sample_note}",
+        detail=f"해상도가 낮은 그림이 없습니다.{sample_note}",
     )
 
 

@@ -53,7 +53,7 @@
   }
   async function openPdf(blob) {
     const lib = await pdfjs();
-    return lib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false}).promise;
+    return lib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, ...window.PdfReadOptions}).promise;
   }
   async function renderPage(page, scale) {
     const viewport = page.getViewport({scale});

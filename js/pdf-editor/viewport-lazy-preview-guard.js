@@ -30,6 +30,17 @@
     return `${sheet}번 용지 ${side} · 출력면 ${oneBased}`;
   }
 
+  // 이 모듈은 미리보기의 변경을 지켜본다. 같은 값을 다시 쓰면 스스로를 끝없이 부르므로 다를 때만 쓴다.
+  function setAttribute(node, name, value) {
+    if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  }
+
+  function setLabel(label, outputIndex) {
+    const text = globalFaceLabel(outputIndex);
+    if (label.textContent !== text) label.textContent = text;
+    setAttribute(label, 'data-global-output-index', String(outputIndex));
+  }
+
   function enableInsertionControls(root) {
     const zones = root?.querySelectorAll?.('.prev-ins-zone,.prev-ins-zone-v') || [];
     zones.forEach((zone) => {
@@ -37,9 +48,9 @@
       zone.removeAttribute?.('aria-hidden');
       zone.querySelectorAll('button').forEach((button) => {
         button.disabled = false;
-        button.tabIndex = 0;
-        button.setAttribute('aria-disabled', 'false');
-        button.style?.removeProperty?.('pointer-events');
+        setAttribute(button, 'tabindex', '0');
+        setAttribute(button, 'aria-disabled', 'false');
+        if (button.style.pointerEvents === 'none') button.style.removeProperty('pointer-events');
       });
     });
     if (zones.length) document.documentElement.dataset.pdfLazyPreviewCanvasInsert = 'enabled';
@@ -53,13 +64,12 @@
       const outputIndex = Number(wrap.dataset.outputIndex);
       if (!Number.isInteger(outputIndex) || outputIndex < 0) return;
       wrap.querySelectorAll('.pdf-output-source-label').forEach((label) => {
-        label.hidden = true;
-        label.setAttribute('aria-hidden', 'true');
+        if (!label.hidden) label.hidden = true;
+        setAttribute(label, 'aria-hidden', 'true');
       });
       const primary = wrap.querySelector('.lazy-preview-face-label');
       if (primary) {
-        primary.textContent = globalFaceLabel(outputIndex);
-        primary.dataset.globalOutputIndex = String(outputIndex);
+        setLabel(primary, outputIndex);
       } else {
         let label = wrap.querySelector('.pdf-lazy-global-label');
         if (!label) {
@@ -67,8 +77,7 @@
           label.className = 'pdf-lazy-global-label';
           wrap.appendChild(label);
         }
-        label.textContent = globalFaceLabel(outputIndex);
-        label.dataset.globalOutputIndex = String(outputIndex);
+        setLabel(label, outputIndex);
       }
       corrected += 1;
     });
@@ -155,7 +164,7 @@
     if (!root) return false;
     refreshing = true;
     try {
-      root.dataset.lazyPreviewGuard = 'true';
+      setAttribute(root, 'data-lazy-preview-guard', 'true');
       enableInsertionControls(root);
       correctGlobalLabels(root);
       return true;

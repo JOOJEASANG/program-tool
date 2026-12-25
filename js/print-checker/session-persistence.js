@@ -119,6 +119,7 @@
         product: checker.product || '',
         fileSide: checker.fileSide || 'front',
         specs: checker.specs || {},
+        invitationFold: checker.product === 'invitation' ? window.PrintCheckerInvitationDuplexFold?.getSettings?.() || null : null,
       },
       adjustment: {
         x: Number($('adjX')?.value || 0),
@@ -180,6 +181,8 @@
       status.textContent = '덮어쓸 저장본을 먼저 불러와 주세요.';
       return false;
     }
+    if (window.PrintCheckerDuplexUpload?.separateFiles?.()
+      && !window.confirm(`앞면과 뒷면을 따로 올린 작업은 지금 보는 면의 파일(${currentSourceFile.name})만 저장됩니다. 저장할까요?`)) return false;
     if (target && !window.confirm('기존 검토 저장본을 덮어쓸까요?')) return false;
     const freshPath = `print_checker_sessions/${user.uid}/${sessionId}/source.${extension}`;
     const reused = Boolean(target && target.file === currentSourceFile && target.storagePaths[0]);
@@ -374,6 +377,7 @@
 
       window.PrintChecker?.selectProduct?.(saved.checker.product);
       applySavedSpecs(saved.checker.specs || {});
+      if (saved.checker.invitationFold) window.PrintCheckerInvitationDuplexFold?.applySettings?.(saved.checker.invitationFold);
       currentSourceFile = file;
       const input = $('fileInput');
       if (input && typeof DataTransfer === 'function') {
@@ -383,6 +387,8 @@
       }
       const loaded = await window.PrintChecker?.inspectFile?.(file);
       if (loaded === false) throw new Error('원본 파일을 다시 열지 못했습니다.');
+      window.PrintCheckerDuplexUpload?.adopt?.(file);
+      void window.PrintCheckerContentPreflight?.analyzeFile?.(file);
 
       const bleed = $('fileHasBleed');
       if (bleed) {

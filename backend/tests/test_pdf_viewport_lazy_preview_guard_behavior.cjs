@@ -8,6 +8,10 @@ const source = fs.readFileSync(
   'utf8',
 );
 
+let writes = 0;
+// 브라우저처럼 tabindex는 tabIndex와, data-*는 dataset과 같은 값을 본다.
+const dataKey = (name) => name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+
 function node(className = '') {
   return {
     className,
@@ -19,7 +23,17 @@ function node(className = '') {
     children: [],
     attrs: {},
     style: { removeProperty() {} },
-    setAttribute(name, value) { this.attrs[name] = String(value); },
+    getAttribute(name) {
+      if (name === 'tabindex') return String(this.tabIndex);
+      const value = name.startsWith('data-') ? this.dataset[dataKey(name)] : this.attrs[name];
+      return value === undefined ? null : value;
+    },
+    setAttribute(name, value) {
+      writes += 1;
+      if (name === 'tabindex') this.tabIndex = Number(value);
+      else if (name.startsWith('data-')) this.dataset[dataKey(name)] = String(value);
+      else this.attrs[name] = String(value);
+    },
     removeAttribute(name) { delete this.attrs[name]; },
     appendChild(child) { this.children.push(child); return child; },
     querySelector(selector) {
@@ -120,6 +134,12 @@ assert.equal(document.documentElement.dataset.pdfLazyPreviewCanvasInsert, 'enabl
 assert.equal(legacy.hidden, true);
 assert.equal(primary.textContent, '출력면 48');
 assert.equal(primary.dataset.globalOutputIndex, '47');
+
+// 이미 맞는 값은 다시 쓰지 않는다. 다시 쓰면 변경 감시가 스스로를 끝없이 부른다.
+const settled = writes;
+assert.ok(settled > 0);
+assert.equal(api.refresh(), true);
+assert.equal(writes, settled);
 
 booklet.checked = true;
 assert.equal(api.globalFaceLabel(46), '24번 용지 앞면 · 출력면 47');

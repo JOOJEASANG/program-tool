@@ -193,7 +193,9 @@ async function pdfTools() {
     const pdf = async widths => { const doc = await PDFLib.PDFDocument.create(); for (const width of widths) doc.addPage([width, 300]); return base64(await doc.save()); };
     const canvas = document.createElement('canvas'); canvas.width = 300; canvas.height = 200;
     canvas.getContext('2d').fillRect(20, 20, 200, 100);
-    return {a: await pdf([101, 102]), b: await pdf([201, 202, 203, 204]), webp: canvas.toDataURL('image/webp').split(',')[1]};
+    const paint = await PDFLib.PDFDocument.create();
+    for (const [index, color] of [[0, 0, 0], [0.9, 0.1, 0.1], null, [0.5, 0.5, 0.5], [0.89, 0.94, 0.86]].entries()) { const sheet = paint.addPage([301 + index, 300]); if (color) sheet.drawRectangle({x: 40, y: 40, width: 120, height: 60, color: PDFLib.rgb(...color)}); }
+    return {color: base64(await paint.save()), a: await pdf([101, 102]), b: await pdf([201, 202, 203, 204]), webp: canvas.toDataURL('image/webp').split(',')[1]};
   });
   const file = (name, mimeType, data) => ({name, mimeType, buffer: Buffer.from(data, 'base64')});
   const a = file('가.pdf', 'application/pdf', make.a), b = file('나.pdf', 'application/pdf', make.b);
@@ -233,6 +235,26 @@ async function pdfTools() {
   assert.deepEqual(await read(tidy, 'angle'), [0, 0, 90], '보며 정리한 방향');
   const photo = await run('image-to-pdf', card => card.locator('.pt-file').setInputFiles([file('사진.webp', 'image/webp', make.webp)]));
   assert.equal((await widths(photo)).length, 1, 'WebP를 PDF로');
+  // 컬러·흑백 쪽 나누기: 검정·빨강·빈 쪽·회색·옅은 연두 다섯 쪽을 단면과 양면으로 나눕니다.
+  await page.evaluate(() => window.PdfSuite.open('color-pages'));
+  const tones = page.locator('div[data-tool="color-pages"]');
+  await tones.locator('.pt-file').setInputFiles([file('색.pdf', 'application/pdf', make.color)]);
+  await tones.locator('.pt-run').click();
+  await tones.locator('.pt-color').waitFor();
+  const listed = () => tones.locator('[data-list]').allInnerTexts();
+  const keep = async kind => { const [download] = await Promise.all([page.waitForEvent('download'), tones.locator(`[data-save="${kind}"]`).click()]); return widths(fs.readFileSync(await download.path())); };
+  assert.deepEqual(await listed(), ['2, 5쪽', '1, 3~4쪽'], '단면으로 나누기');
+  assert.deepEqual(await keep('mono'), [301, 303, 304], '흑백만 저장');
+  await tones.locator('[data-opt="sides"]').selectOption('2');
+  assert.deepEqual(await listed(), ['1~2, 5쪽', '3~4쪽'], '양면으로 나누기');
+  assert.deepEqual(await keep('color'), [301, 302, 305], '컬러가 있는 장만 저장');
+  await tones.locator('.pt-color-pages li').nth(4).locator('button').click();
+  assert.deepEqual(await listed(), ['1~2쪽', '3~5쪽'], '눌러서 바꾸기');
+  await tones.locator('[data-opt="colorPrice"]').fill('500');
+  await tones.locator('[data-opt="monoPrice"]').fill('50');
+  await tones.locator('[data-opt="copies"]').fill('10');
+  assert.equal(await tones.locator('[data-price] dd').innerText(), '1부 1,150원, 10부 11,500원', '견적');
+  await layout(page, '컬러·흑백 쪽 나누기');
   assert.deepEqual(calls.filter(call => /pdf-utility|preflight/.test(call)), [], '서버를 부르지 않음');
 
   // 잘못 적은 쪽 번호는 바로 알려 줍니다.
@@ -242,11 +264,11 @@ async function pdfTools() {
   await page.waitForSelector('div[data-tool="extract"] .pt-status.error');
   // 모든 도구가 열리고, 전에 쓰던 카드는 남아 있습니다.
   const ids = await page.$$eval('#suiteTools [data-pdf-tool]', nodes => nodes.map(node => node.dataset.pdfTool));
-  assert.equal(ids.length, 19);
+  assert.equal(ids.length, 20);
   for (const id of ids) {
     await page.evaluate(id => window.PdfSuite.open(id), id);
     assert.deepEqual(await page.$$eval('#suiteStage > [data-tool]', nodes => nodes.filter(node => node.checkVisibility()).map(node => node.dataset.tool)), [id]);
-    assert.ok(await page.isDisabled(`div[data-tool="${id}"] .pt-run`) || /merge|extract|image-to-pdf|reverse|rotate|organize/.test(id), `${id}: 파일 없이 시작할 수 없음`);
+    assert.ok(await page.isDisabled(`div[data-tool="${id}"] .pt-run`) || /merge|extract|image-to-pdf|reverse|rotate|organize|color-pages/.test(id), `${id}: 파일 없이 시작할 수 없음`);
   }
   assert.ok(await page.$('div[data-tool="ocr"] option[value="kor+eng"]'), '한국어·영어 글자 읽기');
   await layout(page, 'PDF 유틸리티 도구');

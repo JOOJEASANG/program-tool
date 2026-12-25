@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="/css/studio-shell.css?v=20261224-2">
-  <link rel="stylesheet" href="/css/smart-print-layout.css?v=20261224-2">
+  <link rel="stylesheet" href="/css/smart-print-layout.css?v=20261224-5">
 </head>
 <body>
   <div class="layout-app">
@@ -77,6 +77,8 @@
             <button type="button" data-trim-size="148x210">A5 148×210</button>
           </div>
           <label class="check-row"><input id="autoFitTrim" type="checkbox" checked><span>원본을 입력한 완성 크기에 자동 맞춤</span></label>
+          <label class="check-row"><input id="keepBleed" type="checkbox" checked><span>도련이 들어 있는 파일은 줄이지 않고 실제 크기로 배치</span></label>
+          <p id="fitNotice" class="hint" role="status" hidden></p>
           <label class="field smart-fit-mode"><span>원본 비율이 다를 때</span><select id="fitMode">
             <option value="contain" selected>비율 유지 · 내용 전체 표시 (여백 가능)</option>
             <option value="cover">비율 유지 · 완성 크기 꽉 채우기 (일부 잘림)</option>
@@ -103,7 +105,8 @@
               <option value="short">짧은쪽으로 넘김</option>
             </select>
           </label>
-          <p class="hint">뒷면의 배치 위치를 뒤집는 방향에 맞춰 자동 반전합니다. 뒷면 그림 자체를 거울처럼 뒤집지는 않습니다.</p>
+          <p class="hint">뒷면의 자리와 위아래를 넘기는 방향에 맞춰 자동으로 맞춥니다. 잘라 낸 한 장을 옆으로 넘기면 뒷면이 바로 보입니다.</p>
+          <label class="check-row"><input id="backUpsideDown" type="checkbox"><span>위로 넘겨 보는 인쇄물 (뒷면 위아래 뒤집기)</span></label>
         </div>
         <label class="check-row"><input id="cropMarks" type="checkbox"><span>PDF에 자르는 위치 표시 추가</span></label>
       </section>
@@ -153,23 +156,24 @@
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
   <script defer src="/js/firebase-config.js"></script>
+  <script defer src="/js/pdf-read-options.js?v=20261224-5"></script>
   <script defer src="/js/image-pdf-adapter.js?v=20261224-2"></script>
-  <script defer src="/js/smart-print-layout/app.js?v=20261224-2"></script>
-  <script defer src="/js/smart-print-layout/size-numbering.js?v=20261224-2"></script>
+  <script defer src="/js/smart-print-layout/app.js?v=20261224-5"></script>
+  <script defer src="/js/smart-print-layout/size-numbering.js?v=20261224-5"></script>
   <script defer src="/js/smart-print-layout/image-input-bridge.js?v=20261224-2"></script>
   <script defer src="/js/smart-print-layout/preview-upload.js?v=20261224-2"></script>
-  <script defer src="/js/smart-print-layout/advanced-controls.js?v=20261224-2"></script>
+  <script defer src="/js/smart-print-layout/advanced-controls.js?v=20261224-5"></script>
   <script defer src="/js/smart-print-layout/final-controls.js?v=20261224-2"></script>
-  <script defer src="/js/smart-print-layout/numbering-preview-sync.js?v=20261022-1"></script>
+  <script defer src="/js/smart-print-layout/numbering-preview-sync.js?v=20261224-5"></script>
   <script defer src="/js/smart-print-layout/numbering-ui-polish.js?v=20261224-2"></script>
   <script defer src="/js/smart-print-layout/duplex-preview.js?v=20261224-2"></script>
-  <script defer src="/js/smart-print-layout/session-persistence.js?v=20261123-3"></script>
+  <script defer src="/js/smart-print-layout/session-persistence.js?v=20261224-5"></script>
   <script defer src="/js/shared-paper-favorites.js?v=20261224-2"></script>
   <script defer src="/js/smart-print-layout/paper-presets.js?v=20261224-2"></script>
   <script defer src="/js/print-specialists/ui.js?v=20261224-2"></script>
   <script defer src="/js/print-specialists/variable-data.js?v=20261224-2"></script>
-  <script defer src="/js/print-specialists/certificate-variable.js?v=20261224-2"></script>
-  <script defer src="/js/print-specialists/variable-multiup.js?v=20261224-2"></script>
+  <script defer src="/js/print-specialists/certificate-variable.js?v=20261224-5"></script>
+  <script defer src="/js/print-specialists/variable-multiup.js?v=20261224-5"></script>
   <script defer src="/js/print-specialists/variable-hub.js?v=20261102-1"></script>
 </body>
 </html>

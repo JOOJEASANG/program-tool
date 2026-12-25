@@ -73,17 +73,18 @@ def build_auto_fill_layout_plan(
     if margin_mm < 0 or gap_mm < 0:
         raise ValueError("여백과 간격은 0 이상이어야 합니다.")
 
-    usable_width = paper_width_mm - 2.0 * margin_mm + gap_mm
-    usable_height = paper_height_mm - 2.0 * margin_mm + gap_mm
-    if usable_width <= 1 or usable_height <= 1:
-        raise ValueError("용지 여백이 너무 큽니다.")
-
     sheets: list[list[Placement]] = []
     resolved_items: list[SourceItem] = []
     total_placements = 0
 
     for item in source_items:
-        if not _fits_source(item, usable_width, usable_height, gap_mm, allow_rotate):
+        # 간격은 완성품 사이의 거리다. 도련이 든 파일은 도련만큼 이미 떨어져 있다.
+        gap = max(0.0, gap_mm - 2.0 * item.bleed_mm)
+        usable_width = paper_width_mm - 2.0 * margin_mm + gap
+        usable_height = paper_height_mm - 2.0 * margin_mm + gap
+        if usable_width <= 1 or usable_height <= 1:
+            raise ValueError("용지 여백이 너무 큽니다.")
+        if not _fits_source(item, usable_width, usable_height, gap, allow_rotate):
             raise ValueError(
                 f"{item.name} ({item.width_mm:.1f}×{item.height_mm:.1f}mm)이 선택한 용지에 들어가지 않습니다."
             )
@@ -96,8 +97,8 @@ def build_auto_fill_layout_plan(
 
         bin_state = _MaxRectsBin(usable_width, usable_height)
         placements: list[Placement] = []
-        request_width = item.width_mm + gap_mm
-        request_height = item.height_mm + gap_mm
+        request_width = item.width_mm + gap
+        request_height = item.height_mm + gap
 
         for copy_index in range(remaining):
             candidate = bin_state.candidate(request_width, request_height, allow_rotate)
@@ -111,8 +112,8 @@ def build_auto_fill_layout_plan(
                     copy_index=copy_index,
                     x_mm=margin_mm + used.x,
                     y_mm=margin_mm + used.y,
-                    width_mm=used.width - gap_mm,
-                    height_mm=used.height - gap_mm,
+                    width_mm=used.width - gap,
+                    height_mm=used.height - gap,
                     rotated=rotated,
                 )
             )

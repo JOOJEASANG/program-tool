@@ -14,7 +14,7 @@ def test_failure_recovery_loads_once_after_output_recovery():
     assert register.count("pdfSaveRecoveryScript") == 1
     assert register.count(recovery) == 1
     assert register.index(save) < register.index(recovery)
-    assert LOADER.read_text(encoding="utf-8").count("'/js/pdf-editor/") == 8
+    assert LOADER.read_text(encoding="utf-8").count("'/js/pdf-editor/") == 7
 
 
 def test_checkpoint_captures_pages_files_settings_and_controls():

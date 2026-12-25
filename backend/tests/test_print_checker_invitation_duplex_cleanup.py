@@ -16,15 +16,24 @@ def test_invitation_notice_supports_front_back_pdf_preview():
     core = text(CORE)
     duplex = text(DUPLEX)
 
-    assert "/js/print-checker/invitation-duplex-fold.js?v=20261224-2" in index
+    assert "/js/print-checker/invitation-duplex-fold.js?v=20261224-5" in index
     assert index.index("production-guides-v2.js") < index.index("invitation-duplex-fold.js")
     assert 'data-side="front"' in index and "앞면 · PDF 1쪽" in index
     assert 'data-side="back"' in index and "뒷면 · PDF 2쪽" in index
     assert "_pdfDoc.numPages >= 2 && _product !== 'booklet'" in core
     assert "앞면과 뒷면은 2쪽짜리 PDF 하나로 올리는 편이 좋습니다." in duplex
-    assert "앞면 1쪽 · 뒷면 2쪽" in duplex
-    assert "초대장·안내장 앞·뒷면" in duplex
     assert "pdfPageCount" in duplex
+
+
+def test_run_button_checks_both_sides_of_separate_files():
+    upload = text(ROOT / "js" / "print-checker" / "duplex-upload-v1.js")
+    defaults = text(ROOT / "js" / "print-checker" / "defaults-live.js")
+
+    # 단추를 누르면 한 곳에서만 받아 양면 확인을 먼저 부른다. 두 곳에서 가로채면 뒷면이 빠진다.
+    assert "window.PrintCheckerDuplexUpload?.run?.()" in defaults
+    assert "$('runBtn')" not in upload
+    assert "await core.inspectFile(files.front)" in upload
+    assert "await core.inspectFile(files.back)" in upload
 
 
 def test_invitation_fold_direction_and_position_are_variable():

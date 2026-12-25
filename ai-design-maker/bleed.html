@@ -68,7 +68,7 @@
           <div class="field"><label for="trimWidth">완성 가로(mm)</label><input id="trimWidth" type="number" min="10" max="1500" step="0.1" placeholder="210" required></div>
           <div class="field"><label for="trimHeight">완성 세로(mm)</label><input id="trimHeight" type="number" min="10" max="1500" step="0.1" placeholder="297" required></div>
         </div>
-        <p class="field-hint" id="dimensionHelp">PDF는 실제 크기를 읽어 옵니다. 이미지는 300dpi로 어림한 값이니 완성 크기를 꼭 확인하세요.</p>
+        <p class="field-hint" id="dimensionHelp">PDF는 실제 크기를 읽어 옵니다. 이미지는 300dpi로 어림한 값이니 완성 크기를 꼭 확인하세요. 크기를 고르면 파일의 가로·세로 방향에 맞춥니다.</p>
         <div class="field"><label for="fitMode">원본과 비율이 다를 때</label><select id="fitMode">
           <option value="contain">전체를 남기기 (흰 여백이 생길 수 있음)</option>
           <option value="cover">꽉 채우기 (가장자리가 잘릴 수 있음)</option>
@@ -197,9 +197,10 @@
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
   <script defer src="/js/firebase-config.js"></script>
+  <script defer src="/js/pdf-read-options.js?v=20261224-5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script defer src="/js/shared-paper-favorites.js?v=20261224-2"></script>
   <script defer src="/js/studio-rail.js?v=20261224-2"></script>
-  <script defer src="/js/design-bleed-enhancer.js?v=20261223-2"></script>
+  <script defer src="/js/design-bleed-enhancer.js?v=20261224-5"></script>
 </body>
 </html>

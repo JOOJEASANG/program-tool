@@ -10,7 +10,7 @@ def read(path: str) -> str:
 def test_print_checker_loads_layered_file_preview_controls():
     html = read("print-checker/index.html")
     assert "js/print-checker/file-relative-preview.js?v=20261224-2" in html
-    assert "css/print-checker.css?v=20261224-2" in html
+    assert "css/print-checker.css?v=20261224-5" in html
 
 
 def test_uploaded_artwork_uses_a_separate_canvas_layer():

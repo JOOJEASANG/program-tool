@@ -20,7 +20,7 @@ def test_productivity_is_integrated_without_adding_runtime_modules():
     assert "/js/pdf-editor/page-count-hint.js" in loader
     assert "/js/pdf-editor/page-productivity.js" not in loader
     assert "/js/pdf-editor/page-selection-preview-focus.js" not in loader
-    assert loader.count("'/js/pdf-editor/") == 8
+    assert loader.count("'/js/pdf-editor/") == 7
     assert EDITOR.read_text(encoding="utf-8") != legacy
     assert "/pdf-editor/" in legacy
     assert "location.replace" in legacy

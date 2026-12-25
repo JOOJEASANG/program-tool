@@ -75,7 +75,7 @@ def test_zoom_persistence_loads_before_nup_interaction_handlers_in_advanced_runt
     assert "pdfNupInteractionStabilityScriptV1" in source
     assert "/js/pdf-editor/nup-interaction-stability.js?v=" in source
     module_block = core.split("const MODULES=Object.freeze([", 1)[1].split("]);", 1)[0]
-    assert module_block.count("src:'/js/pdf-editor/") == 8
+    assert module_block.count("src:'/js/pdf-editor/") == 7
     assert "pdfPreviewZoomPersistenceScriptV1" not in core
     assert "stage:'pdf-editor-core-runtime-manifest-v1'" in core
     assert "stage:'pdf-editor-advanced-runtime-v1'" in source

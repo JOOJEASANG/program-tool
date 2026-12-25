@@ -25,8 +25,8 @@ def test_preview_drawing_executes_rotation_guard():
 def test_certificate_mode_is_separate_from_standard_business_card_vdp():
     smart=SMART.read_text(encoding="utf-8")
     cert=CERT.read_text(encoding="utf-8")
-    assert 'certificate-variable.js?v=20261224-2' in smart
-    assert 'variable-multiup.js?v=20261224-2' in smart
+    assert 'certificate-variable.js?v=20261224-5' in smart
+    assert 'variable-multiup.js?v=20261224-5' in smart
     assert 'variable-hub.js?v=20261102-1' in smart
     assert 'variable-data.js?v=20261224-2' in smart
     for snippet in (

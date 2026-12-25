@@ -11,7 +11,6 @@ JULY20_BASELINE_COMMIT = "7a6fa3d1bbad1dcfa8e2acd62cf12057532d5b66"
 JULY24_CORE_COMMIT = "44e88dfd8b7da63dea6dff114a96942727b815c9"
 
 STABLE_ROOT_MODULES = [
-    "/js/pdf-editor/font-render-fix.js",
     "/js/pdf-editor/upload-fix.js",
     "/js/pdf-editor/live-preview.js",
     "/js/pdf-editor/layout-export.js",
@@ -51,7 +50,7 @@ def _root_modules(source: str) -> list[str]:
     ]
 
 
-def test_loader_keeps_the_exact_eight_module_stable_runtime():
+def test_loader_keeps_the_exact_seven_module_stable_runtime():
     text = LOADER.read_text(encoding="utf-8")
     assert JULY20_BASELINE_COMMIT and JULY24_CORE_COMMIT
     assert re.search(r"__pdfEditorModuleLoaderV\d+", text)

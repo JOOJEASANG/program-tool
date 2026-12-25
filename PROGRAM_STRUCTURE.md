@@ -75,7 +75,9 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/print-checker/print-checker.js`
 - `js/print-checker/core-api.js`
 - `js/print-checker/access.js`
-- `js/print-checker/invitation-duplex-fold.js`
+- `js/print-checker/duplex-upload-v1.js`: 앞면·뒷면 파일과 ‘파일 확인하기’ 실행 순서
+- `js/print-checker/content-preflight.js`: 파일 내용 확인. 글자 위치는 브라우저에서, 색상·글꼴·사진 해상도는 서버의 PDF 검사(`preflight_svc.py`)로 확인
+- `js/print-checker/invitation-duplex-fold.js`: 초대장의 접는 위치. 뒷면의 자리는 `foldOnSide('back')`로만 구함
 
 현재 정책:
 
@@ -83,6 +85,8 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - 초대장/안내장 2페이지 PDF는 1p 앞면 · 2p 뒷면으로 사용
 - 초대장/안내장 접지는 방향과 실제 위치(mm)를 지정 가능
 - 리플렛 기존 접지 로직 유지
+- 서버 확인은 모두가 나눠 쓰는 하루 처리 횟수를 쓰므로 ‘파일 확인하기’를 눌렀을 때만, 파일마다 한 번 실행
+- 색상은 pdf.js로 판단하지 않음(CMYK도 RGB로 바꿔 돌려줌)
 - 문서 PDF의 인쇄용지·재단 규격 검토는 `pdf-editor-advanced`의 **문서 인쇄 검토**가 소유
 - `/print-checker/?product=book-review`는 기존 즐겨찾기를 위한 호환 리다이렉트만 유지
 - 사용횟수 제한 없이 승인 회원 여부만 접근 조건으로 사용
@@ -146,6 +150,7 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/pdf-suite/tools.js`: 합치기·나누기·순서 정리·이미지 변환 등. 합치기와 나누기는 120MB까지 브라우저에서 먼저 처리해 서버 하루 한도를 아낌
 - `js/pdf-suite/server-jobs.js`: 압축·암호·인쇄 전 검사처럼 서버가 처리하는 작업
 - `js/pdf-suite/ocr-tools.js`: 글자 인식
+- `js/pdf-suite/color-pages.js`: 컬러·흑백 쪽 나누기. 쪽을 브라우저에서 그려 눈에 보이는 색으로 판정하고, 저장은 `tools.js`의 `takePages`를 함께 씀
 - `js/print-specialists/scan-cleanup.js`, `js/pdf-print-auto-fix.js`, `js/pdf-large-output-tiling.js`: 스캔 정리, 인쇄용 고치기, 대형 출력 나누기
 
 ## 5. 백엔드
@@ -166,14 +171,20 @@ Firebase Functions 진입점은 `backend/main.py`이며 Flask router와 PDF 서�
 - `backend/services/pdf_advanced_engine.py`: 고급 PDF 편집 처리
 - `backend/services/pdf_ops.py`: 공통 PDF 연산
 - `backend/services/pdf_text_renderer.py`: 워터마크·머리말·꼬리말·페이지 번호
+- `backend/services/pdf_fonts.py`: 서버가 그리는 글자의 글꼴. `backend/fonts/`의 글꼴에서 쓴 글자만 뽑아 PDF 안에 넣음
 - `backend/services/pdf_print_marks.py`: 인쇄 표시
 - `backend/services/pdf_booklet.py`: 중철 소책자의 쪽 순서와 자리 계산(mm)
 - `backend/services/pdf_tiling.py`: 대형 출력 타일링
 - `backend/services/preflight_svc.py`: PDF 검사
 - `backend/services/preflight_auto_fix.py`, `preflight_repair.py`: 제한적 자동 수정/복구
-- `backend/services/smart_print_layout.py`: 스마트 인쇄 배치
+- `backend/services/smart_print_layout.py`: 스마트 인쇄 배치. 뒷면의 방향과 도련 간격은 `js/smart-print-layout/app.js`의 미리보기와 같은 규칙을 써야 하며 `backend/tests/test_smart_layout_print_direction.py`가 확인
+- `backend/services/design_bleed_extension.py`: 완성 파일의 도련 채우기. 도련은 원본과 같은 색 방식(CMYK·흑백·RGB)으로 만듦
 
 ## 6. 공통 프런트엔드
+
+### PDF 읽기
+
+`js/pdf-read-options.js`의 `window.PdfReadOptions`를 모든 `getDocument()`에 넘깁니다. 한글 문자표와 기본 글꼴의 주소이며, 빠뜨리면 글꼴이 들어 있지 않은 PDF의 글자가 화면과 결과에서 사라집니다.
 
 ### 화면 틀
 

@@ -8,10 +8,9 @@ import re
 
 import fitz
 
-from services import pdf_ops
+from services import pdf_fonts, pdf_ops
 
 
-CJK_FONT_NAME = "korea"
 MAX_EXTRA_TEXTS = 30
 MAX_SHAPE_LAYERS = 24
 MAX_TEXT_LENGTH = 500
@@ -71,14 +70,11 @@ def _insert_textbox(page: fitz.Page, text: str, x_pct: float, y: float, size: fl
     if not text:
         return
     rect, align = _text_rect(page.rect.width, x_pct, max(0, y - size), min(page.rect.height, y + size), 40)
-    page.insert_textbox(rect, text, fontsize=size, fontname=CJK_FONT_NAME, color=color, align=align, fill_opacity=opacity, overlay=True)
+    page.insert_textbox(rect, text, fontsize=size, fontname=pdf_fonts.embed(page, pdf_fonts.SANS, text), color=color, align=align, fill_opacity=opacity, overlay=True)
 
 
 def _measure_text(text: str, size: float) -> float:
-    try:
-        return fitz.Font(CJK_FONT_NAME).text_length(text, fontsize=size)
-    except Exception:
-        return len(text) * size * 0.6
+    return pdf_fonts.text_width(pdf_fonts.SANS, text, size)
 
 
 def _wrap_two_lines(text: str, size: float, max_width: float) -> list[str]:
@@ -119,7 +115,7 @@ def _insert_title(page: fitz.Page, text: str, x_pct: float, y: float, size: floa
         rect,
         "\n".join(lines),
         fontsize=size,
-        fontname=CJK_FONT_NAME,
+        fontname=pdf_fonts.embed(page, pdf_fonts.SANS, text),
         color=color,
         align=align,
         lineheight=1.18,
@@ -173,7 +169,7 @@ def _draw_extra_text(page: fitz.Page, item: dict):
         fitz.Point(start_x, baseline),
         text,
         fontsize=size,
-        fontname=CJK_FONT_NAME,
+        fontname=pdf_fonts.embed(page, pdf_fonts.SANS, text),
         color=color,
         fill=color,
         fill_opacity=opacity,

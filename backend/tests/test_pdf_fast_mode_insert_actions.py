@@ -75,6 +75,6 @@ def test_large_document_optimization_still_stays_enabled():
 def test_pdf_core_runtime_module_count_is_unchanged():
     source = CORE_RUNTIME.read_text(encoding="utf-8")
 
-    assert source.count("src:'/js/pdf-editor/") == 8
+    assert source.count("src:'/js/pdf-editor/") == 7
     assert "preview-row-default.js?v=20261224-2" in source
     assert "divider-helper.js" in source

@@ -19,16 +19,15 @@ PDF 백엔드는 런타임 monkeypatch 없이 명시적인 서비스 호출만 �
 
 ## 프런트엔드 운영 런타임
 
-PDF 편집기는 2026년 7월 20일 정상본을 기준으로 한 8개 루트 모듈만 `loader.js`에서 순서대로 불러옵니다.
+PDF 편집기는 2026년 7월 20일 정상본을 기준으로 한 7개 루트 모듈만 `loader.js`에서 순서대로 불러옵니다.
 
-1. `font-render-fix.js`
-2. `upload-fix.js`
-3. `live-preview.js`
-4. `layout-export.js`
-5. `page-count-hint.js`
-6. `nup-helper.js`
-7. `preview-row-default.js`
-8. `divider-helper.js`
+1. `upload-fix.js`
+2. `live-preview.js`
+3. `layout-export.js`
+4. `page-count-hint.js`
+5. `nup-helper.js`
+6. `preview-row-default.js`
+7. `divider-helper.js`
 
 `crop-marks.js`는 PDF 편집기 경로에서 `sw-register.js`가 한 번만 별도로 불러옵니다. `divider-studio.js`는 소유 모듈인 `divider-helper.js`가 준비 완료 후 한 번만 불러옵니다. 두 파일은 루트 모듈 수에 포함하지 않습니다.
 

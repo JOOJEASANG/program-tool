@@ -277,7 +277,7 @@
     try{
       documentHandle=typeof safety?.safePdfGetDocument==='function'
         ? await safety.safePdfGetDocument(buffer,true)
-        : await pdfjsLib.getDocument({isEvalSupported:false,data:buffer,disableAutoFetch:true,disableFontFace:true}).promise;
+        : await pdfjsLib.getDocument({isEvalSupported:false,data:buffer,disableAutoFetch:true,disableFontFace:true,...window.PdfReadOptions}).promise;
       pdfPage=await documentHandle.getPage(Number(page?.page_index||0)+1);
       // Selection ratios do not need a large raster. A small canonical source
       // is substantially faster and the final PDF still uses the vector source.

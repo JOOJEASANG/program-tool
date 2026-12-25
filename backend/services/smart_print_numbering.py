@@ -5,7 +5,9 @@ import re
 
 import fitz
 
-from services.smart_print_layout import LayoutPlan, Placement, mirror_back_placement
+from services import pdf_fonts
+from services.smart_print_layout import LayoutPlan, Placement
+from services.smart_print_trim import trim_rect_mm
 
 MM_TO_PT = 72.0 / 25.4
 MAX_NUMBERED_COPIES = 2000
@@ -188,12 +190,18 @@ def expand_layout_for_numbering(plan: LayoutPlan, raw_options) -> LayoutPlan:
         paper_height_mm=plan.paper_height_mm,
         duplex=plan.duplex,
         flip_edge=plan.flip_edge,
+        back_upside_down=plan.back_upside_down,
         sheets=expanded,
         source_items=resolved_items,
     )
 
 
-def _placement_rect(placement: Placement) -> fitz.Rect:
+def _finished_rect(placement: Placement, trim_mm: tuple[float, float] | None) -> fitz.Rect:
+    """번호를 놓을 완성 크기. 도련이나 여백이 붙은 자리에서는 재단선 안쪽만 쓴다."""
+    if trim_mm:
+        x0, y0, x1, y1 = trim_rect_mm(placement, *trim_mm)
+        if x1 - x0 <= placement.width_mm + 0.01 and y1 - y0 <= placement.height_mm + 0.01:
+            return fitz.Rect(x0 * MM_TO_PT, y0 * MM_TO_PT, x1 * MM_TO_PT, y1 * MM_TO_PT)
     return fitz.Rect(
         placement.x_mm * MM_TO_PT,
         placement.y_mm * MM_TO_PT,
@@ -202,21 +210,30 @@ def _placement_rect(placement: Placement) -> fitz.Rect:
     )
 
 
-def _draw_number(page: fitz.Page, placement: Placement, label: str, options: NumberingOptions) -> None:
-    rect = _placement_rect(placement)
+def _to_page(area: fitz.Rect, angle: int) -> fitz.Matrix:
+    """바로 놓은 인쇄물의 좌표(왼쪽 위가 0,0)를 돌아간 자리의 용지 좌표로 옮긴다."""
+    corner = {0: area.tl, 90: area.bl, 180: area.br, 270: area.tr}[angle]
+    return fitz.Matrix(-angle) * fitz.Matrix(1, 0, 0, 1, corner.x, corner.y)
+
+
+def _draw_number(page: fitz.Page, placement: Placement, label: str, options: NumberingOptions, trim_mm: tuple[float, float] | None = None) -> None:
+    # 자리는 인쇄물이 바로 선 상태로 계산하고, 돌아간 인쇄물은 그림과 함께 돌려 찍는다.
+    area = _finished_rect(placement, trim_mm)
+    rect = fitz.Rect(0, 0, area.height, area.width) if placement.rotated else fitz.Rect(0, 0, area.width, area.height)
+    to_page = _to_page(area, placement.angle)
     inset_x = _NUMBERING_INSET_MM * MM_TO_PT
     inset_y = _NUMBERING_INSET_MM * MM_TO_PT
     pad_x = 1.0 * MM_TO_PT
     pad_y = 0.55 * MM_TO_PT
-    font_name = _resolved_font_name(options, label)
+    font_key = _resolved_font_name(options, label)
     font_size = options.font_size_pt
-    base_width = max(1.0, fitz.get_text_length(label, fontname=font_name, fontsize=font_size))
+    base_width = max(1.0, pdf_fonts.text_width(font_key, label, font_size))
     available_width = max(6.0, rect.width - 2 * inset_x - 2 * pad_x)
     available_height = max(6.0, rect.height - 2 * inset_y - 2 * pad_y)
     if base_width > available_width:
         font_size = max(4.0, font_size * available_width / base_width)
     font_size = min(font_size, max(4.0, available_height * 0.62))
-    text_width = fitz.get_text_length(label, fontname=font_name, fontsize=font_size)
+    text_width = pdf_fonts.text_width(font_key, label, font_size)
     box_width = text_width + 2 * pad_x
     box_height = font_size + 2 * pad_y
 
@@ -237,11 +254,11 @@ def _draw_number(page: fitz.Page, placement: Placement, label: str, options: Num
     y0 = min(max(rect.y0, y0), max(rect.y0, rect.y1 - box_height))
     box = fitz.Rect(x0, y0, x0 + box_width, y0 + box_height)
     if not options.transparent_background:
-        page.draw_rect(box, color=None, fill=(1, 1, 1), fill_opacity=0.82, overlay=True)
+        page.draw_rect(box * to_page, color=None, fill=(1, 1, 1), fill_opacity=0.82, overlay=True)
 
     rgb = _hex_to_rgb(options.color)
     insert_kwargs = {
-        'fontname': font_name,
+        'fontname': pdf_fonts.embed(page, font_key, label),
         'fontsize': font_size,
         'color': rgb,
         'overlay': True,
@@ -249,13 +266,14 @@ def _draw_number(page: fitz.Page, placement: Placement, label: str, options: Num
     if options.bold:
         insert_kwargs.update({'fill': rgb, 'render_mode': 2, 'border_width': 0.28})
     page.insert_text(
-        (box.x0 + pad_x, box.y0 + pad_y + font_size * 0.82),
+        fitz.Point(box.x0 + pad_x, box.y0 + pad_y + font_size * 0.82) * to_page,
         label,
+        rotate=placement.angle,
         **insert_kwargs,
     )
 
 
-def apply_layout_numbering(pdf_bytes: bytes, plan: LayoutPlan, raw_options) -> bytes:
+def apply_layout_numbering(pdf_bytes: bytes, plan: LayoutPlan, raw_options, trim_mm: tuple[float, float] | None = None) -> bytes:
     options = parse_numbering_options(raw_options)
     if not options.enabled:
         return pdf_bytes
@@ -281,7 +299,7 @@ def apply_layout_numbering(pdf_bytes: bytes, plan: LayoutPlan, raw_options) -> b
             if draw_front:
                 front = document[page_index]
                 for placement, label in zip(sheet, labels):
-                    _draw_number(front, placement, label, options)
+                    _draw_number(front, placement, label, options, trim_mm)
 
             if plan.duplex:
                 if page_index + 1 >= document.page_count:
@@ -289,13 +307,7 @@ def apply_layout_numbering(pdf_bytes: bytes, plan: LayoutPlan, raw_options) -> b
                 if draw_back:
                     back = document[page_index + 1]
                     for placement, label in zip(sheet, labels):
-                        mirrored = mirror_back_placement(
-                            placement,
-                            plan.paper_width_mm,
-                            plan.paper_height_mm,
-                            plan.flip_edge,
-                        )
-                        _draw_number(back, mirrored, label, options)
+                        _draw_number(back, plan.back_placement(placement), label, options, trim_mm)
                 page_index += 2
             else:
                 page_index += 1

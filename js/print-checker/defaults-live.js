@@ -228,7 +228,8 @@
     const button=$('runBtn');
     if(button)button.disabled=true;
     try{
-      checker()?.runCheck?.();
+      if(!await window.PrintCheckerDuplexUpload?.run?.())checker()?.runCheck?.();
+      await window.PrintCheckerContentPreflight?.checkOnServer?.();
     }finally{
       guardBusy=false;
       if(button)button.disabled=false;
