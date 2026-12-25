@@ -1,5 +1,5 @@
 // PDF 유틸리티의 도구 목록과 각 도구의 설정·처리.
-// 글자 읽기는 ocr-tools.js, 스캔 정리는 print-specialists/scan-cleanup.js, 인쇄 문제 고치기는 pdf-print-auto-fix.js,
+// 글자 읽기는 ocr-tools.js, 컬러·흑백 쪽 나누기는 color-pages.js, 스캔 정리는 print-specialists/scan-cleanup.js, 인쇄 문제 고치기는 pdf-print-auto-fix.js,
 // 크게 나눠 찍기는 pdf-large-output-tiling.js에 있다.
 (() => {
   'use strict';
@@ -49,6 +49,13 @@
     return [...picked];
   }
 
+  // 0부터 센 쪽들을 새 PDF로 옮긴다. '페이지 골라 저장'과 '컬러·흑백 쪽 나누기'가 함께 쓴다.
+  function takePages(file, choose, progress) {
+    const list = Array.isArray(choose) ? choose : null;
+    const pages = list ? list.map(page => page + 1).join(',') : choose;
+    return localFirst([file], () => copyPages([file], all => list || pickPages(pages, all.length), progress), () => jobs.run('extract', file, { pages }, progress));
+  }
+
   // 서버에 맡기고 결과를 저장하는 도구의 공통 흐름
   async function serverRun(panel, id, input, params, suffix, text) {
     const output = await jobs.run(id, input, params, panel.progress);
@@ -78,7 +85,7 @@
       onRun: async panel => {
         const { file } = panel;
         const pages = panel.value('pages').replace(/\s+/g, '');
-        const output = await localFirst([file], () => copyPages([file], all => pickPages(pages, all.length), panel.progress), () => jobs.run('extract', file, { pages }, panel.progress));
+        const output = await takePages(file, pages, panel.progress);
         panel.done({ output, name: `${baseName(file)}_골라저장.pdf`, text: `${pages}쪽을 새 파일로 저장했습니다.` });
       }
     });
@@ -183,14 +190,16 @@
     }
   }
 
-  function save(blob, name) {
+  // output은 Blob이거나 서버가 돌려준 {download_url, filename}이다.
+  function save(output, name) {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    const local = output instanceof Blob;
+    link.href = local ? URL.createObjectURL(output) : output.download_url;
     link.download = name;
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    if (local) setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
 
   function removeBlank(host) {
@@ -496,6 +505,7 @@
     { id: 'scan', group: 'print', name: '스캔 깨끗하게', text: '얼룩과 기울기를 고쳐 다시 인쇄할 수 있게 합니다.', icon: 'M4 12h16M6 8V4h12v4M6 16v4h12v-4', mount: host => window.PdfScanTool.mount(host) },
     { id: 'auto-fix', group: 'print', name: '인쇄 문제 고치기', text: '색상·글꼴·도련 문제를 고치고 전후를 견줍니다.', icon: 'M14.5 6.5a4.5 4.5 0 0 0-6 5.6L3.5 17l3.5 3.5 4.9-5a4.5 4.5 0 0 0 5.6-6l-3 2-2.5-2.5z', mount: host => window.PdfPrintFixTool.mount(host) },
     { id: 'tile', group: 'print', name: '크게 나눠 찍기', text: '큰 도면·포스터를 A4·A3 여러 장으로 나눕니다.', icon: 'M4 4h16v16H4zM12 4v16M4 12h16', mount: host => window.PdfTilingTool.mount(host) },
+    { id: 'color-pages', group: 'print', name: '컬러·흑백 쪽 나누기', text: '컬러가 몇 쪽인지 세고 따로 저장합니다.', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16M12 8.5h6.8M12 12h8M12 15.5h6.8', mount: host => window.PdfColorPagesTool.mount(host) },
     { id: 'preflight', group: 'check', name: 'PDF 검사', text: '인쇄 전에 문제가 될 곳을 찾습니다.', icon: 'M5 3.5h14v17H5zM8.5 12.5l2.5 2.5 4.5-5.5', mount: preflight },
     { id: 'compress', group: 'check', name: '용량 줄이기', text: '보내기 좋게 파일을 작게 만듭니다.', icon: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', mount: compress },
     { id: 'repair', group: 'check', name: '손상된 PDF 고치기', text: '열리지 않는 PDF를 다시 살립니다.', icon: 'M5 3h9l5 5v13H5zM12 11v6M9 14h6', mount: repair },
@@ -503,5 +513,5 @@
     { id: 'decrypt', group: 'check', name: '암호 풀기', text: '암호 없이 열리는 PDF로 저장합니다.', icon: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2', mount: decrypt }
   ];
 
-  window.PdfSuiteTools = Object.freeze({ list: Object.freeze(TOOLS), save });
+  window.PdfSuiteTools = Object.freeze({ list: Object.freeze(TOOLS), save, takePages });
 })();

@@ -150,6 +150,7 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/pdf-suite/tools.js`: 합치기·나누기·순서 정리·이미지 변환 등. 합치기와 나누기는 120MB까지 브라우저에서 먼저 처리해 서버 하루 한도를 아낌
 - `js/pdf-suite/server-jobs.js`: 압축·암호·인쇄 전 검사처럼 서버가 처리하는 작업
 - `js/pdf-suite/ocr-tools.js`: 글자 인식
+- `js/pdf-suite/color-pages.js`: 컬러·흑백 쪽 나누기. 쪽을 브라우저에서 그려 눈에 보이는 색으로 판정하고, 저장은 `tools.js`의 `takePages`를 함께 씀
 - `js/print-specialists/scan-cleanup.js`, `js/pdf-print-auto-fix.js`, `js/pdf-large-output-tiling.js`: 스캔 정리, 인쇄용 고치기, 대형 출력 나누기
 
 ## 5. 백엔드

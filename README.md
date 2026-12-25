@@ -16,7 +16,7 @@ Firebase Hosting과 Python Cloud Functions로 운영하는 PDF·인쇄 실무 �
 | 표지 디자인 제작 | `/ai-design-maker` | 앞표지·뒷표지·책등 캔버스 편집, 책등 자동 계산, AI 배경 디자인, 벡터 글자 인쇄용 PDF 출력 |
 | 완성 파일 도련 추가 | `/ai-design-maker/bleed` | 이미 완성된 PDF·이미지 원본을 유지하면서 사방 도련을 이어 주는 도구(표지 디자인 제작에서 연결) |
 | 스마트 인쇄배치 | `/smart-print-layout` | PDF·이미지 실제 크기를 읽어 용지를 자동 배치하고 양면 위치를 맞춘 출력용 PDF 생성 |
-| PDF 유틸리티 | `/pdf-suite` | 합치기·나누기·순서 정리·이미지 변환·압축·암호·인쇄 전 검사·글자 인식 등 PDF 도구 19가지 |
+| PDF 유틸리티 | `/pdf-suite` | 합치기·나누기·순서 정리·이미지 변환·압축·암호·인쇄 전 검사·글자 인식·컬러와 흑백 쪽 나누기 등 PDF 도구 20가지 |
 | PDF 배치 · 소책자 | `/pdf-editor` | 페이지 순서, 한 면에 여러 쪽(N-up) 배치, 소책자 배열, 출력 설정을 담당하는 canonical PDF 배치 엔진 |
 | PDF편집 | `/pdf-editor-advanced` | 회전·크기·위치·자르기·글자와 이미지 넣기·여백·머리말/꼬리말·쪽번호와 문서 인쇄 검토를 제공하는 독립 편집기 |
 | 예전 PDF 검사 주소 | `/pdf-preflight` | PDF 유틸리티의 인쇄 전 검사(`/pdf-suite?tool=preflight`)로 이동 |
