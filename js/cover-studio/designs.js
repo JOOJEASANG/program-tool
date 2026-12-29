@@ -40,11 +40,11 @@
   }
 
   /* ---- 문구 놓기: 제목·부제목·기관 이름과 책등 문구를 실제 크기로 배치합니다. ---- */
-  const guess = (text, size) => [...text].reduce((sum, ch) => sum + (/\s/.test(ch) ? .26 : /[ㄱ-ㆎ가-힣一-龥]/.test(ch) ? .88 : /[A-Z]/.test(ch) ? .68 : .55), 0) * size;
+  const guess = (text, size, gap = 0) => [...text].reduce((sum, ch) => sum + (/\s/.test(ch) ? .26 : /[ㄱ-ㆎ가-힣一-龥]/.test(ch) ? .88 : /[A-Z]/.test(ch) ? .68 : .55), 0) * size + Math.max(0, [...text].length - 1) * size * gap / 100;
   function measurer(exact) {
     return (text, size, look) => {
-      const laid = exact && T.layout({...look, text, size: size / M.PT, w: 9999, gap: 0, line: 1.2, stack: false, align: 'left'});
-      return laid ? laid.width : guess(text, size);
+      const laid = exact && T.layout({...look, text, size: size / M.PT, w: 9999, gap: look.gap || 0, line: 1.2, stack: false, align: 'left'});
+      return laid ? laid.width : guess(text, size, look.gap || 0);
     };
   }
   function textItems(design, words, spec, raw, exact = false) {
@@ -58,30 +58,35 @@
     };
     const title = words.title.trim(), sub = words.sub.trim(), org = words.org.trim();
     let below = 0;
-    if (title) {
-      const look = {font, weight: bold}, count = size => title.split('\n').reduce((n, row) => n + T.wrap(row, w, t => width(t, size, look)).length, 0);
-      const longest = size => Math.max(...title.split(/\s+/).map(word => width(word, size, look)));
-      const soft = {font, weight: 500}, at = L.y * f.h, least = f.w * .03;
-      const plan = size => { // 이 크기로 놓았을 때 제목과 부제목이 차지하는 높이
-        const small = Math.max(size * .42, 3.2), gap = sub ? size * .45 : 0;
-        const subRows = sub ? sub.split('\n').reduce((n, row) => n + T.wrap(row, w, t => width(t, small, soft)).length, 0) : 0;
-        return {small, gap, subRows, high: count(size) * size * 1.22 + gap + subRows * small * 1.4};
+    if (title || sub) {
+      const look = {font, weight: bold, gap: L.titleGap || 0}, titleLine = L.titleLine || 1.22,
+        count = size => title ? T.wrap(title, w, t => width(t, size, look)).length : 0;
+      const soft = {font: L.subFont || font, weight: L.subWeight || 500, gap: L.subGap || 0}, subLine = L.subLine || 1.4;
+      const at = L.y * f.h, start = Math.max(safe, (L.start || 0) * f.h), end = Math.min(f.h - safe, (L.end || 1) * f.h);
+      const plan = size => {
+        const small = Math.max(size * (L.subScale || .42), L.end ? 2.6 : 3.2), gap = title && sub ? size * (L.titleSubGap || .40) : 0;
+        const subRows = sub ? T.wrap(sub, w, t => width(t, small, soft)).length : 0;
+        return {small, gap, subRows, high: count(size) * size * titleLine + gap + subRows * small * subLine};
       };
-      const room = {top: f.h - safe - at - (org ? f.w * .06 : 0), middle: f.h * .5, bottom: at - safe}[L.v];
-      let size = Math.min(f.w, f.h) * (L.size || .078);
-      while (size > least && (longest(size) > w || count(size) > 3 || plan(size).high > room)) size *= .94;
-      size = Math.max(1, Math.floor(size / M.PT)) * M.PT;
-      const {small, gap, subRows, high} = plan(size);
-      const top = M.clamp({top: at, middle: at - high / 2, bottom: at - high}[L.v], safe, Math.max(safe, f.h - safe - high));
-      const used = add('title', title, size, top, {weight: bold, line: 1.22, color: inkOn(c[L.on]), rows: count(size)});
-      below = top + high + size * .5;
-      if (sub) add('sub', sub, small, top + used + gap, {weight: 500, line: 1.4, color: inkOn(c[L.on]), rows: subRows});
+      const room = L.end ? Math.max(5, {top:end-Math.max(start,at),middle:2*Math.min(at-start,end-at),bottom:at-start}[L.v])
+        : {top:f.h-safe-at-(org?f.w*.06:0),middle:f.h*.5,bottom:at-safe}[L.v];
+      let size = Math.min(f.w, f.h) * (L.size || .078), least = L.end ? 4*M.PT : Math.min(f.w,f.h)*.03;
+      const maxRows = Math.max(3,title.split('\n').length);
+      while (size > least && (count(size)>maxRows || plan(size).high>room)) size*=.94;
+      size = Math.max(4, Math.floor(size/M.PT))*M.PT;
+      const {small,gap,subRows,high}=plan(size);
+      const availableEnd=L.end?end:f.h-safe;
+      const top=M.clamp({top:at,middle:at-high/2,bottom:at-high}[L.v],start,Math.max(start,availableEnd-high));
+      const used = title ? add('title',title,size,top,{...look,line:titleLine,color:inkOn(c[L.on]),rows:count(size)}) : 0;
+      below=top+high+size*.5;
+      if(sub) add('sub',sub,small,top+used+gap,{...soft,line:subLine,color:inkOn(c[L.on]),rows:subRows});
     }
     if (org) {
-      let size = Math.max(f.w * .027, 3.2);
-      while (size > 2.6 && width(org, size, {font: 'pretendard', weight: 700}) > w) size *= .94;
-      const h = size * 1.3, y = M.clamp(Math.max((L.orgY || .92) * f.h - h, below), safe, f.h - safe - h);
-      add('org', org, size, y, {weight: 700, line: 1.3, color: inkOn(c[L.orgOn || L.on]), font: 'pretendard', rows: 1});
+      const look={font:'pretendard',weight:L.orgWeight||700,gap:L.orgGap||0};
+      let size=Math.max(Math.min(f.w,f.h)*(L.orgSize||.027),L.end?2.6:3.2);
+      while(size>2.4&&width(org,size,look)>w)size*=.94;
+      const rows=T.wrap(org,w,t=>width(t,size,look)).length,h=size*1.3*rows,y=M.clamp(Math.max((L.orgY||.92)*f.h-h,below),safe,f.h-safe-h);
+      add('org',org,size,y,{...look,line:1.3,color:inkOn(c[L.orgOn||L.on]),rows});
     }
     return [...out, ...spineItems(title, org, geo, c, width)];
   }
@@ -112,14 +117,19 @@
   // 한 가지 도형 계산에서 미리보기와 인쇄용 PDF를 모두 만듭니다.
   function faceShapes(design, c, face, box) {
     const n = v => M.round(v, 4), X = x => n(box.x + x * box.w), Y = y => n(box.y + y * box.h);
+    const hue = key => {
+      if (!Array.isArray(key)) return c[key];
+      const [a,b,t]=key;
+      return '#'+[1,3,5].map(i=>Math.round(parseInt(c[a].slice(i,i+2),16)*(1-t)+parseInt(c[b].slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+    };
     const shapes = [{kind: 'r', x: box.x, y: box.y, w: box.w, h: box.h, color: c[design.bg[face === 'front' ? 0 : 1]], alpha: 1}];
     for (const [kind, ...a] of design[face] || []) {
-      if (kind === 'r') shapes.push({kind, x: X(a[0]), y: Y(a[1]), w: n(a[2] * box.w), h: n(a[3] * box.h), color: c[a[4]], alpha: a[5] ?? 1});
-      else if (kind === 'c' || kind === 'g') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: c[a[3]], alpha: a[4] ?? 1});
+      if (kind === 'r') shapes.push({kind, x: X(a[0]), y: Y(a[1]), w: n(a[2] * box.w), h: n(a[3] * box.h), color: hue(a[4]), alpha: a[5] ?? 1});
+      else if (kind === 'c' || kind === 'g') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: hue(a[3]), alpha: a[4] ?? 1});
       else if (kind === 'b' || kind === 's') {
         const d = a[0].map(([cmd, ...coords]) => cmd + coords.map((v, i) => i % 2 ? Y(v) : X(v)).join(' ')).join(' ');
-        shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: c[a[1]], alpha: kind === 'b' ? a[2] ?? 1 : 1, line: kind === 's' ? n(a[2] * box.w) : 0});
-      } else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: c[a[1]], alpha: kind === 'p' ? a[2] ?? 1 : 1, line: kind === 'l' ? n(a[2] * box.w) : 0});
+        shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: hue(a[1]), alpha: kind === 'b' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 's' ? n(a[2] * box.w) : 0});
+      } else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: hue(a[1]), alpha: kind === 'p' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 'l' ? n(a[2] * box.w) : 0});
     }
     return shapes;
   }
@@ -135,7 +145,7 @@
         el('circle', {cx: x, cy: y, r, fill: `url(#${gradient})`}, g);
       } else if (kind === 'c') el('circle', {cx: x, cy: y, r, fill: color, opacity: alpha}, g);
       else if (kind === 'p') el('path', {d, fill: color, opacity: alpha}, g);
-      else el('path', {d, fill: 'none', stroke: color, 'stroke-width': line, 'stroke-linejoin': 'round'}, g);
+      else el('path', {d, fill: 'none', stroke: color, 'stroke-width': line, 'stroke-opacity': alpha, 'stroke-linejoin': 'round', 'stroke-linecap':'round'}, g);
     }
   }
 
@@ -153,7 +163,7 @@
       if (kind === 'r') page.drawRectangle({x:x*k, y:(h-y-ih)*k, width:iw*k, height:ih*k, color:ink, opacity:alpha});
       else if (kind === 'c') page.drawCircle({x:x*k,y:(h-y)*k,size:r*k,color:ink,opacity:alpha});
       else if (kind === 'p') page.drawSvgPath(d,{x:0,y:h*k,scale:k,color:ink,opacity:alpha,borderWidth:0});
-      else if (kind === 'l') page.drawSvgPath(d,{x:0,y:h*k,scale:k,borderColor:ink,borderWidth:line,borderLineCap:lib.LineCapStyle.Round});
+      else if (kind === 'l') page.drawSvgPath(d,{x:0,y:h*k,scale:k,borderColor:ink,borderWidth:line,borderOpacity:alpha,borderLineCap:lib.LineCapStyle.Round});
     }
     page.setTrimBox(b*k,b*k,spec.w*k,spec.h*k);
     page.setBleedBox(0,0,w*k,h*k);
@@ -164,8 +174,8 @@
     const laid = exact && T.layout(item);
     if (laid) { el('path', {d: laid.d || 'M0 0', fill: item.color}, g); return; }
     const size = item.size * M.PT, x = {left: 0, center: item.w / 2, right: item.w}[item.align];
-    T.wrap(item.text, item.w, t => guess(t, size)).forEach((row, i) => {
-      const attrs = {x, y: M.round(size * item.line * (i + .5) + size * .34, 3), 'font-size': size, 'font-weight': item.weight, fill: item.color, 'text-anchor': {left: 'start', center: 'middle', right: 'end'}[item.align]};
+    T.wrap(item.text, item.w, t => guess(t, size,item.gap)).forEach((row, i) => {
+      const attrs = {x, y: M.round(size * item.line * (i + .5) + size * .34, 3), 'font-size': size, 'font-weight': item.weight, 'letter-spacing':size*(item.gap||0)/100, fill: item.color, 'text-anchor': {left: 'start', center: 'middle', right: 'end'}[item.align]};
       if (item.font !== 'pretendard') attrs['font-family'] = 'serif';
       el('text', attrs, g).textContent = row;
     });
@@ -189,7 +199,7 @@
   function create({app, $, make, toast, change, touched, render, generate, isBusy}) {
     const dialog = $('designDialog');
     const sample = d => { const [title, sub, org] = d.say; return {title, sub, org}; };
-    let group = 'all', design = null, pick = null, edited = false, exact = false, vectorBusy = false, target = 'spread';
+    let group = 'all', design = null, pick = null, edited = false, exact = false, galleryFonts = false, vectorBusy = false, target = 'spread';
     const targetFaces = () => target === 'spread' ? M.geometry(app.doc.spec).order : [target];
     const label = () => target === 'spread' ? '전체 펼침' : M.FACE_NAMES[target];
     const hasWords = () => target !== 'back' && $('designWords').checked;
@@ -199,7 +209,7 @@
 
     function drawList() {
       [...$('designGroups').children].forEach(b => { const on = b.value === group; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-      const spec = M.normalizeSpec({w: 210, h: 297, spineMode: 'manual', spine: Math.max(4, M.spineWidth(app.doc.spec))});
+      const spec = M.normalizeSpec(app.doc.spec);
       const query = $('designSearch').value.toLowerCase().trim();
       const filtered = DESIGNS.filter(d => (group === 'all' || d.group === group || d.also?.includes(group)) &&
         (!query || [d.name, GROUPS[d.group], ...d.say, d.subject || '', requestOf(d, {})].join(' ').toLowerCase().includes(query)));
@@ -213,7 +223,7 @@
           const swatch = make('div', 'cs-spine-sample', sample(d).title);
           swatch.style.backgroundColor = colorsOf(d).main; swatch.style.color = inkOn(colorsOf(d).main);
           b.append(swatch);
-        } else b.append(preview(d, sample(d), spec, {}, {target}));
+        } else b.append(preview(d, sample(d), spec, {}, {target,exact:galleryFonts && d.collection==='signature'}));
         b.append(make('span', '', d.name), make('small', '', target === 'spine' ? '책등 색상 견본' : vectorSupported(d) ? '벡터 · AI' : 'AI 디자인'));
         b.addEventListener('click', () => choose(d, now ? app.doc.design : {}));
         return b;
@@ -233,7 +243,7 @@
     }
     function step(two) { $('designPick').hidden = two; $('designEdit').hidden = !two; dialog.scrollTop = 0; }
     function choose(next, raw) {
-      design = next; pick = colorsOf(design, raw); edited = false;
+      design = next; pick = colorsOf(design, raw); edited = false; exact = false;
       if (target !== 'spine' && raw.key && app.doc.ai.target !== 'spine' && app.doc.ai.request.trim() && app.doc.ai.request.trim() !== requestOf(design, pick).trim()) edited = true;
       $('designEditTitle').textContent = design.name;
       const example = sample(design);
@@ -306,6 +316,10 @@
       $('designWords').checked = !ownText();
       group = 'all'; $('designSearch').value = ''; drawList(); step(false);
       dialog.showModal();
+      if (!galleryFonts) {
+        const featured=DESIGNS.filter(d=>d.collection==='signature').flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
+        T.loadFor(featured).then(()=>{galleryFonts=true;if(dialog.open&&$('designEdit').hidden)drawList();}).catch(()=>{});
+      }
     }
 
     $('designGroups').append(...Object.entries({all: `전체 ${DESIGNS.length}`, ...GROUPS}).map(([key, label]) => { const b = make('button', '', label); b.type = 'button'; b.value = key; return b; }));

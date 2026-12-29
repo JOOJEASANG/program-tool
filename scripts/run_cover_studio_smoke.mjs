@@ -269,7 +269,7 @@ try {
   await page.click('#designOpen');
   await page.click('#designTarget button[value="front"]');
   await page.click('#designGroups button[value="premium"]');
-  assert.equal(await page.locator('.cs-design').count(),12);
+  assert.equal(await page.locator('.cs-design').count(),16);
   await page.click('.cs-design[value="pr-silk"]');
   await page.screenshot({path:path.join(out,'cover-premium-preview.png')});
   await page.click('#designVector');
