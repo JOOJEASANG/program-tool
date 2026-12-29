@@ -179,3 +179,13 @@ html[data-program="cover-studio"] .cs-editor:focus-visible,html[data-program="co
 @media(max-width:600px){.cs-designs[data-target="spread"]{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-designs[data-target="spread"] .cs-design svg{height:120px}}
 
 .cs-spine-sample{width:58px;height:185px;margin:0 auto;writing-mode:vertical-rl;text-orientation:mixed;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px #26344624;border-radius:3px;font-size:15px;letter-spacing:.045em}.cs-designs[data-target="spine"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+
+/* 표지 자체를 평가할 수 있도록 전면·펼침 시안을 더 크게 보여 줍니다. */
+.cs-designs{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.cs-design{padding:14px;gap:10px;align-content:start}
+.cs-design svg{height:260px;background:#edece8;filter:none;border-radius:4px}
+.cs-designs[data-target="spread"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.cs-designs[data-target="spread"] .cs-design svg{height:235px}
+.cs-designs[data-target="spine"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:860px){.cs-designs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cs-designs[data-target="spread"]{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-designs[data-target="spread"] .cs-design svg{height:145px}.cs-design svg{height:195px}.cs-design{padding:9px}}
+@media(max-width:440px){.cs-design svg{height:165px}.cs-designs[data-target="spread"] .cs-design svg{height:112px}}

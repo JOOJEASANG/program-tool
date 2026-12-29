@@ -120,8 +120,17 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.match(sent.additional_prompt, /공통:/);
     assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
   }
-  assert.equal(D.DESIGNS.length, 122);
-  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 44);
+  assert.equal(D.DESIGNS.length, 126);
+  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 48);
+  const signature = D.DESIGNS.filter(d => d.collection === 'signature');
+  assert.equal(signature.length, 16);
+  assert.ok(signature.every(D.vectorSupported));
+  const layouts = signature.map(d => D.faceShapes(d, D.colorsOf(d, {}), 'front', {x: 0, y: 0, w: 216, h: 303}));
+  assert.equal(new Set(layouts.map(s => JSON.stringify(s))).size, 16);
+  assert.ok(layouts.every(s => s.length >= 5 && s.every(i => /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1)));
+  assert.ok(layouts.filter(s => s.some(i => i.d?.includes('C'))).length >= 12);
+  assert.ok(layouts.some(s => s.some(i => i.kind === 'l' && i.alpha < 1)));
+
   assert.equal(D.presetFor(D.find('ch-sage-edge')), 'church');
   assert.equal(D.presetFor(D.find('md-clean-side')), 'medical');
   assert.equal(D.presetFor(D.find('bz-photo')), 'photo');
