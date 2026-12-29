@@ -192,4 +192,4 @@ def test_retired_admin_catalog_runtime_stays_removed_and_admin_workflow_remains_
     ):
         assert filename not in runtime
         assert not (ROOT / "js" / filename).exists()
-    assert "/js/admin-workflow-v2.js?v=20261224-2" in ui
+    assert "/js/admin-workflow-v2.js?v=20261229-2" in ui

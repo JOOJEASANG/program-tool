@@ -18,6 +18,15 @@ def test_admin_member_workflow_is_status_only():
         assert retired not in html
 
 
+def test_admin_page_is_centred_under_a_top_menu():
+    html, css = read("admin.html"), read("css/site-pages.css")
+    assert '<aside class="side"' not in html
+    assert html.count('class="navbtn') == 4 and '<nav class="admin-nav"' in html
+    assert ".admin-in{width:100%;max-width:1400px;margin:0 auto" in css
+    for marker in ('id="pendingMembers"', 'id="dashCostBars"', 'id="dashMeters"', 'id="memberFilter" role="group"'):
+        assert marker in html, marker
+
+
 def test_admin_bulk_actions_only_change_approval_status():
     js = read("js/admin-workflow-v2.js")
     assert 'data-bulk-status="approved"' in js

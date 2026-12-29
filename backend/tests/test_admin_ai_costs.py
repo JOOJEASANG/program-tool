@@ -221,7 +221,7 @@ def test_admin_ai_cost_dashboard_contract():
         'id="aiCostDaily"',
         'id="aiCostLineItems"',
         'id="aiCostModels"',
-        '/js/admin-ai-costs.js?v=20261224-2',
+        '/js/admin-ai-costs.js?v=20261229-2',
     ):
         assert marker in html
 
