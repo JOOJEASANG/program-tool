@@ -28,14 +28,15 @@
     const madeLike = p => app.doc.made.find(m => A.get(m.asset) && S.samePrompt(ofMade(m), p));
 
     /* ---- 불러오기 ---- */
-    function use(p) {
+    function use(p, source = dialog, recommended = false) {
       const next = M.normalizePrompt(p), {ai} = app.doc;
       if (!CS.ai.PRESETS[next.preset]) next.preset = 'other';
       const written = ai.request.trim(), kept = !written || written === next.request.trim()
         || app.doc.made.some(m => m.request.trim() === written) || rows?.some(r => r.request.trim() === written);
       if (!kept && !confirm('지금 적어 둔 요청은 저장하지 않았습니다. 불러온 프롬프트로 바꿀까요?')) return;
       Object.assign(ai, next);
-      dialog.close(); touched(); render();
+      if (recommended) { app.doc.design = null; ai.tone = ''; }
+      source.close(); touched(); render();
       toast('프롬프트를 불러왔습니다. 디자인 만들기를 누르면 이 내용으로 새로 그립니다.');
     }
 
@@ -128,6 +129,47 @@
       dialog.showModal();
       load().catch(error => { console.error(error); note('저장한 프롬프트를 불러오지 못했습니다. ' + friendly(error), true); });
     }
+    /* ---- 추천 프롬프트: 정적 목록이므로 계정 저장이나 AI 호출 없이 검색·선택 ---- */
+    const catalog = CS.promptCatalog, recommend = $('recommendDialog');
+    let group = 'all', choice = null;
+    function showRecommendations() {
+      choice = null;
+      $('recommendDetail').hidden = true;
+      $('recommendList').hidden = false;
+      const filtered = catalog.search(group, $('recommendSearch').value);
+      $('recommendCount').textContent = `추천 프롬프트 ${filtered.length}개 / 전체 ${catalog.PROMPTS.length}개`;
+      [...$('recommendGroups').children].forEach(button => {
+        const on = button.value === group;
+        button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
+      });
+      $('recommendList').replaceChildren(...(filtered.length ? filtered.map(p => {
+        const button = make('button', 'cs-recommend-card');
+        button.type = 'button'; button.value = p.id;
+        button.append(make('small', '', catalog.GROUPS[p.group]), make('strong', '', p.name), make('p', '', p.request.split('\n')[0].replace(/^앞표지: /, '')));
+        button.addEventListener('click', () => {
+          choice = p; $('recommendList').hidden = true; $('recommendDetail').hidden = false;
+          $('recommendName').textContent = p.name; $('recommendMeta').textContent = [presetName(p.preset), TITLES[p.title]].filter(Boolean).join(' · ');
+          $('recommendText').textContent = p.request; recommend.scrollTop = 0; $('recommendUse').focus();
+        });
+        return button;
+      }) : [make('p', 'cs-note', '검색 조건에 맞는 프롬프트가 없습니다.')]));
+    }
+    $('recommendGroups').append(...Object.entries({all: '전체', ...catalog.GROUPS}).map(([key, label]) => {
+      const button = make('button', '', label); button.type = 'button'; button.value = key; return button;
+    }));
+    $('recommendOpen').addEventListener('click', () => {
+      group = 'all'; $('recommendSearch').value = ''; showRecommendations(); recommend.showModal();
+    });
+    $('recommendGroups').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button) { group = button.value; showRecommendations(); }
+    });
+    $('recommendSearch').addEventListener('input', showRecommendations);
+    $('recommendBack').addEventListener('click', showRecommendations);
+    $('recommendClose').addEventListener('click', () => recommend.close());
+    $('recommendUse').addEventListener('click', () => {
+      if (choice) use({...choice, quality: app.doc.ai.quality}, recommend, true);
+    });
     $('promptOpen').addEventListener('click', open);
     $('promptKeep').addEventListener('click', () => {
       const now = M.normalizePrompt({...app.doc.ai, request: app.doc.ai.request.trim()}), made = madeLike(now);

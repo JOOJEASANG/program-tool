@@ -297,13 +297,17 @@ Exact Korean text will be added later by the application.
 ART DIRECTION
 - Choose ONE coherent visual concept tied to the subject, audience and intended publication.
 - Keep the base style direction as the design foundation. Combine it with the selected visual controls and ALL compatible additional requests; additional requests supplement the base rather than replacing it. Preserve every base requirement the user has not explicitly asked to change. Never override geometry or the background-only rule.
-- Use specific materials, lighting, shapes and a deliberate focal point appropriate to the requested medium. Keep edges intentional, details clean and colors controlled.
+- Treat the explicit user description as the art director's specification: preserve panel-specific placement, proportions, number of elements, hex colors, requested negative space and exclusions. If a generic preset conflicts, the explicit detail wins.
+- Use the requested medium consistently; do not mix photographic, watercolor, 3D and flat graphics unless asked.
+- Design like a professional publication art director: one deliberate focal point, clear hierarchy, disciplined alignment, restrained palette, ample breathing room. Prefer fewer strong elements over filler.
+- For flat graphic designs keep uniform solid fills, accurate straight edges, smooth curves and clean color boundaries; never add unrequested texture, bevel, shadow or glow. For photography/illustration retain natural fine detail and avoid noise, banding and invented marks.
+- A specified blank or white area must remain truly clear, without faint patterns, extra decorative motifs or faux text. Keep essential content inside the trim and away from cropping.
 - Do not force pale colors, blue waves, photography or a geometric template when the user asks for a different direction.
 
 LAYOUT RULES
 {mode_rules}- Extend background through bleed; keep essential subjects well inside trim and away from panel boundaries.
 - Reserve calm, low-detail negative space for application typography; avoid high-contrast edges behind the title.
-- Balance one dominant visual with supporting details. Do not crowd every area or duplicate the focal subject across panels.
+- Balance one dominant visual with restrained supporting details. Do not crowd every area or duplicate the focal subject across panels. Honor requested white/empty space even when it occupies most of the page.
 - For fixed-ratio models, allow extra cropping room around focal subjects because the application crops the image to the exact cover ratio.
 - No crop marks, rulers, placeholder boxes, mockups, book shadows, desks, fake text or logos.
 
@@ -495,7 +499,7 @@ def generate_cover_image(payload: dict[str, Any], *, uid: str) -> dict[str, Any]
         "model": str(data.get("model") or model),
         "size": str(data.get("size") or size),
         "quality": str(data.get("quality") or quality),
-        "prompt_version": "cover-background-v12-exact-spine",
+        "prompt_version": "cover-background-v13-editorial",
         "geometry": {
             "cover_mode": req.cover_mode,
             "quality_mode": req.quality_mode,

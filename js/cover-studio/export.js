@@ -109,6 +109,38 @@
     });
   }
 
+  // PNG 캔버스 인코더의 해상도 메타데이터는 흔히 96dpi입니다. 픽셀은 이미 300dpi로
+  // 렌더링했으므로 pHYs만 정확하게 기록하고, 이미지 데이터(IDAT)는 재압축하지 않습니다.
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  async function withPngDpi(blob, dpi) {
+    const bytes = new Uint8Array(await blob.arrayBuffer()), view = new DataView(bytes.buffer);
+    if (bytes.length < 33 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw new Error('PNG 파일을 읽지 못했습니다.');
+    const chunk = new Uint8Array(21), cv = new DataView(chunk.buffer), ppm = Math.round(dpi / .0254);
+    cv.setUint32(0, 9); chunk.set([112,72,89,115], 4); // pHYs
+    cv.setUint32(8, ppm); cv.setUint32(12, ppm); chunk[16] = 1;
+    cv.setUint32(17, crc32(chunk.subarray(4,17)));
+    const parts = [bytes.subarray(0,8)];
+    let inserted = false;
+    for (let at = 8; at + 12 <= bytes.length;) {
+      const length = view.getUint32(at), end = at + length + 12;
+      if (end > bytes.length) throw new Error('PNG 해상도 정보를 기록하지 못했습니다.');
+      const type = String.fromCharCode(...bytes.subarray(at+4, at+8));
+      if (type !== 'pHYs') parts.push(bytes.subarray(at,end));
+      if (type === 'IHDR') { parts.push(chunk); inserted = true; }
+      at = end;
+      if (type === 'IEND') break;
+    }
+    if (!inserted) throw new Error('PNG 파일에 이미지 정보가 없습니다.');
+    return new Blob(parts, {type:'image/png'});
+  }
+
   /* 완성된 PDF를 그대로 그려 저장하므로 PNG도 인쇄본과 같은 모습입니다. */
   async function png(doc, {view = 'spread', dpi = 300, progress = () => {}} = {}) {
     const blob = await pdf(doc, {layout: view === 'spread' ? 'spread' : 'faces', progress});
@@ -118,7 +150,9 @@
       const geo = M.geometry(doc.spec), order = ['front', ...(geo.faces.spine ? ['spine'] : []), 'back'];
       const page = await file.getPage(view === 'spread' ? 1 : order.indexOf(view) + 1), size = page.getViewport({scale: 1});
       const scale = Math.min(dpi / 72, Math.sqrt(60_000_000 / (size.width * size.height)));
-      return {blob: await A.toBlob(await A.renderPage(page, scale), 'image/png'), dpi: Math.round(scale * 72)};
+      const outputDpi = Math.floor(scale * 72 + .00001);
+      const raw = await A.toBlob(await A.renderPage(page, outputDpi / 72), 'image/png');
+      return {blob: await withPngDpi(raw, outputDpi), dpi: outputDpi};
     } finally { file.destroy(); }
   }
 
@@ -128,5 +162,5 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
-  CS.exporter = {pdf, png, download};
+  CS.exporter = {pdf, png, withPngDpi, download};
 })();

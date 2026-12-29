@@ -91,6 +91,9 @@ def test_prompt_is_background_only_and_spine_aware():
     assert "ONE coherent visual concept" in prompt
     assert "negative space" in prompt
     assert "additional requests supplement the base rather than replacing it" in prompt
+    assert "If a generic preset conflicts, the explicit detail wins" in prompt
+    assert "specified blank or white area must remain truly clear" in prompt
+    assert "never add unrequested texture" in prompt
 
 
 def test_prompt_is_wing_aware_when_review_option_has_flaps():
