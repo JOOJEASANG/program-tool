@@ -219,7 +219,7 @@
   }
 
   /* ---- 문구 놓기: 제목·부제목·기관 이름과 책등 문구를 실제 크기로 배치합니다. ---- */
-  const guess = (text, size) => [...text].reduce((sum, ch) => sum + (/\s/.test(ch) ? .26 : /[ㄱ-힣一-龥]/.test(ch) ? .88 : /[A-Z]/.test(ch) ? .68 : .55), 0) * size;
+  const guess = (text, size) => [...text].reduce((sum, ch) => sum + (/\s/.test(ch) ? .26 : /[ㄱ-ㆎ가-힣一-龥]/.test(ch) ? .88 : /[A-Z]/.test(ch) ? .68 : .55), 0) * size;
   function measurer(exact) {
     return (text, size, look) => {
       const laid = exact && T.layout({...look, text, size: size / M.PT, w: 9999, gap: 0, line: 1.2, stack: false, align: 'left'});
