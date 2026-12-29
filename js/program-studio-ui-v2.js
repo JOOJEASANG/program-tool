@@ -70,7 +70,7 @@
       loadEnhancement('programStudioPhase6Script','/js/surface-polish-v3.js?v=20261224-2',()=>Boolean(window.__programStudioPhase6),'화면 접근성 개선 기능을 불러오지 못했습니다.');
     }
     if(surface==='admin'){
-      loadEnhancement('adminWorkflowV2Script','/js/admin-workflow-v2.js?v=20261224-2',()=>Boolean(window.__adminWorkflowApprovedOnlyV1),'관리자 편의 기능을 불러오지 못했습니다.');
+      loadEnhancement('adminWorkflowV2Script','/js/admin-workflow-v2.js?v=20261229-2',()=>Boolean(window.__adminWorkflowApprovedOnlyV1),'관리자 편의 기능을 불러오지 못했습니다.');
     }
   }
 

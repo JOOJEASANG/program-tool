@@ -63,7 +63,7 @@
   function installBulkBar(){
     if($('adminBulkBar'))return true;
     const toolbar=document.querySelector('#members .toolbar');if(!toolbar)return false;
-    const bar=document.createElement('div');bar.id='adminBulkBar';bar.className='admin-bulkbar';bar.innerHTML='<span id="adminBulkCount" class="admin-bulk-count">0명 선택</span><button type="button" data-needs-selection data-bulk-status="approved">선택 승인</button><button type="button" data-needs-selection data-bulk-status="suspended">선택 중지</button><div class="admin-bulk-status">승인된 회원은 모든 프로그램을 사용할 수 있습니다. 서버 PDF·AI 작업에는 이용 한도가 적용됩니다.</div>';
+    const bar=document.createElement('div');bar.id='adminBulkBar';bar.className='admin-bulkbar';bar.innerHTML='<span id="adminBulkCount" class="admin-bulk-count">0명 선택</span><button type="button" data-needs-selection data-bulk-status="approved">선택 승인</button><button type="button" data-needs-selection data-bulk-status="suspended">선택 중지</button>';
     toolbar.insertAdjacentElement('afterend',bar);
     bar.querySelectorAll('[data-bulk-status]').forEach(button=>button.addEventListener('click',()=>applyBulk(button.dataset.bulkStatus)));
     return true;
@@ -264,8 +264,6 @@
     if(!input||!remove)return false;
     input.onchange=onStampChange;
     remove.onclick=onRemoveStamp;
-    const subtitle=input.closest('.card')?.querySelector('.cardsub');
-    if(subtitle)subtitle.textContent='PNG/JPG/WebP, 최대 300KB · 관리자 전용 저장';
     scrubLegacyStampCache();
     installBusinessHandlers();
     if(window.auth?.onAuthStateChanged){
