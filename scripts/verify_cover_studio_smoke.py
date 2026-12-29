@@ -31,7 +31,7 @@ def close(actual, expected, what):
         raise SystemExit(f"{what}: {actual}, 기대값 {expected}")
 
 
-def main(spread_path, faces_path, design_path):
+def main(spread_path, faces_path, design_path, vector_path=None, png_path=None):
     with fitz.open(spread_path) as spread:
         assert len(spread) == 1
         page = spread[0]
@@ -52,8 +52,21 @@ def main(spread_path, faces_path, design_path):
         for x_mm, expected, what in ((212.5, (0xDD, 0xEE, 0xDD), "책등 왼쪽 뒷표지"), (213.5, (0x23, 0x52, 0x82), "책등 왼쪽 끝"),
                                      (222.5, (0x23, 0x52, 0x82), "책등 오른쪽 끝"), (223.5, (0xF0, 0xE0, 0xC0), "책등 오른쪽 앞표지")):
             close(pix.pixel(int(x_mm * 10), 60), expected, what)
-    print("표지 PDF 확인 완료")
+    if vector_path:
+        with fitz.open(vector_path) as vector:
+            page = vector[0]
+            boxes(page, (436, 303), (430, 297), "벡터 표지")
+            assert not page.get_images(), "벡터 배경이 래스터 이미지로 바뀌었습니다"
+            assert len(page.get_drawings()) > 5, "벡터 도형이 누락되었습니다"
+            close(color_at(page, 423, 80), (0x65,0xAD,0xB0), "벡터 오른쪽 띠")
+    if png_path:
+        from PIL import Image
+        with Image.open(png_path) as image:
+            assert all(abs(dpi - 300) < .1 for dpi in image.info["dpi"]), image.info
+            assert abs(image.width - 436/25.4*300) <= 2, image.size
+            assert abs(image.height - 303/25.4*300) <= 2, image.size
+    print("표지 PDF/PNG 확인 완료")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])

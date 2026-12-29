@@ -281,8 +281,9 @@
       const {art} = doc.faces[face], asset = art && assetOf(art.asset);
       if (art && !asset) return add('bad', FACE_NAMES[face] + ' 배경 그림을 찾지 못했습니다. 다시 넣어 주세요.', {face});
       if (asset && asset.kind === 'image') {
-        const d = dpi(asset.w, placeArt(geo, face, art, asset.w, asset.h).w);
-        if (d < 150) add('warn', `${FACE_NAMES[face]} 배경이 ${d}dpi입니다. 세밀한 그림은 흐려 보일 수 있습니다.`, {face});
+        const placed = placeArt(geo, face, art, asset.w, asset.h);
+        const d = Math.min(dpi(asset.w, placed.w), dpi(asset.h, placed.h));
+        if (d < 300) add('warn', `${FACE_NAMES[face]} 배경 원본이 약 ${d}dpi입니다(권장 300dpi). 300dpi로 저장해도 원본 디테일이 늘지는 않습니다.`, {face});
       }
       if (!art && face !== 'spine' && !doc.items.some(i => i.face === face && !i.hidden)) add('info', FACE_NAMES[face] + '가 비어 있습니다.', {face});
     });
@@ -304,8 +305,8 @@
       const asset = item.type === 'image' && assetOf(item.asset);
       if (item.type === 'image' && !asset) add('bad', '이미지 파일을 찾지 못했습니다. 다시 넣어 주세요.', ref);
       if (asset && asset.kind === 'image') {
-        const d = dpi(asset.w, item.w);
-        if (d < 200) add('warn', `이미지가 ${d}dpi입니다. 크기를 줄이거나 더 큰 원본을 써 주세요.`, ref);
+        const d = Math.min(dpi(asset.w, item.w), dpi(asset.h, item.h));
+        if (d < 300) add('warn', `이미지 원본이 약 ${d}dpi입니다(권장 300dpi). 크기를 줄이거나 더 큰 원본을 써 주세요.`, ref);
       }
     });
     return out;

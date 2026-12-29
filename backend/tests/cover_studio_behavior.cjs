@@ -8,8 +8,8 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store', 'design-list', 'designs']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
-const {model: M, ai: AI, store: S, designs: D, text: T, assets: A} = sandbox.window.CoverStudio;
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+const {model: M, ai: AI, store: S, designs: D, text: T, assets: A, promptCatalog: P, exporter: E} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -104,6 +104,39 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   assert.equal(await sent('front'), '앞표지: 원'); assert.equal(await sent('back'), '뒷표지: 빈 바탕'); assert.equal(await sent('spread'), '앞표지: 원\n뒷표지: 빈 바탕');
   cover.ai.request = '책등: 검은 띠'; assert.equal(await sent('front'), '책등: 검은 띠');
   cover.ai.target = 'spread';
+
+  // 추천 프롬프트는 사용자 계정 저장과 별개이며, 종류별로 검색할 수 있습니다.
+  assert.equal(P.PROMPTS.length, 72);
+  assert.equal(Object.keys(P.GROUPS).length, 12);
+  assert.equal(new Set(P.PROMPTS.map(p => p.id)).size, P.PROMPTS.length);
+  assert.equal(new Set(P.PROMPTS.map(p => p.request)).size, P.PROMPTS.length);
+  for (const group of Object.keys(P.GROUPS)) assert.equal(P.search(group).length, 6);
+  assert.equal(P.search('church', '정기총회').length, 1);
+  assert.equal(P.search('medical', '없는검색어').length, 0);
+  for (const p of P.PROMPTS) {
+    assert.ok(AI.PRESETS[p.preset] && p.request.length < 2000 && /앞표지:.*\n뒷표지:.*\n공통:/.test(p.request));
+    const recommended = M.newDoc(); Object.assign(recommended.ai, p, {target:'front'});
+    const sent = await AI.buildRequest(recommended);
+    assert.match(sent.additional_prompt, /공통:/);
+    assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
+  }
+  assert.equal(D.DESIGNS.length, 110);
+  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 32);
+  assert.equal(D.presetFor(D.find('ch-sage-edge')), 'church');
+  assert.equal(D.presetFor(D.find('md-clean-side')), 'medical');
+  assert.equal(D.presetFor(D.find('bz-photo')), 'photo');
+  assert.equal(D.vectorSupported(D.find('side-band')), true);
+  assert.equal(D.vectorSupported(D.find('ridges')), false);
+  // 재압축 없이 PNG의 pHYs를 올바른 위치에 단 한 번 기록하고 해상도를 갱신합니다.
+  const png = new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l6AAAAAASUVORK5CYII=', 'base64')]);
+  const adjusted = await E.withPngDpi(await E.withPngDpi(png, 96), 300);
+  const data = Buffer.from(await adjusted.arrayBuffer());
+  assert.equal(data.toString('ascii',37,41), 'pHYs');
+  assert.equal(data.readUInt32BE(41),11811); assert.equal(data.readUInt32BE(45),11811); assert.equal(data[49],1);
+  assert.equal(data.toString('latin1').split('pHYs').length,2);
+  const qualityDoc = M.newDoc();
+  qualityDoc.faces.front.art = {asset:'low',scope:'face',zoom:1,dx:0,dy:0};
+  assert.match(M.check(qualityDoc, () => ({kind:'image',w:1600,h:2240})).map(r=>r.message).join(' '), /권장 300dpi/);
 
   // 디자인 고르기: 요청은 2,000자 안, 색과 소재가 모두 들어가고, 문구는 어떤 판형에서도 재단선과 책등 폭을 벗어나지 않습니다.
   assert.ok(D.DESIGNS.length >= 90, `디자인 ${D.DESIGNS.length}개`);
