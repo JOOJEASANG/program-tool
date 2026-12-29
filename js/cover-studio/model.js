@@ -11,6 +11,13 @@
     a4: ['A4', 210, 297], b5: ['B5', 182, 257], a5: ['A5 (국판)', 148, 210],
     singuk: ['신국판', 152, 225], sabae: ['46배판', 188, 257], b6: ['B6 (46판)', 128, 182]
   };
+  /* 내지 종이 한 장 두께(mm). 인쇄물 검토의 책등 계산과 같은 값입니다. */
+  const PAPERS = {
+    mojo80: ['모조지 80g', .1], mojo100: ['모조지 100g', .114], mojo150: ['모조지 150g', .167],
+    art100: ['아트지 100g', .081], art120: ['아트지 120g', .097], art150: ['아트지 150g', .123],
+    snow100: ['스노우지 100g', .081], snow120: ['스노우지 120g', .097], snow150: ['스노우지 150g', .123]
+  };
+  const ROLES = ['title', 'sub', 'org', 'spineTitle', 'spineOrg'];
   const FONT_KEYS = ['pretendard', 'myeongjo', 'batang', 'black', 'pen'];
   const SHAPES = ['rect', 'ellipse', 'line'];
   const MAX_ITEMS = 200;
@@ -66,9 +73,23 @@
     return x < geo.faces.front.x ? 'back' : 'front';
   }
 
+  /* 앞뒤를 한 장에 나란히 그린 그림(pair)은 가운데 선에서 양쪽 표지가 만납니다.
+     AI가 그 선을 조금 어긋나게 그려도 드러나지 않도록, 책등 쪽으로 더 그린 만큼을 잘라 냅니다. */
+  const innerBleed = bleed => Math.max(bleed, 5);
+  function pairBox(geo, face) {
+    const f = geo.faces[face], b = geo.bleed, i = innerBleed(b);
+    return {x: face === 'front' ? f.x - i : f.x - b, y: f.y - b, w: f.w + b + i, h: f.h + b * 2};
+  }
+
   /* 배경 그림은 비율을 지킨 채 영역을 꽉 채우고 넘치는 부분만 잘립니다. */
   function placeArt(geo, face, art, aw, ah) {
-    const box = art.scope === 'spread' ? geo.work : grow(geo.faces[face], geo.bleed);
+    if (art.scope === 'pair' && face !== 'spine') { // 왼쪽 절반은 뒷표지, 오른쪽 절반은 앞표지
+      const half = placeIn(pairBox(geo, face), art, aw / 2, ah);
+      return {...half, x: face === 'front' ? half.x - half.w : half.x, w: half.w * 2};
+    }
+    return placeIn(art.scope === 'spread' ? geo.work : grow(geo.faces[face], geo.bleed), art, aw, ah);
+  }
+  function placeIn(box, art, aw, ah) {
     const k = Math.max(box.w / aw, box.h / ah) * clamp(art.zoom, 1, 4, 1);
     const w = aw * k, h = ah * k;
     return {
@@ -85,13 +106,14 @@
         front: {color: '#ffffff', art: null}
       },
       items: [], made: [],
-      ai: {preset: 'report', target: 'front', request: '', title: 'auto', quality: 'standard', match: true}
+      ai: {preset: 'report', target: 'front', request: '', title: 'auto', quality: 'standard', match: true, spine: 'solid', tone: ''},
+      design: null
     };
   }
   function normalizeArt(raw) {
     if (!raw || !safeId(raw.asset)) return null;
     return {
-      asset: String(raw.asset), scope: raw.scope === 'spread' ? 'spread' : 'face',
+      asset: String(raw.asset), scope: oneOf(raw.scope, ['spread', 'pair'], 'face'),
       zoom: clamp(raw.zoom, 1, 4, 1), dx: clamp(raw.dx, -1, 1, 0), dy: clamp(raw.dy, -1, 1, 0)
     };
   }
@@ -104,6 +126,7 @@
       rot: ((clamp(raw.rot, -3600, 3600, 0) % 360) + 360) % 360,
       opacity: clamp(raw.opacity, 0, 1, 1), locked: raw.locked === true, hidden: raw.hidden === true
     };
+    if (raw.type === 'text' && ROLES.includes(raw.role)) item.role = raw.role;
     if (raw.type === 'text') Object.assign(item, {
       text: String(raw.text ?? '').replace(/\r\n?/g, '\n').slice(0, 3000), font: oneOf(raw.font, FONT_KEYS, 'pretendard'),
       weight: oneOf(Number(raw.weight), [400, 500, 700, 800, 900], 700), size: clamp(raw.size, 4, 400, 24),
@@ -127,6 +150,14 @@
       title: oneOf(raw?.title, ['auto', 'top', 'middle', 'bottom'], 'auto'), quality: raw?.quality === 'high' ? 'high' : 'standard'
     };
   }
+  /* 디자인 고르기에서 고른 디자인과 바꾼 색·그림 소재. 다시 열면 그대로 이어서 고칩니다. */
+  function normalizeDesign(raw) {
+    if (!raw || !safeId(raw.key)) return null;
+    return {
+      key: String(raw.key), paper: color(raw.paper, ''), main: color(raw.main, ''), point: color(raw.point, ''),
+      subject: String(raw.subject || '').slice(0, 60)
+    };
+  }
   /* 저장본·불러온 파일은 믿을 수 없는 값으로 보고 허용한 항목만 다시 만듭니다. */
   function normalizeDoc(raw) {
     const doc = newDoc();
@@ -148,11 +179,14 @@
     });
     doc.made = (Array.isArray(raw.made) ? raw.made : []).slice(0, 12).filter(m => m && safeId(m.asset)).map(m => ({
       asset: String(m.asset), target: oneOf(m.target, ['front', 'back', 'spread'], 'front'),
+      ...(m.pair === true ? {pair: true} : {}), ...(color(m.tone, '') ? {tone: color(m.tone, '')} : {}),
       // 종류를 함께 남기기 전에 만든 디자인은 요청 문구만 압니다.
       ...(safeId(m.preset) ? normalizePrompt(m) : {request: normalizePrompt(m).request})
     }));
     const ai = raw.ai || {};
-    doc.ai = {...normalizePrompt(ai), target: oneOf(ai.target, ['front', 'back', 'spread'], 'front'), match: ai.match !== false};
+    doc.ai = {...normalizePrompt(ai), target: oneOf(ai.target, ['front', 'back', 'spread'], 'front'), match: ai.match !== false,
+      spine: ai.spine === 'flow' ? 'flow' : 'solid', tone: color(ai.tone, '')};
+    doc.design = normalizeDesign(raw.design);
     return doc;
   }
   function usedAssets(doc, includeMade = true) {
@@ -283,7 +317,7 @@
   }
 
   CS.model = {
-    PT, FACES, FACE_NAMES, SIZES, MAX_ITEMS, clamp, color, uid, safeId, round, normalizeSpec, spineWidth, geometry, viewRegion, faceRegion,
+    PT, FACES, FACE_NAMES, SIZES, PAPERS, innerBleed, pairBox, MAX_ITEMS, clamp, color, uid, safeId, round, normalizeSpec, spineWidth, geometry, viewRegion, faceRegion,
     facesInView, faceAt, placeArt, newDoc, normalizeDoc, normalizeItem, normalizePrompt, usedAssets, rotate, absRect, bounds, resize,
     snapTargets, snap, shapePath, inkBounds, check, itemLabel
   };

@@ -7,6 +7,7 @@
   // Hosting 중계는 60초에 끊기므로 오래 걸리는 그림 생성은 함수 주소로 직접 보냅니다.
   const DIRECT_ORIGIN = 'https://api-7a5qpwzezq-uc.a.run.app';
   const PRESETS = {
+    minimal: ['심플', '가장 단순하고 세련된 표지입니다. 넓은 여백과 한두 가지 요소, 두세 가지 색만 쓰세요. 요청에 적힌 모양·위치·크기·색을 그대로 지키고, 적히지 않은 무늬·장식·아이콘·그림자·반짝임·입체 효과는 더하지 마세요. 색면은 얼룩 없이 고르게, 가장자리는 또렷하게 마무리하세요. 스위스 그래픽 디자인과 현대 미술관 도록처럼 절제된 인쇄물로 완성하세요.'],
     report: ['보고서', '세련된 현대 보고서 표지입니다. 밝은 바탕을 유지하되 색을 지나치게 희석하지 말고 중채도의 블루·딥티얼·코발트·슬레이트 계열 포인트로 명확한 대비를 주세요. 에디토리얼 그리드, 큰 면 분할, 얇은 프레임, 정돈된 이미지 영역 중 한두 가지를 골라 전문 출판물처럼 구성하세요.'],
     admin: ['행정', '업무·행정 문서에 맞는 신뢰감 있는 표지입니다. 화이트·라이트그레이 바탕과 네이비·블루그레이·딥티얼의 또렷한 포인트, 정돈된 구획과 얇은 라인을 사용하세요. 흔한 파란 물결이나 낡은 관공서 느낌은 피하세요.'],
     public: ['공공기관', '공공기관·정책자료 표지입니다. 박물관·공공디자인 기관의 현대 출판물처럼 신뢰성과 공공성을 유지하고, 절제된 네이비·청록·블루·그린 계열과 구조적 그리드, 지역·시민성을 암시하는 상징을 사용하세요. 흔한 클립아트는 피하세요.'],
@@ -23,9 +24,17 @@
     bottom: 'Reserve large uncluttered LOW-DETAIL space for typography at the BOTTOM.'
   };
 
+  /* 책등을 단색으로 칠할 때는 AI에게 앞뒤 두 면만 그리게 합니다. 책등은 그리는 폭을 믿을 수 없어 프로그램이 칠합니다. */
+  const paired = (doc, target = doc.ai.target) => target === 'spread' && doc.ai.spine !== 'flow' && M.geometry(doc.spec).spine > 0;
+  /* '뒷표지:'처럼 면 이름으로 시작하는 줄은 그 면을 만들 때만 보냅니다. */
+  function requestFor(doc) {
+    const {target} = doc.ai, text = doc.ai.request.trim(), skip = {front: ['뒷표지', '책등'], back: ['앞표지', '책등'], spread: paired(doc) ? ['책등'] : []}[target];
+    const rows = text.split('\n').filter(row => !skip.some(name => new RegExp(`^\\s*${name}\\s*:`).test(row)));
+    return (rows.join('\n').trim() || text).slice(0, 2000);
+  }
   function facesFor(target) { return target === 'spread' ? M.FACES : [target]; }
   async function buildRequest(doc) {
-    const {ai, spec} = doc, geo = M.geometry(spec), target = ai.target, preset = PRESETS[ai.preset] || PRESETS.other;
+    const {ai, spec} = doc, geo = M.geometry(spec), target = ai.target, pair = paired(doc), preset = PRESETS[ai.preset] || PRESETS.other;
     const words = doc.items.filter(i => i.type === 'text' && !i.hidden && facesFor(target).includes(i.face))
       .map(i => i.text.trim().replace(/\s+/g, ' ')).filter(Boolean).join(' / ').slice(0, 600);
     const direction = [TITLE[ai.title]];
@@ -37,15 +46,17 @@
       if (target === 'back') direction.push('Keep the back cover calmer than the front and do not repeat its focal subject.');
     }
     return {
-      product_type: 'cover', cover_mode: target === 'spread' && !geo.spine ? 'front_back' : target,
-      quality_mode: ai.quality, trim_width_mm: spec.w, trim_height_mm: spec.h, spine_mm: geo.spine, wing_mm: 0, bleed_mm: spec.bleed,
-      preset_name: preset[0], style_request: preset[1], additional_prompt: ai.request.trim().slice(0, 2000),
+      product_type: 'cover', cover_mode: target === 'spread' && (pair || !geo.spine) ? 'front_back' : target,
+      quality_mode: ai.quality, trim_width_mm: spec.w, trim_height_mm: spec.h, spine_mm: pair ? 0 : geo.spine, wing_mm: 0, bleed_mm: spec.bleed,
+      inner_bleed_mm: pair ? M.innerBleed(spec.bleed) : 0,
+      preset_name: preset[0], style_request: preset[1], additional_prompt: requestFor(doc),
       visual_direction: direction.join('\n').slice(0, 2000),
       theme_context: words ? '표지 문구의 의미 참고(그림 안에 글자로 그리지 않음): ' + words : ''
     };
   }
   function supported(doc) {
-    const geo = M.geometry(doc.spec), r = doc.ai.target === 'spread' ? geo.work : M.viewRegion(geo, doc.ai.target);
+    const geo = M.geometry(doc.spec), half = paired(doc) && M.pairBox(geo, 'front');
+    const r = half ? {w: half.w * 2, h: half.h} : doc.ai.target === 'spread' ? geo.work : M.viewRegion(geo, doc.ai.target);
     return r.w / r.h >= 1 / 3 && r.w / r.h <= 3;
   }
   const deployed = host => host === 'program-tool.web.app' || host === 'program-tool.firebaseapp.com' || (host.startsWith('program-tool--') && host.endsWith('.web.app'));
@@ -67,5 +78,5 @@
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return new Blob([bytes], {type: 'image/png'});
   }
-  CS.ai = {PRESETS, buildRequest, supported, generate, facesFor};
+  CS.ai = {PRESETS, buildRequest, paired, supported, generate, facesFor};
 })();

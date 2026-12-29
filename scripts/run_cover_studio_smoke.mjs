@@ -148,6 +148,42 @@ try {
     await page.waitForFunction(() => !document.getElementById('exportPdf').disabled);
   }
   await page.screenshot({path: path.join(out, 'cover-studio.png')});
+  await page.click('#exportClose');
+
+  // 디자인을 골라 제목과 색만 바꿔 만듭니다. AI가 앞뒤 경계에 엉뚱한 띠를 그려도 책등은 규격 폭 그대로입니다.
+  await page.evaluate(() => { window.CoverStudio.app.doc.items = []; });
+  await tool('ai');
+  await page.click('#designOpen');
+  assert.ok(await page.locator('.cs-design').count() >= 20);
+  await page.click('#designGroups button[value="picture"]');
+  await page.click('.cs-design[value="ridges"]');
+  await page.fill('#designName', '2027 연차보고서');
+  await page.fill('#designOrg', '푸른문화재단');
+  await page.fill('#designSubject', '바다'); await page.locator('#designSubject').blur();
+  await page.locator('#designMain').fill('#205080');
+  const request = await page.inputValue('#designRequest');
+  assert.ok(request.includes('바다를') && request.includes('#205080') && !request.includes('#35648c'), request);
+  await page.waitForFunction(() => document.querySelector('#designPreview path[fill="#111827"]'));
+  await page.screenshot({path: path.join(out, 'cover-studio-design.png')});
+  art = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), k = 4, half = 218 * k;
+    canvas.width = half * 2; canvas.height = 303 * k;
+    pen.fillStyle = '#ddeedd'; pen.fillRect(0, 0, half, canvas.height); pen.fillStyle = '#f0e0c0'; pen.fillRect(half, 0, half, canvas.height);
+    pen.fillStyle = '#235282'; pen.fillRect(0, 200 * k, half * 2, 103 * k);
+    pen.fillStyle = '#ff0000'; pen.fillRect(half - 4 * k, 0, 8 * k, canvas.height);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.click('#designMake');
+  await page.waitForFunction(() => window.CoverStudio.app.doc.faces.front.art?.scope === 'pair');
+  now = await doc();
+  assert.deepEqual([requests.length, requests[1].cover_mode, requests[1].spine_mm, requests[1].inner_bleed_mm], [2, 'front_back', 0, 5]);
+  assert.deepEqual([now.faces.spine.art, now.faces.spine.color, now.items.map(i => i.role).join()], [null, '#235282', 'title,org,spineTitle,spineOrg'], '책등은 그림에서 가장 가까운 색');
+  await page.click('#exportBtn');
+  await page.check('input[name="layout"][value="spread"]'); await page.setChecked('#markOn', false);
+  const last = page.waitForEvent('download', {timeout: 60000});
+  await page.click('#exportPdf');
+  files.push(path.join(out, 'cover-design.pdf'));
+  await (await last).saveAs(files[2]);
   assert.deepEqual(problems, []);
   execFileSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/verify_cover_studio_smoke.py'), ...files], {stdio: 'inherit'});
   console.log('PASS: 표지 디자인 제작 브라우저 시험');

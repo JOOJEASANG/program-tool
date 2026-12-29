@@ -9,7 +9,7 @@
   <title>표지 디자인 제작 · Program Studio</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="/css/program-manual-home-modal.css?v=20260918-1">
-  <link rel="stylesheet" href="/css/cover-studio.css?v=20261224-3">
+  <link rel="stylesheet" href="/css/cover-studio.css?v=20261229-1">
 </head>
 <body>
   <svg class="cs-sprite" aria-hidden="true" width="0" height="0">
@@ -65,6 +65,7 @@
           </div>
         </div>
         <div id="spineAuto">
+          <label class="cs-field"><span>내지 종이</span><select id="paperPreset"></select></label>
           <div class="cs-row three">
             <label class="cs-field"><span>내지 쪽수</span><input data-spec="pages" type="number" min="2" max="4000" step="2"></label>
             <label class="cs-field"><span>한 장 두께 <small>mm</small></span><input data-spec="sheet" type="number" min="0.01" max="0.5" step="0.005"></label>
@@ -83,10 +84,17 @@
 
       <section data-panel="ai" hidden>
         <h1>AI 디자인</h1>
-        <p class="cs-lead">배경 그림만 만듭니다. 문구와 이미지는 그대로 둡니다.</p>
+        <p class="cs-lead">디자인을 고르거나, 원하는 그림을 직접 적으세요.</p>
+        <button type="button" class="cs-btn go wide" id="designOpen">표지 디자인 고르기</button>
+        <p class="cs-note cs-design-now" id="designNow" hidden></p>
         <div class="cs-field"><span id="aiTargetLabel">어디를 채울까요?</span>
           <div class="cs-seg" data-ai="target" role="group" aria-labelledby="aiTargetLabel">
             <button type="button" value="front">앞표지</button><button type="button" value="back">뒷표지</button><button type="button" value="spread">전체</button>
+          </div>
+        </div>
+        <div class="cs-field" id="aiSpineRow"><span id="aiSpineLabel">책등</span>
+          <div class="cs-seg" data-ai="spine" role="group" aria-labelledby="aiSpineLabel">
+            <button type="button" value="solid">단색으로 정확히</button><button type="button" value="flow">그림 이어서</button>
           </div>
         </div>
         <div class="cs-field"><span id="aiPresetLabel">종류</span><div class="cs-chips" data-ai="preset" id="aiPresets" role="group" aria-labelledby="aiPresetLabel"></div></div>
@@ -252,6 +260,44 @@
     <div class="cs-dialog-acts"><button type="button" class="cs-btn" id="exportClose">닫기</button><button type="button" class="cs-btn" id="exportPng">PNG 저장</button><button type="button" class="cs-btn go" id="exportPdf">PDF 저장</button></div>
   </dialog>
 
+  <dialog class="cs-dialog cs-dialog-design" id="designDialog" aria-labelledby="designTitle">
+    <section id="designPick">
+      <header class="cs-dialog-head"><h2 id="designTitle">디자인 고르기</h2><button type="button" class="cs-btn" id="designClose">닫기</button></header>
+      <div class="cs-chips" id="designGroups" role="group" aria-label="디자인 종류"></div>
+      <div class="cs-designs" id="designList"></div>
+      <p class="cs-note">미리보기는 모양을 알아보기 위한 간단한 그림입니다. AI가 만든 실제 그림은 조금 다르게 나옵니다.</p>
+    </section>
+    <section id="designEdit" hidden>
+      <header class="cs-dialog-head"><h2 id="designEditTitle"></h2><button type="button" class="cs-btn" id="designBack">다른 디자인 보기</button></header>
+      <div class="cs-design-edit">
+        <div class="cs-design-look"><div id="designPreview"></div><p class="cs-note" id="designSpine"></p></div>
+        <div>
+          <div id="designWordFields">
+            <label class="cs-field"><span>제목</span><input type="text" id="designName" maxlength="80" autocomplete="off"></label>
+            <label class="cs-field"><span>부제목 <small>없으면 비워 두세요</small></span><input type="text" id="designSub" maxlength="120" autocomplete="off"></label>
+            <label class="cs-field"><span>기관·회사 이름 <small>없으면 비워 두세요</small></span><input type="text" id="designOrg" maxlength="60" autocomplete="off"></label>
+          </div>
+          <label class="cs-check"><input type="checkbox" id="designWords"><span>제목과 이름을 표지에 놓기</span></label>
+          <label class="cs-field" id="designSubjectRow"><span>그림 소재</span><input type="text" id="designSubject" maxlength="60" autocomplete="off"></label>
+          <div class="cs-field"><span id="designColorLabel">색</span>
+            <div class="cs-palettes" id="designPalettes" role="group" aria-label="색 묶음"></div>
+            <div class="cs-swatches" role="group" aria-labelledby="designColorLabel">
+              <label id="designPaperRow"><input type="color" id="designPaper"><span>바탕색</span></label>
+              <label><input type="color" id="designMain"><span>주색</span></label>
+              <label id="designPointRow"><input type="color" id="designPoint"><span>포인트색</span></label>
+            </div>
+          </div>
+          <details class="cs-design-prompt"><summary>프롬프트 보기·고치기</summary>
+            <label class="cs-field"><span>AI에게 보낼 요청</span><textarea id="designRequest" rows="8" maxlength="2000"></textarea></label>
+            <button type="button" class="cs-btn" id="designReset">처음 문장으로</button>
+          </details>
+        </div>
+      </div>
+      <p class="cs-note">AI로 만들기를 누르면 AI 사용 1회가 차감되고, 요청 내용과 표지 문구가 외부 AI 이미지 서비스로 전송됩니다. 글자는 그림에 그리지 않고 고칠 수 있는 문구로 놓습니다.</p>
+      <div class="cs-dialog-acts"><button type="button" class="cs-btn" id="designCancel">닫기</button><button type="button" class="cs-btn" id="designFill">내용만 넣기</button><button type="button" class="cs-btn go" id="designMake">AI로 만들기</button></div>
+    </section>
+  </dialog>
+
   <dialog class="cs-dialog cs-dialog-wide" id="promptDialog" aria-labelledby="promptTitle">
     <h2 id="promptTitle">내 프롬프트</h2>
     <form class="cs-prompt-form" id="promptForm" hidden>
@@ -280,14 +326,16 @@
   <script defer src="/js/pdf-read-options.js?v=20261224-5"></script>
   <script defer src="/js/firebase-config.js"></script>
   <script defer src="/js/program-manuals/home-modal.js?v=20261223-2"></script>
-  <script defer src="/js/cover-studio/model.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/text.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/assets.js?v=20261224-5"></script>
-  <script defer src="/js/cover-studio/stage.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/ai.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/export.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/store.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/prompts.js?v=20261224-3"></script>
-  <script defer src="/js/cover-studio/app.js?v=20261224-3"></script>
+  <script defer src="/js/cover-studio/model.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/text.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/assets.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/stage.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/ai.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/export.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/store.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/prompts.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/design-list.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/designs.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/app.js?v=20261229-1"></script>
 </body>
 </html>

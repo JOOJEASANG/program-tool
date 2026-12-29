@@ -148,5 +148,13 @@
     return (await palette(asset, 6)).sort((a, b) => light(a) - light(b))[0];
   }
 
-  CS.assets = {store, get: id => store.get(id), add, drop, openPdf, renderPage, toBlob, paint, loadImage, palette, deepColor, thumb, isThumb};
+  /* 고른 책등 색과 거의 같은 색이 그림에 있으면 그 색을 씁니다. AI가 칠한 색과 책등 색이 미세하게 달라 보이지 않게 합니다. */
+  async function nearColor(asset, want) {
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), to = rgb(want);
+    const far = hex => Math.hypot(...rgb(hex).map((v, i) => v - to[i]));
+    const best = (await palette(asset, 12)).sort((a, b) => far(a) - far(b))[0];
+    return best && far(best) < 40 ? best : want;
+  }
+
+  CS.assets = {store, get: id => store.get(id), add, drop, openPdf, renderPage, toBlob, paint, loadImage, palette, deepColor, nearColor, thumb, isThumb};
 })();

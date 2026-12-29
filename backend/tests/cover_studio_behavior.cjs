@@ -8,8 +8,8 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
-const {model: M, ai: AI, store: S, text: T, assets: A} = sandbox.window.CoverStudio;
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'design-list', 'designs']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+const {model: M, ai: AI, store: S, designs: D, text: T, assets: A} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -38,6 +38,17 @@ for (const [face, scope, box] of [['front', 'face', M.viewRegion(geo, 'front')],
   const art = M.placeArt(geo, face, {scope, zoom: 1, dx: 1, dy: -1}, 1600, 2240);
   near(art.w / art.h, 1600 / 2240);
   assert.ok(art.x <= box.x + .001 && art.y <= box.y + .001 && art.x + art.w >= box.x + box.w - .001 && art.y + art.h >= box.y + box.h - .001);
+}
+
+// 앞뒤를 나란히 그린 그림: 반쪽씩 쓰고, 가운데 선은 책등 쪽으로 5mm 잘려 나갑니다. 책등 폭이 달라져도 표지 그림은 그대로입니다.
+for (const pages of [60, 200, 640]) {
+  const g = M.geometry(spec({pages, sheet: .1})), pair = {scope: 'pair', zoom: 1, dx: 0, dy: 0}, seam = face => { const p = M.placeArt(g, face, pair, 4360, 3030); return p.x + p.w / 2; };
+  near(M.placeArt(g, 'front', pair, 4360, 3030).w, 436);
+  near(g.faces.front.x - seam('front'), 5); near(seam('back') - (g.faces.back.x + 210), 5);
+}
+for (const zoomed of [{zoom: 2, dx: 1, dy: 1}, {zoom: 1.3, dx: -1, dy: 0}]) for (const face of ['front', 'back']) {
+  const p = M.placeArt(geo, face, {scope: 'pair', ...zoomed}, 2000, 1400), box = M.viewRegion(geo, face), half = face === 'front' ? p.x + p.w / 2 : p.x;
+  assert.ok(half <= box.x + .001 && half + p.w / 2 >= box.x + box.w - .001 && p.y <= box.y + .001 && p.y + p.h >= box.y + box.h - .001, '반대쪽 표지가 비치지 않음');
 }
 
 // 크기 조절은 반대쪽 모서리를 고정합니다(돌린 요소 포함).
@@ -82,7 +93,44 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   cover.ai.target = 'spread'; cover.spec.spineMode = 'none';
   assert.equal((await AI.buildRequest(cover)).cover_mode, 'front_back');
   cover.spec.spineMode = 'auto';
-  assert.equal((await AI.buildRequest(cover)).cover_mode, 'spread');
+  const split = await AI.buildRequest(cover);
+  assert.deepEqual([split.cover_mode, split.spine_mm, split.inner_bleed_mm], ['front_back', 0, 5]);
+  cover.ai.spine = 'flow';
+  const flow = await AI.buildRequest(cover);
+  assert.deepEqual([flow.cover_mode, flow.spine_mm, flow.inner_bleed_mm], ['spread', 10, 0]);
+  // 면 이름으로 시작하는 줄은 그 면을 만들 때만 보냅니다.
+  Object.assign(cover.ai, {spine: 'solid', request: '앞표지: 원\n뒷표지: 빈 바탕\n책등: 검은 띠'});
+  const sent = async target => { cover.ai.target = target; return (await AI.buildRequest(cover)).additional_prompt; };
+  assert.equal(await sent('front'), '앞표지: 원'); assert.equal(await sent('back'), '뒷표지: 빈 바탕'); assert.equal(await sent('spread'), '앞표지: 원\n뒷표지: 빈 바탕');
+  cover.ai.request = '책등: 검은 띠'; assert.equal(await sent('front'), '책등: 검은 띠');
+  cover.ai.target = 'spread';
+
+  // 디자인 고르기: 요청은 2,000자 안, 색과 소재가 모두 들어가고, 문구는 어떤 판형에서도 재단선과 책등 폭을 벗어나지 않습니다.
+  assert.ok(D.DESIGNS.length >= 90, `디자인 ${D.DESIGNS.length}개`);
+  for (const group of Object.keys(D.GROUPS)) assert.ok(D.DESIGNS.filter(d => d.group === group || d.also?.includes(group)).length >= 3, group);
+  assert.equal(new Set(D.DESIGNS.map(d => d.key)).size, D.DESIGNS.length);
+  const longWords = {title: '2027 지역문화예술교육 활성화 지원사업 연차보고서', sub: '함께 만든 열두 달의 기록과 앞으로의 과제', org: '푸른지역문화재단'};
+  for (const design of D.DESIGNS) {
+    assert.ok(D.GROUPS[design.group], design.key);
+    const raw = {paper: '#abcdef', main: '#123456', point: '#fedcba', subject: '등대'}, text = D.requestOf(design, raw);
+    assert.ok(text.length < 2000 && /^앞표지: /.test(text) && /\n뒷표지: /.test(text), design.key);
+    [...(D.uses(design, 'paper') ? ['#abcdef'] : []), '#123456', ...(design.colors.length > 2 ? ['#fedcba'] : []), ...(design.subject ? ['등대'] : [])].forEach(word => assert.ok(text.includes(word), design.key + ' ' + word));
+    assert.doesNotMatch(text, /책등|undefined/);
+    if (design.colors.length < 3) assert.doesNotMatch(text, /포인트/);
+    for (const size of [{w: 210, h: 297}, {w: 128, h: 182}, {w: 297, h: 210}]) for (const pages of [90, 200, 600]) {
+      const at = spec({...size, pages}), placed = M.newDoc();
+      placed.spec = at; placed.items = D.textItems(design, longWords, at, raw);
+      assert.equal(placed.items.length, 5, design.key);
+      assert.deepEqual(plain(M.check(placed, () => null)).filter(r => r.item).map(r => r.message), [], `${design.key} ${size.w}x${size.h} ${pages}쪽`);
+      const [title, sub, org] = placed.items;
+      assert.ok(title.y + title.h <= sub.y && sub.y + sub.h <= org.y + .01, design.key + ' 문구 겹침');
+    }
+    assert.ok(D.textItems(design, longWords, spec({pages: 40}), raw).every(i => i.face === 'front'), '좁은 책등에는 글자를 놓지 않음');
+  }
+  assert.match(D.requestOf(D.find('ridges'), {subject: '바다'}), /바다를/); assert.match(D.requestOf(D.find('ridges'), {subject: '섬'}), /섬을/);
+  const kept = M.normalizeDoc({design: {key: 'ridges', main: '#112233', subject: '섬', x: 1}, ai: {spine: 'flow', tone: '#ABCDEF'}, items: [{type: 'text', text: 'a', role: 'title'}, {type: 'text', text: 'b', role: 'x'}], made: [{asset: 'a1', target: 'spread', pair: true, tone: 'red'}], faces: {front: {art: {asset: 'a1', scope: 'pair'}}}});
+  assert.deepEqual(plain(kept.design), {key: 'ridges', paper: '', main: '#112233', point: '', subject: '섬'});
+  assert.deepEqual([kept.ai.spine, kept.ai.tone, kept.items[0].role, kept.items[1].role, kept.made[0].pair, kept.made[0].tone, kept.faces.front.art.scope], ['flow', '#abcdef', 'title', undefined, true, undefined, 'pair']);
   assert.deepEqual(plain(AI.facesFor('spread')), ['back', 'spine', 'front']);
   assert.deepEqual(plain(AI.facesFor('back')), ['back']);
 
