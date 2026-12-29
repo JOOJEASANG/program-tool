@@ -10,6 +10,7 @@ import fitz
 from flask import request
 
 from utils.auth import require_auth
+from utils.pdf_open import open_pdf
 
 
 _installed = False
@@ -78,7 +79,7 @@ def _organize_document(source: fitz.Document, output: fitz.Document, order, rota
 
 def _organize_pdf_bytes(data: bytes, order, rotations, max_pages: int = 1000) -> tuple[bytes, int]:
     try:
-        source = fitz.open(stream=data, filetype="pdf")
+        source = open_pdf(data)
     except Exception as exc:
         raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
     if source.is_encrypted:
@@ -97,7 +98,7 @@ def _organize_pdf_bytes(data: bytes, order, rotations, max_pages: int = 1000) ->
 
 def _organize_pdf_path(source_path: Path, output_path: Path, order, rotations, max_pages: int = 1000) -> int:
     try:
-        source = fitz.open(str(source_path))
+        source = open_pdf(source_path)
     except Exception as exc:
         raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
     if source.is_encrypted:

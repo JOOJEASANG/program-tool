@@ -17,6 +17,7 @@ import fitz
 
 from models.advanced_schemas import AdvancedPageInfo, PdfAdvancedProcessRequest
 from services import pdf_fonts, pdf_ops, pdf_text_renderer
+from utils.pdf_open import open_pdf
 
 
 EMPTY_SOURCE_PAGE_ERROR = "nothing to show - source page empty"
@@ -383,7 +384,7 @@ def process_advanced_pdf_bytes(
     source_docs: list[fitz.Document] = []
     out_doc: fitz.Document | None = None
     try:
-        source_docs = [fitz.open(stream=data, filetype="pdf") for data in file_bytes_list]
+        source_docs = [open_pdf(data) for data in file_bytes_list]
         out_doc = build_advanced_pdf_document(source_docs, request)
         buffer = io.BytesIO()
         out_doc.save(buffer, garbage=4, deflate=True)
@@ -404,7 +405,7 @@ def process_advanced_pdf_paths(
     out_doc: fitz.Document | None = None
     destination = Path(output_path)
     try:
-        source_docs = [fitz.open(str(Path(path))) for path in source_paths]
+        source_docs = [open_pdf(path) for path in source_paths]
         out_doc = build_advanced_pdf_document(source_docs, request)
         destination.parent.mkdir(parents=True, exist_ok=True)
         out_doc.save(str(destination), garbage=4, deflate=True)

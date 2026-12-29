@@ -12,6 +12,7 @@ from services.preflight_reliability import run_reliable_checks
 from services.preflight_repair import fix_pdf_response
 from services.preflight_svc import compute_score
 from utils.auth import require_auth
+from utils.pdf_open import LOCKED_MESSAGE, NotPdfError, open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -169,9 +170,9 @@ def _source_size(source_input: PdfSource) -> int:
 
 def _open_pdf(source_input: PdfSource) -> fitz.Document:
     try:
-        if isinstance(source_input, (str, Path)):
-            return fitz.open(str(source_input))
-        return fitz.open(stream=source_input, filetype="pdf")
+        return open_pdf(source_input)
+    except NotPdfError:
+        raise
     except Exception as exc:
         raise ValueError("PDF 파일을 열 수 없습니다.") from exc
 
@@ -200,6 +201,8 @@ def _compress_options() -> tuple[int, int, str]:
 def _run_check_response(filename: str, source_input: PdfSource):
     try:
         document = _open_pdf(source_input)
+    except NotPdfError as exc:
+        return _error(str(exc), 400, "PREFLIGHT_NOT_PDF")
     except ValueError:
         return _error(
             "PDF 파일을 열 수 없습니다. PDF 복구/정상화 도구를 먼저 실행해 보세요.",
@@ -208,6 +211,8 @@ def _run_check_response(filename: str, source_input: PdfSource):
         )
 
     try:
+        if document.is_encrypted:
+            return _error(LOCKED_MESSAGE, 400, "PREFLIGHT_PDF_LOCKED")
         try:
             checks = run_reliable_checks(document, _source_size(source_input))
             score = compute_score(checks)

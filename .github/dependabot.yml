@@ -15,6 +15,12 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # Held by other packages, so an update can never install:
+    # firebase-admin pins httpx, functions-framework caps cloudevents.
+    # Raise them together with those packages.
+    ignore:
+      - dependency-name: "httpx"
+      - dependency-name: "cloudevents"
     labels:
       - "dependencies"
       - "security"

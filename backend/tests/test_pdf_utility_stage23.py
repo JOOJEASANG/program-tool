@@ -71,5 +71,6 @@ def test_pdf_utility_limits_routes_and_access_are_bounded():
 def test_background_cleanup_dependency_is_pinned():
     requirements = REQUIREMENTS.read_text(encoding="utf-8")
     constraints = (ROOT / "backend" / "constraints.txt").read_text(encoding="utf-8")
-    assert "Pillow==12.3.0" in requirements
-    assert "Pillow==12.3.0" in constraints
+    pin = next(line for line in requirements.splitlines() if line.startswith("Pillow=="))
+    assert pin in constraints.splitlines()
+    assert int(pin.removeprefix("Pillow==").split(".")[0]) >= 13

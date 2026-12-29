@@ -55,9 +55,10 @@
       }catch(error){failures.push(id);}
     }
     busy=false;
-    if(!failures.length)selected.clear();
+    ids.forEach(id=>{if(!failures.includes(id))selected.delete(id);});
     syncSelection();
     $('refreshBtn')?.click();
+    if(failures.length)alert(`${ids.length}명 중 ${failures.length}명은 변경하지 못했습니다. 선택이 남아 있는 회원을 확인한 뒤 다시 시도해 주세요.`);
     return failures.length===0;
   }
   function installBulkBar(){

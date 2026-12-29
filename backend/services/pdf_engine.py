@@ -20,6 +20,7 @@ from services.pdf_print_marks import (
     apply_print_marks_if_enabled,
     rewrite_path_with_print_marks,
 )
+from utils.pdf_open import open_pdf
 
 
 EMPTY_SOURCE_PAGE_ERROR = "nothing to show - source page empty"
@@ -1185,7 +1186,7 @@ def process_pdf_bytes(
     out_doc: fitz.Document | None = None
     try:
         src_docs = [
-            fitz.open(stream=data, filetype="pdf")
+            open_pdf(data)
             for data in file_bytes_list
         ]
         out_doc = build_pdf_document(src_docs, request)
@@ -1209,7 +1210,7 @@ def process_pdf_paths(
     out_doc: fitz.Document | None = None
     destination = Path(output_path)
     try:
-        src_docs = [fitz.open(str(Path(path))) for path in source_paths]
+        src_docs = [open_pdf(path) for path in source_paths]
         out_doc = build_pdf_document(src_docs, request)
         destination.parent.mkdir(parents=True, exist_ok=True)
         out_doc.save(str(destination), garbage=4, deflate=True)

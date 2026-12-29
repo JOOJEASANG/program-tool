@@ -161,4 +161,4 @@ def test_smart_storage_uses_path_backed_inputs_and_checks_actual_size():
     assert "blob.download_to_filename(str(target))" in source
     assert "blob.download_as_bytes()" not in source
     assert "actual_total > MAX_STORAGE_TOTAL_BYTES" in source
-    assert "fitz.open(str(data)) if isinstance(data, Path)" in source
+    assert "doc = open_pdf(data)" in source

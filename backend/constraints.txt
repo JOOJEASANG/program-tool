@@ -4,8 +4,8 @@ Jinja2==3.1.6
 MarkupSafe==3.0.4
 PyJWT==2.15.1
 PyMuPDF==1.28.2
-Pillow==12.3.0
-PyYAML==6.0.4
+Pillow==13.0.0
+PyYAML==6.0.5
 Werkzeug==3.1.9
 annotated-types==0.8.0
 anyio==4.16.0

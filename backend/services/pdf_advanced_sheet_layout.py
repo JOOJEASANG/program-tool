@@ -8,6 +8,7 @@ import fitz
 
 from models.advanced_schemas import AdvancedPageInfo, PdfAdvancedProcessRequest
 from services import pdf_advanced_engine, pdf_ops, pdf_text_renderer
+from utils.pdf_open import open_pdf
 
 
 def request_uses_sheet_layout(request: PdfAdvancedProcessRequest) -> bool:
@@ -141,7 +142,7 @@ def build_sheet_layout_pdf_document(source_docs: list[fitz.Document], request: P
 
 
 def process_sheet_layout_pdf_bytes(file_bytes_list: list[bytes], request: PdfAdvancedProcessRequest) -> bytes:
-    source_docs = [fitz.open(stream=data, filetype="pdf") for data in file_bytes_list]
+    source_docs = [open_pdf(data) for data in file_bytes_list]
     out_doc = None
     try:
         out_doc = build_sheet_layout_pdf_document(source_docs, request)
@@ -156,7 +157,7 @@ def process_sheet_layout_pdf_bytes(file_bytes_list: list[bytes], request: PdfAdv
 
 
 def process_sheet_layout_pdf_paths(source_paths: list[str | Path], request: PdfAdvancedProcessRequest, output_path: str | Path) -> Path:
-    source_docs = [fitz.open(str(Path(path))) for path in source_paths]
+    source_docs = [open_pdf(path) for path in source_paths]
     out_doc = None
     destination = Path(output_path)
     try:

@@ -10,6 +10,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from services.pdf_blank_pages import is_blank_page
 from utils.auth import require_auth
+from utils.pdf_open import open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -86,7 +87,7 @@ def _read_pdf(files_key: str = "file") -> bytes:
 
 def _open_pdf(data: bytes) -> fitz.Document:
     try:
-        document = fitz.open(stream=data, filetype="pdf")
+        document = open_pdf(data)
     except Exception as exc:
         raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
     if document.is_encrypted:
@@ -409,7 +410,7 @@ def decrypt(uid):
         data = _read_pdf()
         password = request.form.get("password") or ""
         try:
-            source = fitz.open(stream=data, filetype="pdf")
+            source = open_pdf(data)
         except Exception as exc:
             raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
         if source.is_encrypted and not source.authenticate(password):

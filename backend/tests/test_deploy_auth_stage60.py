@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 
@@ -6,7 +7,8 @@ DEPLOY = ROOT / ".github" / "workflows" / "firebase-deploy.yml"
 PREVIEW = ROOT / ".github" / "workflows" / "firebase-preview.yml"
 WRAPPER = ROOT / "scripts" / "firebase_ci.sh"
 GITIGNORE = ROOT / ".gitignore"
-AUTH_SHA = "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093"
+# Pinned to a full commit, whichever release Dependabot last moved it to.
+PINNED_AUTH = re.compile(r"uses: google-github-actions/auth@[0-9a-f]{40}\b")
 
 
 def test_firebase_workflows_require_short_lived_wif_adc_credentials():
@@ -15,7 +17,8 @@ def test_firebase_workflows_require_short_lived_wif_adc_credentials():
         assert "id-token: write" in source
         assert "GCP_WORKLOAD_IDENTITY_PROVIDER" in source
         assert "GCP_SERVICE_ACCOUNT" in source
-        assert AUTH_SHA in source
+        assert PINNED_AUTH.search(source)
+        assert source.count("google-github-actions/auth@") == len(PINNED_AUTH.findall(source))
         assert "create_credentials_file: true" in source
         assert "export_environment_variables: true" in source
         assert "scripts/firebase_ci.sh" in source

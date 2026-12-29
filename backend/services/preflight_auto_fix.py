@@ -13,6 +13,8 @@ from pathlib import Path
 import fitz
 from PIL import Image, ImageFilter
 
+from utils.pdf_open import open_pdf
+
 PT_PER_MM = 72 / 25.4
 MAX_AUTO_FIX_PAGES = 60
 MAX_TOTAL_RENDER_PIXELS = 520_000_000
@@ -36,9 +38,7 @@ class AutoFixResult:
 
 def _open_source(source_input: PdfSource) -> fitz.Document:
     try:
-        if isinstance(source_input, (str, Path)):
-            return fitz.open(str(source_input))
-        return fitz.open(stream=source_input, filetype="pdf")
+        return open_pdf(source_input)
     except Exception as exc:
         raise ValueError("PDF 파일을 열 수 없습니다.") from exc
 
