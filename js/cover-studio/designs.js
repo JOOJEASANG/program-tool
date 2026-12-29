@@ -16,11 +16,11 @@
   const requestOf = (design, raw) => design.ask(colorsOf(design, raw)) +
     '\n공통: 미리 정한 색상·요소 개수·배치·비율을 그대로 유지하고, 여백은 깨끗하게 비웁니다. 앞뒤의 표현 방식과 색감을 통일합니다. 요청하지 않은 그림·무늬·장식·광택·그림자·입체 효과·글자·로고를 추가하지 말고 평면 인쇄 배경으로만 완성합니다.';
   // 사진·일러스트나 질감의 미리보기는 소재를 설명하는 약식 그림입니다. 실제 색면·도형·선만 정확한 벡터로 적용합니다.
-  const exactGroups = ['color', 'shape', 'line', 'church', 'academic', 'medical', 'editorial'];
-  const vectorSupported = d => exactGroups.includes(d.group) && !d.subject && [...(d.front || []), ...(d.back || [])].every(([kind]) => ['r','c','p','l'].includes(kind));
+  const exactGroups = ['color', 'shape', 'line', 'church', 'academic', 'medical', 'editorial', 'premium'];
+  const vectorSupported = d => exactGroups.includes(d.group) && !d.subject && [...(d.front || []), ...(d.back || [])].every(([kind]) => ['r','c','p','l','b','s'].includes(kind));
   const presetFor = d => ['photo-window', 'bz-photo'].includes(d.key) ? 'photo' : ({
     textbook: 'workbook', subject: 'education', report: 'report', seminar: 'event', business: 'proposal', archive: 'editorial',
-    church: 'church', academic: 'academic', medical: 'medical', editorial: 'editorial', picture: 'art', texture: d.key === 'photo-window' ? 'photo' : 'art'
+    church: 'church', academic: 'academic', medical: 'medical', editorial: 'editorial', premium: 'editorial', picture: 'art', texture: d.key === 'photo-window' ? 'photo' : 'art'
   }[d.group] || 'minimal');
   /* 요청 문장에 나오지 않는 색은 고르는 칸도 보여 주지 않습니다. */
   const uses = (design, key) => design.ask({paper: '', main: '', point: '', subject: '가', [key]: '\u0001'}).includes('\u0001');
@@ -116,7 +116,10 @@
     for (const [kind, ...a] of design[face] || []) {
       if (kind === 'r') shapes.push({kind, x: X(a[0]), y: Y(a[1]), w: n(a[2] * box.w), h: n(a[3] * box.h), color: c[a[4]], alpha: a[5] ?? 1});
       else if (kind === 'c' || kind === 'g') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: c[a[3]], alpha: a[4] ?? 1});
-      else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: c[a[1]], alpha: kind === 'p' ? a[2] ?? 1 : 1, line: kind === 'l' ? n(a[2] * box.w) : 0});
+      else if (kind === 'b' || kind === 's') {
+        const d = a[0].map(([cmd, ...coords]) => cmd + coords.map((v, i) => i % 2 ? Y(v) : X(v)).join(' ')).join(' ');
+        shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: c[a[1]], alpha: kind === 'b' ? a[2] ?? 1 : 1, line: kind === 's' ? n(a[2] * box.w) : 0});
+      } else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: c[a[1]], alpha: kind === 'p' ? a[2] ?? 1 : 1, line: kind === 'l' ? n(a[2] * box.w) : 0});
     }
     return shapes;
   }
@@ -167,10 +170,10 @@
       el('text', attrs, g).textContent = row;
     });
   }
-  function preview(design, words, spec, raw, {spread = true, exact = false} = {}) {
-    const flat = {...spec, bleed: 0}, geo = M.geometry(flat), c = colorsOf(design, raw), view = spread ? geo.work : geo.faces.front;
+  function preview(design, words, spec, raw, {spread = true, exact = false, target = spread ? 'spread' : 'front'} = {}) {
+    const flat = {...spec, bleed: 0}, geo = M.geometry(flat), c = colorsOf(design, raw), view = target === 'spread' ? geo.work : geo.faces[target] || geo.faces.front;
     const svg = el('svg', {viewBox: `${view.x} ${view.y} ${view.w} ${view.h}`, role: 'img', 'aria-label': design.name + ' 미리보기'});
-    ['back', 'front', 'spine'].filter(face => geo.faces[face] && (spread || face === 'front')).forEach(face => {
+    ['back', 'front', 'spine'].filter(face => geo.faces[face] && (target === 'spread' || face === target)).forEach(face => {
       const box = geo.faces[face];
       if (face !== 'spine') {
         const b = vectorSupported(design) ? spec.bleed : 0;
@@ -178,7 +181,7 @@
       }
       else el('rect', {x: box.x - .3, y: box.y, width: box.w + .6, height: box.h, fill: c.main}, svg); // 면 사이에 실선이 비치지 않게 겹칩니다.
     });
-    textItems(design, words, flat, raw, exact).forEach(item => { if (spread || item.face === 'front') drawText(svg, item, geo.faces[item.face], exact); });
+    textItems(design, words, flat, raw, exact).forEach(item => { if (target === 'spread' || item.face === target) drawText(svg, item, geo.faces[item.face], exact); });
     return svg;
   }
 
@@ -186,30 +189,52 @@
   function create({app, $, make, toast, change, touched, render, generate, isBusy}) {
     const dialog = $('designDialog');
     const sample = d => { const [title, sub, org] = d.say; return {title, sub, org}; };
-    let group = 'all', design = null, pick = null, edited = false, exact = false, vectorBusy = false;
+    let group = 'all', design = null, pick = null, edited = false, exact = false, vectorBusy = false, target = 'spread';
+    const targetFaces = () => target === 'spread' ? M.geometry(app.doc.spec).order : [target];
+    const label = () => target === 'spread' ? '전체 펼침' : M.FACE_NAMES[target];
+    const hasWords = () => target !== 'back' && $('designWords').checked;
     const wordOf = role => app.doc.items.find(i => i.role === role)?.text || '';
-    const ownText = () => app.doc.items.some(i => i.type === 'text' && !i.role && !i.hidden && i.face === 'front');
-    const words = () => $('designWords').checked ? {title: $('designName').value, sub: $('designSub').value, org: $('designOrg').value} : {title: '', sub: '', org: ''};
+    const ownText = () => app.doc.items.some(i => i.type === 'text' && !i.role && !i.hidden && targetFaces().includes(i.face));
+    const words = () => hasWords() ? {title: $('designName').value, sub: $('designSub').value, org: $('designOrg').value} : {title: '', sub: '', org: ''};
 
     function drawList() {
       [...$('designGroups').children].forEach(b => { const on = b.value === group; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-      const spec = M.normalizeSpec({w: 210, h: 297, spineMode: 'none'});
+      const spec = M.normalizeSpec({w: 210, h: 297, spineMode: 'manual', spine: Math.max(4, M.spineWidth(app.doc.spec))});
       const query = $('designSearch').value.toLowerCase().trim();
       const filtered = DESIGNS.filter(d => (group === 'all' || d.group === group || d.also?.includes(group)) &&
         (!query || [d.name, GROUPS[d.group], ...d.say, d.subject || '', requestOf(d, {})].join(' ').toLowerCase().includes(query)));
       $('designEmpty').hidden = filtered.length > 0;
+      $('designList').dataset.target = target;
       $('designList').replaceChildren(...filtered.map(d => {
         const b = make('button', 'cs-design'), now = app.doc.design?.key === d.key;
         b.type = 'button'; b.value = d.key; b.setAttribute('aria-label', d.name + (now ? ' (지금 쓰는 디자인)' : ' 고르기')); b.classList.toggle('on', now);
-        b.append(preview(d, sample(d), spec, {}, {spread: false}), make('span', '', d.name), make('small', '', vectorSupported(d) ? '벡터 · AI' : 'AI 디자인'));
+        if (target === 'spine') {
+          // 실제 mm 미리보기는 선택 후 표시하고, 목록에서는 좁은 책등의 색과 세로 문구를 읽을 수 있는 견본을 제공합니다.
+          const swatch = make('div', 'cs-spine-sample', sample(d).title);
+          swatch.style.backgroundColor = colorsOf(d).main; swatch.style.color = inkOn(colorsOf(d).main);
+          b.append(swatch);
+        } else b.append(preview(d, sample(d), spec, {}, {target}));
+        b.append(make('span', '', d.name), make('small', '', target === 'spine' ? '책등 색상 견본' : vectorSupported(d) ? '벡터 · AI' : 'AI 디자인'));
         b.addEventListener('click', () => choose(d, now ? app.doc.design : {}));
         return b;
       }));
     }
+    function syncTargets() {
+      for (const id of ['designTarget', 'designEditTarget']) {
+        const box = $(id);
+        box.replaceChildren(...['front','back','spine','spread'].map(face => {
+          const b = make('button', '', face === 'spread' ? '전체 펼침' : M.FACE_NAMES[face]); b.type = 'button'; b.value = face;
+          b.classList.toggle('on', face === target); b.setAttribute('aria-pressed', String(face === target));
+          b.disabled = face === 'spine' && !M.spineWidth(app.doc.spec);
+          b.addEventListener('click', () => { target = face; syncTargets(); if ($('designEdit').hidden) { $('designWords').checked = !ownText(); drawList(); } else draw(); });
+          return b;
+        }));
+      }
+    }
     function step(two) { $('designPick').hidden = two; $('designEdit').hidden = !two; dialog.scrollTop = 0; }
     function choose(next, raw) {
       design = next; pick = colorsOf(design, raw); edited = false;
-      if (raw.key && app.doc.ai.request.trim() && app.doc.ai.request.trim() !== requestOf(design, pick).trim()) edited = true;
+      if (target !== 'spine' && raw.key && app.doc.ai.target !== 'spine' && app.doc.ai.request.trim() && app.doc.ai.request.trim() !== requestOf(design, pick).trim()) edited = true;
       $('designEditTitle').textContent = design.name;
       const example = sample(design);
       $('designName').placeholder = '예: ' + example.title; $('designSub').placeholder = '예: ' + example.sub; $('designOrg').placeholder = '예: ' + example.org;
@@ -218,19 +243,28 @@
       $('designPointRow').hidden = !uses(design, 'point'); $('designPaperRow').hidden = !uses(design, 'paper');
       $('designRequest').value = edited ? app.doc.ai.request : requestOf(design, pick);
       step(true); syncColors(); draw();
-      if (window.matchMedia('(min-width: 861px)').matches) $('designName').focus(); // 휴대전화에서는 자판이 미리보기를 가립니다.
+      if (hasWords() && window.matchMedia('(min-width: 861px)').matches) $('designName').focus(); // 휴대전화에서는 자판이 미리보기를 가립니다.
       T.loadFor(textItems(design, {title: '가', sub: '가', org: '가'}, app.doc.spec, pick)).then(() => { exact = true; draw(); }).catch(() => {});
     }
     function syncColors() { [['Paper', 'paper'], ['Main', 'main'], ['Point', 'point']].forEach(([id, key]) => { $('design' + id).value = pick[key]; }); }
     function draw() {
       if (!design || $('designEdit').hidden) return;
-      const w = words(), shown = $('designWords').checked && !w.title.trim() ? {...w, title: sample(design).title} : w, {spec} = app.doc, spine = M.spineWidth(spec);
-      $('designWordFields').hidden = !$('designWords').checked;
-      $('designPreview').replaceChildren(preview(design, shown, spec, pick, {exact}));
+      const w = words(), shown = hasWords() && !w.title.trim() ? {...w, title: sample(design).title} : w, {spec} = app.doc, spine = M.spineWidth(spec);
+      $('designWordsRow').hidden = target === 'back';
+      $('designWordFields').hidden = !hasWords();
+      $('designSub').closest('label').hidden = target === 'spine';
+      $('designSubjectRow').hidden = target === 'spine' || !design.subject;
+      $('designPaperRow').hidden = target === 'spine' || !uses(design, 'paper');
+      $('designPointRow').hidden = target === 'spine' || !uses(design, 'point');
+      $('designPromptRow').hidden = target === 'spine';
+      $('designPreview').replaceChildren(preview(design, shown, spec, pick, {exact, target}));
       const thin = shown.title && spine > 0 && !textItems(design, shown, spec, pick).some(i => i.face === 'spine');
-      $('designSpine').textContent = !spine ? '책등이 없는 표지입니다.' : `책등 ${spine}mm는 AI가 그리지 않고 프로그램이 정확한 폭으로 칠합니다.${thin ? ' 폭이 좁아 책등 글자는 넣지 않습니다.' : ''}`;
+      $('designSpine').textContent = target === 'back' ? '뒷표지 배경만 바뀝니다. 문구는 작업 화면에서 추가하거나 고칠 수 있습니다.' : target === 'front' ? '앞표지만 적용하며 뒷표지와 책등은 그대로 유지합니다.' : !spine ? '책등이 없는 표지입니다.' : `책등 ${spine}mm는 AI가 그리지 않고 프로그램이 정확한 폭으로 칠합니다.${thin ? ' 폭이 좁아 책등 글자는 넣지 않습니다.' : ''}`;
+      $('designMake').hidden = target === 'spine';
+      $('designFill').hidden = target === 'spine';
       $('designMake').disabled = isBusy() || vectorBusy;
-      $('designVector').hidden = !vectorSupported(design) || edited;
+      $('designVector').hidden = target !== 'spine' && (!vectorSupported(design) || edited);
+      $('designVector').textContent = target === 'spine' ? '책등 적용' : label() + ' 벡터로 적용';
       $('designVector').disabled = vectorBusy || isBusy();
     }
     /* 요청 문장을 직접 고친 뒤에는 바뀐 색이나 소재만 그 문장 안에서 바꿉니다. */
@@ -243,27 +277,32 @@
       draw();
     }
     function apply(vector = null) {
-      const doc = app.doc, w = words(), items = textItems(design, $('designWords').checked && !w.title.trim() ? {...w, title: '제목을 입력하세요'} : w, doc.spec, pick, exact);
-      const room = M.MAX_ITEMS - doc.items.filter(i => !i.role).length;
-      if ($('designWords').checked && items.length > room) { toast(`요소는 ${M.MAX_ITEMS}개까지 놓을 수 있습니다.`, true); return false; }
+      const doc = app.doc, w = words(), faces = targetFaces(), items = textItems(design, hasWords() && !w.title.trim() ? {...w, title: '제목을 입력하세요'} : w, doc.spec, pick, exact).filter(i => faces.includes(i.face));
+      const keep = doc.items.filter(i => !i.role || !faces.includes(i.face));
+      if (hasWords() && keep.length + items.length > M.MAX_ITEMS) { toast(`요소는 ${M.MAX_ITEMS}개까지 놓을 수 있습니다.`, true); return false; }
       change(d => {
-        if ($('designWords').checked) d.items = [...d.items.filter(i => !i.role), ...items];
-        // 그림이 오기 전에도 글자가 보이도록 바탕색을 먼저 맞춥니다. 그림이 들어오면 그 아래로 가려집니다.
-        d.faces.front.color = pick[design.text.on]; d.faces.back.color = pick[design.bg[1]];
-        if (d.faces.spine.auto) d.faces.spine.color = pick.main;
+        if (hasWords()) d.items = [...keep, ...items];
+        if (faces.includes('front')) d.faces.front.color = pick[design.text.on];
+        if (faces.includes('back')) d.faces.back.color = pick[design.bg[1]];
+        if (faces.includes('spine') && (target === 'spine' || d.faces.spine.auto)) d.faces.spine.color = pick.main;
+        if (target === 'spine') { d.faces.spine.auto = false; d.faces.spine.art = null; }
         if (vector) {
-          for (const face of ['front', 'back']) d.faces[face].art = {asset: vector[face], scope: 'face', zoom: 1, dx: 0, dy: 0};
-          d.faces.spine.art = null;
+          for (const face of faces.filter(f => f !== 'spine')) d.faces[face].art = {asset: vector[face], scope: 'face', zoom: 1, dx: 0, dy: 0};
+          if (faces.includes('spine')) { d.faces.spine.art = null; d.faces.spine.color = pick.main; }
         }
       });
-      Object.assign(doc.ai, {...M.normalizePrompt({preset: presetFor(design), request: $('designRequest').value.trim(), title: titleSpot(design), quality: doc.ai.quality}), target: 'spread', spine: 'solid', tone: pick.main});
+      if (target !== 'spine') Object.assign(doc.ai, {...M.normalizePrompt({preset: presetFor(design), request: $('designRequest').value.trim(), title: titleSpot(design), quality: doc.ai.quality}), target, spine: 'solid', tone: pick.main});
+      else doc.ai.target = 'spine';
       doc.design = {key: design.key, paper: pick.paper, main: pick.main, point: pick.point, subject: pick.subject};
-      app.view = 'spread'; app.face = 'front'; app.sel.clear();
+      app.view = target; app.face = target === 'spread' ? 'front' : target; app.zoom = 1; app.sel.clear();
       dialog.close(); touched(); render();
       return true;
     }
-    function open() {
-      ['title', 'sub', 'org'].forEach(role => { $({title: 'designName', sub: 'designSub', org: 'designOrg'}[role]).value = wordOf(role); });
+    function open(forced) {
+      target = typeof forced === 'string' ? forced : app.view;
+      if (target === 'spine' && !M.spineWidth(app.doc.spec)) target = 'spread';
+      syncTargets();
+      ['title', 'sub', 'org'].forEach(role => { const spineRole = {title:'spineTitle',org:'spineOrg'}[role]; $({title: 'designName', sub: 'designSub', org: 'designOrg'}[role]).value = (target === 'spine' && spineRole && wordOf(spineRole)) || wordOf(role); });
       $('designWords').checked = !ownText();
       group = 'all'; $('designSearch').value = ''; drawList(); step(false);
       dialog.showModal();
@@ -297,10 +336,11 @@
     $('designOpen').addEventListener('click', open);
     $('designBack').addEventListener('click', () => { drawList(); step(false); });
     ['designClose', 'designCancel'].forEach(id => $(id).addEventListener('click', () => dialog.close()));
-    $('designFill').addEventListener('click', () => { if (apply()) toast('문구와 요청을 넣었습니다. 전체 표지 디자인 만들기를 누르면 그림을 채웁니다.'); });
+    $('designFill').addEventListener('click', () => { if (apply()) toast(label() + ' 문구와 요청을 넣었습니다. 디자인 만들기를 누르면 해당 면을 채웁니다.'); });
     $('designMake').addEventListener('click', () => { if (!vectorBusy && apply()) generate(); });
     $('designVector').addEventListener('click', async () => {
-      if (vectorBusy || isBusy() || edited || !vectorSupported(design)) return;
+      if (vectorBusy || isBusy() || (target !== 'spine' && (edited || !vectorSupported(design)))) return;
+      if (target === 'spine') { if (apply()) toast('책등을 정확한 폭으로 적용했습니다. 앞·뒷표지는 유지됩니다.'); return; }
       // 배경을 바꾸는 동안 현재 창과 편집 상태를 그대로 유지합니다.
       vectorBusy = true;
       const button = $('designVector'), caption = button.textContent, controls = [...dialog.querySelectorAll('button,input,textarea,select')].map(node => [node,node.disabled]);
@@ -308,7 +348,7 @@
       let applied = false;
       controls.forEach(([node]) => { node.disabled = true; }); button.textContent = '벡터 만드는 중…';
       try {
-        for (const face of ['front', 'back']) {
+        for (const face of targetFaces().filter(f => f !== 'spine')) {
           const blob = await vectorBackground(chosen, colors, spec, face);
           created[face] = (await CS.assets.add(blob, {name: chosen.name + ' ' + M.FACE_NAMES[face] + ' (벡터)'})).id;
         }

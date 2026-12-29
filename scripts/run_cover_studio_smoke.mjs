@@ -98,10 +98,10 @@ try {
   let now = await doc();
   assert.equal(now.faces.back.art, null); assert.equal(now.faces.back.color, '#ddeedd');
   assert.equal(requests.length, 1); assert.equal(requests[0].cover_mode, 'front');
-  assert.notEqual(now.faces.spine.color, '#ffffff', '책등 색이 앞표지를 따라감');
+  assert.equal(now.faces.spine.color, '#ffffff', '앞표지만 만들면 책등 유지');
 
   // 잘 나온 디자인의 프롬프트를 저장하고, 다른 요청으로 바꾼 뒤 다시 불러옵니다.
-  await page.click('.cs-made-more');
+  await page.click('.cs-made-more:not(.cs-made-delete)');
   await page.waitForSelector('#promptThumb:not([hidden])');
   await page.waitForFunction(() => document.getElementById('promptNote').textContent.includes('아직 저장한 프롬프트가 없습니다'));
   await page.fill('#promptName', '아침 산');
@@ -134,6 +134,23 @@ try {
   await page.waitForFunction(() => window.CoverStudio?.app?.doc.items.length === 2);
   assert.deepEqual((await doc()).faces, now.faces, '새로고침 뒤 복원');
 
+  // 현재 적용된 디자인을 삭제해도 배경은 유지되며 자동 저장과 새로고침에 반영됩니다.
+  await tool('ai');
+  const retained = (await doc()).faces.front.art;
+  const initialMade = (await doc()).made.length;
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.click('.cs-made-delete');
+  assert.equal((await doc()).made.length, initialMade);
+  page.once('dialog', dialog => dialog.accept());
+  await page.click('.cs-made-delete');
+  assert.equal((await doc()).made.length, initialMade - 1);
+  assert.deepEqual((await doc()).faces.front.art, retained);
+  await page.waitForFunction(() => document.getElementById('saveState').textContent.includes('자동 저장됨'));
+  await page.reload();
+  await page.waitForFunction(() => window.CoverStudio?.app?.doc.items.length === 2);
+  assert.equal((await doc()).made.length, initialMade - 1);
+  assert.deepEqual((await doc()).faces.front.art, retained);
+
   // PDF
   await page.click('#exportBtn');
   const files = [];
@@ -155,6 +172,9 @@ try {
   await tool('ai');
   await page.click('#designOpen');
   assert.ok(await page.locator('.cs-design').count() >= 20);
+  assert.ok((await page.locator('#designDialog').boundingBox()).width >= 1300);
+  await page.screenshot({path: path.join(out, 'cover-wide-gallery.png')});
+  await page.click('#designTarget button[value="spread"]');
   await page.click('#designGroups button[value="picture"]');
   await page.click('.cs-design[value="ridges"]');
   await page.fill('#designName', '2027 연차보고서');
@@ -193,6 +213,8 @@ try {
   await page.click('[data-ai="quality"] button[value="high"]');
   await page.click('#recommendOpen');
   assert.equal(await page.locator('#recommendList .cs-recommend-card').count(), 72);
+  assert.ok((await page.locator('#recommendDialog').boundingBox()).width >= 1300);
+  await page.screenshot({path: path.join(out, 'cover-wide-prompts.png')});
   await page.click('#recommendGroups button[value="church"]');
   assert.equal(await page.locator('#recommendList .cs-recommend-card').count(), 6);
   await page.fill('#recommendSearch', '정기총회');
@@ -200,6 +222,10 @@ try {
   await page.click('#recommendList .cs-recommend-card');
   await page.waitForSelector('#recommendDetail:not([hidden])');
   assert.match(await page.textContent('#recommendText'), /앞표지:.*백색/);
+  await page.click('#recommendTarget button[value="back"]');
+  assert.match(await page.textContent('#recommendText'), /뒷표지:/);
+  assert.doesNotMatch(await page.textContent('#recommendText'), /앞표지:/);
+  await page.click('#recommendTarget button[value="front"]');
   await page.screenshot({path: path.join(out, 'cover-prompt-recommend.png')});
   const previousFaces = (await doc()).faces;
   await page.click('#recommendUse');
@@ -210,6 +236,7 @@ try {
 
   // 벡터 디자인: 프롬프트를 직접 바꾸면 벡터 대신 AI를 안내하고, 초기 문장으로 돌아오면 다시 적용할 수 있습니다.
   await page.click('#designOpen');
+  await page.click('#designTarget button[value="spread"]');
   await page.fill('#designSearch', '간호 실습');
   await page.click('.cs-design[value="md-clean-side"]');
   await page.waitForSelector('#designVector:not([hidden])');
@@ -235,6 +262,67 @@ try {
   await (await pngDownload).saveAs(pngPath);
   await page.waitForFunction(() => !document.getElementById('exportPng').disabled);
   execFileSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/verify_cover_studio_smoke.py'), ...files, vectorPath, pngPath], {stdio:'inherit'});
+  await page.click('#exportClose');
+  // 새 프리미엄 곡선 디자인을 앞/뒤에 독립 적용합니다.
+  await tool('ai');
+  const beforeFront = await doc();
+  await page.click('#designOpen');
+  await page.click('#designTarget button[value="front"]');
+  await page.click('#designGroups button[value="premium"]');
+  assert.equal(await page.locator('.cs-design').count(),12);
+  await page.click('.cs-design[value="pr-silk"]');
+  await page.screenshot({path:path.join(out,'cover-premium-preview.png')});
+  await page.click('#designVector');
+  await page.waitForFunction(() => !document.getElementById('designDialog').open);
+  let split = await doc();
+  assert.deepEqual(split.faces.back, beforeFront.faces.back);
+  assert.deepEqual(split.faces.spine, beforeFront.faces.spine);
+  assert.notEqual(split.faces.front.art.asset, beforeFront.faces.front.art.asset);
+  assert.deepEqual(split.items.filter(i=>i.face==='spine'), beforeFront.items.filter(i=>i.face==='spine'));
+  await page.click('#designOpen');
+  await page.click('#designTarget button[value="back"]');
+  await page.click('.cs-design[value="pr-quiet-arch"]');
+  await page.click('#designVector');
+  await page.waitForFunction(() => !document.getElementById('designDialog').open);
+  const back = await doc();
+  assert.deepEqual(back.faces.front,split.faces.front);
+  assert.deepEqual(back.faces.spine,split.faces.spine);
+  assert.notEqual(back.faces.back.art.asset,split.faces.back.art.asset);
+  // 책등은 AI 호출 없이, 정확한 폭으로 적용하고 두 표지를 그대로 유지합니다.
+  await page.click('[data-ai="target"] button[value="spine"]');
+  await page.click('#aiGenerate');
+  await page.click('.cs-design[value="pr-brass"]');
+  assert.equal(await page.locator('#designMake').isVisible(),false);
+  await page.fill('#designMain','#364557');
+  await page.click('#designVector');
+  await page.waitForFunction(() => !document.getElementById('designDialog').open);
+  const spineOnly = await doc();
+  assert.deepEqual(spineOnly.faces.front,back.faces.front);
+  assert.deepEqual(spineOnly.faces.back,back.faces.back);
+  assert.equal(spineOnly.faces.spine.color,'#364557');
+  assert.equal(spineOnly.faces.spine.auto,false);
+  assert.equal(requests.length,2);
+  await page.click('#exportBtn');
+  const separate = [];
+  for (const layout of ['front','back','spine']) {
+    await page.check(`input[name="layout"][value="${layout}"]`);
+    const waiting=page.waitForEvent('download',{timeout:60000});
+    await page.click('#exportPdf');
+    const file=path.join(out,`premium-${layout}.pdf`); await (await waiting).saveAs(file);
+    separate.push(file);
+    await page.waitForFunction(()=>!document.getElementById('exportPdf').disabled);
+  }
+  execFileSync(process.env.PYTHON || 'python',['-c', 'import fitz,sys; from pathlib import Path; paths=sys.argv[1:]; widths=[210,210,10]; docs=[fitz.open(p) for p in paths]; assert all(len(d)==1 and abs(d[0].trimbox.width/72*25.4-w)<.05 and not d[0].get_images() for d,w in zip(docs,widths)); assert all(any(item[0]=="c" for g in d[0].get_drawings() for item in g["items"]) for d in docs[:2])',...separate],{stdio:'inherit'});
+  await page.click('#exportClose');
+  await page.setViewportSize({width:390,height:844});
+  await page.click('#designOpen');
+  assert.ok((await page.locator('#designDialog').boundingBox()).width <= 390);
+  assert.ok(await page.locator('#designDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+2));
+  await page.click('#designClose');
+  await page.click('[data-ai="target"] button[value="spread"]');
+  await page.click('#recommendOpen');
+  assert.ok(await page.locator('#recommendDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+2));
+  await page.click('#recommendClose');
   assert.deepEqual(problems, []);
   console.log('PASS: 표지 디자인 제작 브라우저 시험');
 } finally {

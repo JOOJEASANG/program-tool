@@ -120,8 +120,8 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.match(sent.additional_prompt, /공통:/);
     assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
   }
-  assert.equal(D.DESIGNS.length, 110);
-  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 32);
+  assert.equal(D.DESIGNS.length, 122);
+  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 44);
   assert.equal(D.presetFor(D.find('ch-sage-edge')), 'church');
   assert.equal(D.presetFor(D.find('md-clean-side')), 'medical');
   assert.equal(D.presetFor(D.find('bz-photo')), 'photo');
@@ -166,6 +166,11 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   assert.deepEqual([kept.ai.spine, kept.ai.tone, kept.items[0].role, kept.items[1].role, kept.made[0].pair, kept.made[0].tone, kept.faces.front.art.scope], ['flow', '#abcdef', 'title', undefined, true, undefined, 'pair']);
   assert.deepEqual(plain(AI.facesFor('spread')), ['back', 'spine', 'front']);
   assert.deepEqual(plain(AI.facesFor('back')), ['back']);
+  const spineDoc = M.normalizeDoc({ai:{target:'spine'}});
+  assert.equal(spineDoc.ai.target,'spine'); assert.equal(AI.supported(spineDoc),false);
+  await assert.rejects(AI.buildRequest(spineDoc), /책등/);
+  const curve = D.faceShapes(D.find('pr-silk'),D.colorsOf(D.find('pr-silk')), 'front',{x:0,y:0,w:210,h:297});
+  assert.ok(curve.some(shape => shape.kind === 'p' && shape.d.includes('C')));
 
   // 예전 AI 표지 보관함
   const old = S.convertOld({title: '예전 보고서', coverMode: 'spread', trimWidth: 182, trimHeight: 257, stateJson: JSON.stringify({title: '연차보고서', backText: '소개', spineMiddle: '책등', spine: 12, bleed: 3, safeZone: 8})});

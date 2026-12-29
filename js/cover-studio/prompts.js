@@ -35,7 +35,7 @@
         || app.doc.made.some(m => m.request.trim() === written) || rows?.some(r => r.request.trim() === written);
       if (!kept && !confirm('지금 적어 둔 요청은 저장하지 않았습니다. 불러온 프롬프트로 바꿀까요?')) return;
       Object.assign(ai, next);
-      if (recommended) { app.doc.design = null; ai.tone = ''; }
+      if (recommended) { app.doc.design = null; ai.tone = ''; ai.target = target; app.view = target; app.face = target === 'spread' ? 'front' : target; app.zoom = 1; app.sel.clear(); }
       source.close(); touched(); render();
       toast('프롬프트를 불러왔습니다. 디자인 만들기를 누르면 이 내용으로 새로 그립니다.');
     }
@@ -131,7 +131,15 @@
     }
     /* ---- 추천 프롬프트: 정적 목록이므로 계정 저장이나 AI 호출 없이 검색·선택 ---- */
     const catalog = CS.promptCatalog, recommend = $('recommendDialog');
-    let group = 'all', choice = null;
+    let group = 'all', choice = null, target = 'spread';
+    const requestFor = p => target === 'spread' ? p.request : p.request.split('\n').filter(row => !row.startsWith(target === 'front' ? '뒷표지:' : '앞표지:')).join('\n');
+    function syncTargets() {
+      $('recommendTarget').replaceChildren(...['front','back','spread'].map(face => {
+        const b = make('button', '', face === 'spread' ? '전체 펼침' : M.FACE_NAMES[face]); b.type = 'button'; b.value = face;
+        b.classList.toggle('on', face === target); b.setAttribute('aria-pressed', String(face === target));
+        b.addEventListener('click', () => { target = face; syncTargets(); if (choice) $('recommendText').textContent = requestFor(choice); else showRecommendations(); }); return b;
+      }));
+    }
     function showRecommendations() {
       choice = null;
       $('recommendDetail').hidden = true;
@@ -145,11 +153,11 @@
       $('recommendList').replaceChildren(...(filtered.length ? filtered.map(p => {
         const button = make('button', 'cs-recommend-card');
         button.type = 'button'; button.value = p.id;
-        button.append(make('small', '', catalog.GROUPS[p.group]), make('strong', '', p.name), make('p', '', p.request.split('\n')[0].replace(/^앞표지: /, '')));
+        button.append(make('small', '', catalog.GROUPS[p.group]), make('strong', '', p.name), make('p', '', requestFor(p).split('\n')[0].replace(/^(앞표지|뒷표지): /, '')));
         button.addEventListener('click', () => {
           choice = p; $('recommendList').hidden = true; $('recommendDetail').hidden = false;
           $('recommendName').textContent = p.name; $('recommendMeta').textContent = [presetName(p.preset), TITLES[p.title]].filter(Boolean).join(' · ');
-          $('recommendText').textContent = p.request; recommend.scrollTop = 0; $('recommendUse').focus();
+          $('recommendText').textContent = requestFor(p); recommend.scrollTop = 0; $('recommendUse').focus();
         });
         return button;
       }) : [make('p', 'cs-note', '검색 조건에 맞는 프롬프트가 없습니다.')]));
@@ -158,6 +166,7 @@
       const button = make('button', '', label); button.type = 'button'; button.value = key; return button;
     }));
     $('recommendOpen').addEventListener('click', () => {
+      target = app.doc.ai.target === 'spine' ? 'spread' : app.doc.ai.target; syncTargets();
       group = 'all'; $('recommendSearch').value = ''; showRecommendations(); recommend.showModal();
     });
     $('recommendGroups').addEventListener('click', event => {
