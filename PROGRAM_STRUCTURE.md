@@ -104,6 +104,7 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/cover-studio/export.js`: PDF·PNG 출력
 - `js/cover-studio/store.js`: 브라우저·계정·백업 파일 저장, 내 프롬프트 저장, 예전 보관함 변환
 - `js/cover-studio/prompts.js`: 내 프롬프트 창(저장·불러오기·이름 바꾸기·지우기)
+- `js/cover-studio/designs.js`: 심플한 디자인 28종의 요청 문장·미리보기·문구 배치와 고르기 창
 - `js/cover-studio/app.js`: 도구 패널과 작업 상태
 - `backend/routers/preflight_ai_design.py`, `backend/services/ai_cover_image.py`
 

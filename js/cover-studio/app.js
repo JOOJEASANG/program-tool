@@ -9,7 +9,7 @@
   const HISTORY = 100;
 
   let stage, uid = '', dirtyCloud = false, busyAi = false, timer = 0, aiTimer = 0, uploadTarget = null, started = false;
-  let undo = [], redo = [], pending = null, prompts = null;
+  let undo = [], redo = [], pending = null, prompts = null, designs = null;
 
   const app = {
     doc: M.newDoc(), view: 'spread', face: 'front', tool: 'size', sel: new Set(), zoom: 1, guides: true,
@@ -154,20 +154,26 @@
     press(document.querySelector('.cs-seg[data-spec]'), spec.spineMode);
     const size = Object.entries(M.SIZES).find(([, s]) => s[1] === spec.w && s[2] === spec.h);
     setValue($('sizePreset'), size ? size[0] : 'custom');
+    const paper = M.PAPERS[$('paperPreset').value]?.[1] === spec.sheet ? $('paperPreset').value : Object.keys(M.PAPERS).find(key => M.PAPERS[key][1] === spec.sheet);
+    setValue($('paperPreset'), paper || 'custom');
     $('spineAuto').hidden = spec.spineMode !== 'auto'; $('spineManual').hidden = spec.spineMode !== 'manual';
     $('spineResult').textContent = `책등 ${geo.spine}mm = 내지 ${Math.ceil(spec.pages / 2)}장 × ${spec.sheet}mm${spec.allow ? ` + ${spec.allow}mm` : ''}`;
   }
   function syncAi() {
-    const {ai, faces} = app.doc, name = {front: '앞표지', back: '뒷표지', spread: '전체 표지'}[ai.target];
+    const {ai, faces, design} = app.doc, {spine} = M.geometry(app.doc.spec), name = {front: '앞표지', back: '뒷표지', spread: '전체 표지'}[ai.target];
     ['target', 'title', 'quality', 'preset'].forEach(key => press(document.querySelector(`[data-ai="${key}"]`), ai[key]));
     setValue($('aiRequest'), ai.request);
+    press(document.querySelector('[data-ai="spine"]'), ai.spine);
+    $('aiSpineRow').hidden = ai.target !== 'spread' || !spine;
+    const chosen = design && CS.designs.find(design.key);
+    $('designNow').hidden = !chosen; $('designNow').textContent = chosen ? `고른 디자인: ${chosen.name}` : '';
     const other = ai.target === 'front' ? 'back' : 'front';
     $('aiMatchRow').hidden = ai.target === 'spread' || !faces[other].art;
     $('aiMatchText').textContent = (other === 'front' ? '앞표지와' : '뒷표지와') + ' 어울리게';
     document.querySelector('input[data-ai="match"]').checked = ai.match;
     if (!busyAi) {
       $('aiGenerate').disabled = false; $('aiGenerate').textContent = name + ' 디자인 만들기';
-      $('aiNote').textContent = `누를 때마다 AI 사용 1회가 차감됩니다. ${ai.target === 'spread' ? '앞표지·책등·뒷표지 배경이 모두 바뀝니다.' : `${name} 배경만 바뀝니다.`} 요청 내용과 표지 문구는 외부 AI 이미지 서비스로 전송됩니다.`;
+      $('aiNote').textContent = `누를 때마다 AI 사용 1회가 차감됩니다. ${CS.ai.paired(app.doc) ? `앞뒤 배경이 바뀌고, 책등은 ${spine}mm 폭 그대로 단색으로 칠합니다.` : ai.target === 'spread' ? '앞표지·책등·뒷표지 배경이 모두 바뀝니다.' : `${name} 배경만 바뀝니다.`} 요청 내용과 표지 문구는 외부 AI 이미지 서비스로 전송됩니다.`;
     }
     const made = app.doc.made.filter(m => A.get(m.asset));
     $('madeBox').hidden = !made.length;
@@ -175,7 +181,7 @@
     if ($('madeList').dataset.key === key) return;
     $('madeList').dataset.key = key;
     $('madeList').replaceChildren(...made.map(m => {
-      const b = make('button'), img = make('img'), used = CS.ai.facesFor(m.target).every(f => faces[f].art?.asset === m.asset || !M.geometry(app.doc.spec).faces[f]);
+      const b = make('button'), img = make('img'), used = facesOf(m).every(f => faces[f].art?.asset === m.asset || !M.geometry(app.doc.spec).faces[f]);
       b.type = 'button'; b.title = m.request || '요청 문구 없음'; b.classList.toggle('on', used); b.setAttribute('aria-pressed', used);
       img.src = A.get(m.asset).url; img.alt = '';
       b.append(img, make('span', '', {front: '앞', back: '뒤', spread: '전체'}[m.target]));
@@ -311,7 +317,7 @@
     });
   }
   function duplicate(list = app.selected()) {
-    if (list.length) add(list.map(i => ({...structuredClone(i), id: '', x: i.x + 5, y: i.y + 5, locked: false})));
+    if (list.length) add(list.map(i => ({...structuredClone(i), id: '', role: '', x: i.x + 5, y: i.y + 5, locked: false})));
   }
   function removeSelected() {
     const gone = new Set(app.selected().filter(i => !i.locked).map(i => i.id));
@@ -343,13 +349,16 @@
   }
 
   /* ---- AI ---- */
+  const facesOf = m => m.pair ? ['back', 'front'] : CS.ai.facesFor(m.target);
   async function applyMade(m) {
     const asset = A.get(m.asset);
     if (!asset) return;
     const spine = app.doc.faces.spine;
-    const tone = m.target !== 'spread' && spine.auto && !spine.art && (m.target === 'front' || !app.doc.faces.front.art) ? await A.deepColor(asset).catch(() => '') : '';
+    const follow = spine.auto && (m.pair || (m.target !== 'spread' && !spine.art && (m.target === 'front' || !app.doc.faces.front.art)));
+    const tone = follow ? await (m.tone ? A.nearColor(asset, m.tone) : A.deepColor(asset)).catch(() => m.tone || '') : '';
     change(doc => {
-      CS.ai.facesFor(m.target).forEach(f => { doc.faces[f].art = {asset: m.asset, scope: m.target === 'spread' ? 'spread' : 'face', zoom: 1, dx: 0, dy: 0}; });
+      facesOf(m).forEach(f => { doc.faces[f].art = {asset: m.asset, scope: m.pair ? 'pair' : m.target === 'spread' ? 'spread' : 'face', zoom: 1, dx: 0, dy: 0}; });
+      if (m.pair) doc.faces.spine.art = null;
       if (!tone) return;
       doc.faces.spine.color = tone;
       // 색을 따로 고르지 않은 책등 문구는 새 바탕에서 잘 보이는 쪽으로 바꿉니다.
@@ -359,14 +368,16 @@
   async function generate() {
     if (busyAi) return;
     if (!CS.ai.supported(app.doc)) return toast('이 비율로는 AI 디자인을 만들 수 없습니다. 규격을 확인해 주세요.', true);
-    const {target} = app.doc.ai, sent = M.normalizePrompt(app.doc.ai), started = Date.now();
+    const {target, tone} = app.doc.ai, sent = M.normalizePrompt(app.doc.ai), started = Date.now();
+    // 요청에 아직 남아 있는 색일 때만 책등 색으로 씁니다.
+    const extra = {...(CS.ai.paired(app.doc) ? {pair: true} : {}), ...(tone && sent.request.toLowerCase().includes(tone) ? {tone} : {})};
     busyAi = true;
     $('aiGenerate').disabled = true;
     const tick = () => { $('aiGenerate').textContent = `만드는 중… ${Math.round((Date.now() - started) / 1000)}초`; };
     tick(); aiTimer = setInterval(tick, 1000);
     $('aiNote').textContent = '보통 1~2분 걸립니다. 그동안 문구와 이미지를 계속 편집할 수 있습니다.';
     try {
-      const asset = await A.add(await CS.ai.generate(app.doc), {name: 'AI 디자인'}), made = {asset: asset.id, target, ...sent, request: sent.request.trim()};
+      const asset = await A.add(await CS.ai.generate(app.doc), {name: 'AI 디자인'}), made = {asset: asset.id, target, ...sent, request: sent.request.trim(), ...extra};
       app.doc.made = [made, ...app.doc.made].slice(0, 12);
       await applyMade(made);
       toast({front: '앞표지', back: '뒷표지', spread: '전체 표지'}[target] + ' 디자인을 채웠습니다. 마음에 들면 프롬프트 저장을, 아니면 되돌리기를 누르세요.');
@@ -447,6 +458,8 @@
     all('[data-tool]').forEach(b => b.addEventListener('click', () => { openTool(b.dataset.tool); render(); if (app.tool === 'work') showCloud(); }));
     $('sizePreset').append(...Object.entries(M.SIZES).map(([key, s]) => new Option(`${s[0]} · ${s[1]} × ${s[2]}mm`, key)), new Option('직접 입력', 'custom'));
     $('sizePreset').addEventListener('change', event => { const s = M.SIZES[event.target.value]; if (s) change(doc => { doc.spec.w = s[1]; doc.spec.h = s[2]; }); });
+    $('paperPreset').append(...Object.entries(M.PAPERS).map(([key, p]) => new Option(`${p[0]} · ${p[1]}mm`, key)), new Option('직접 입력', 'custom'));
+    $('paperPreset').addEventListener('change', event => { const p = M.PAPERS[event.target.value]; if (p) change(doc => { doc.spec.sheet = p[1]; }); });
     all('input[data-spec]').forEach(node => node.addEventListener('change', () => {
       change(doc => { doc.spec = M.normalizeSpec({...doc.spec, [node.dataset.spec]: node.value === '' ? doc.spec[node.dataset.spec] : node.value}); });
       node.value = app.doc.spec[node.dataset.spec];
@@ -472,6 +485,7 @@
     });
     $('aiGenerate').addEventListener('click', generate);
     prompts = CS.prompts.create({app, $, make, toast, friendly, dateText, touched, render});
+    designs = CS.designs.create({app, $, make, toast, change, touched, render, generate, isBusy: () => busyAi});
 
     const face = () => app.doc.faces[app.face];
     $('bgColor').addEventListener('input', event => { app.begin(); face().color = event.target.value; if (app.face === 'spine') face().auto = false; app.live(); });

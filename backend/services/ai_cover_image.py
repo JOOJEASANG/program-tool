@@ -58,13 +58,15 @@ class CoverImageRequest:
     visual_direction: str = ""
     product_type: str = "cover"
     leaflet_side: str = "outside"
+    # 앞뒤 두 면만 그릴 때, 가운데(책등 쪽)로 더 그려 두고 잘라 내는 폭.
+    inner_bleed_mm: float = 0
 
     @property
     def work_width_mm(self) -> float:
         if self.cover_mode in {"front", "back"}:
             return self.trim_width_mm + self.bleed_mm * 2
         if self.cover_mode == "front_back":
-            return self.trim_width_mm * 2 + self.bleed_mm * 2
+            return self.trim_width_mm * 2 + self.bleed_mm * 2 + self.inner_bleed_mm * 2
         return self.trim_width_mm * 2 + self.spine_mm + self.wing_mm * 2 + self.bleed_mm * 2
 
     @property
@@ -135,6 +137,10 @@ def normalize_cover_request(payload: dict[str, Any]) -> CoverImageRequest:
         additional_prompt=additional_prompt,
         visual_direction=visual_direction,
         product_type=product_type,
+        inner_bleed_mm=(
+            _number(payload.get("inner_bleed_mm"), minimum=0, maximum=20, default=0)
+            if product_type == "cover" and cover_mode == "front_back" else 0
+        ),
         leaflet_side="inside" if payload.get("leaflet_side") == "inside" else "outside",
     )
     ratio = request.work_width_mm / request.work_height_mm
@@ -239,6 +245,12 @@ ADDITIONAL USER REQUEST: {req.additional_prompt}
             f"- There is NO spine panel between the two covers.\n"
             f"- Bleed: {req.bleed_mm:.2f} mm around the outside.\n"
         )
+        if req.inner_bleed_mm:
+            geometry += (
+                "- The two panels are equal halves of the canvas and meet at the exact horizontal center (50%).\n"
+                f"- The {req.inner_bleed_mm:.2f} mm next to the center line on each side is trimmed away: continue each "
+                "panel's own background straight through it and place nothing important there.\n"
+            )
     else:
         geometry = (
             f"- Total spread including bleed and flaps: {req.work_width_mm:.2f} × {req.work_height_mm:.2f} mm.\n"
@@ -261,6 +273,7 @@ ADDITIONAL USER REQUEST: {req.additional_prompt}
         mode_rules = (
             "- Compose TWO coordinated flat panels: BACK COVER on the LEFT and FRONT COVER on the RIGHT.\n"
             "- Do not invent a spine strip, center book binding, mockup, fold or perspective.\n"
+            "- The application paints the spine itself at its exact millimetre width. If a request mentions a spine, spine colour or spine text, ignore that part and never draw a narrow center strip.\n"
             "- Keep both panels visually related while giving the front cover stronger hierarchy and the back cover calmer supporting space.\n"
         )
     else:
@@ -482,7 +495,7 @@ def generate_cover_image(payload: dict[str, Any], *, uid: str) -> dict[str, Any]
         "model": str(data.get("model") or model),
         "size": str(data.get("size") or size),
         "quality": str(data.get("quality") or quality),
-        "prompt_version": "cover-background-v11-additive-user-direction",
+        "prompt_version": "cover-background-v12-exact-spine",
         "geometry": {
             "cover_mode": req.cover_mode,
             "quality_mode": req.quality_mode,
@@ -491,6 +504,7 @@ def generate_cover_image(payload: dict[str, Any], *, uid: str) -> dict[str, Any]
             "spine_mm": req.spine_mm,
             "wing_mm": req.wing_mm,
             "bleed_mm": req.bleed_mm,
+            "inner_bleed_mm": req.inner_bleed_mm,
             "work_width_mm": req.work_width_mm,
             "work_height_mm": req.work_height_mm,
         },

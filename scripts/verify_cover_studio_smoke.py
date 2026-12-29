@@ -31,7 +31,7 @@ def close(actual, expected, what):
         raise SystemExit(f"{what}: {actual}, 기대값 {expected}")
 
 
-def main(spread_path, faces_path):
+def main(spread_path, faces_path, design_path):
     with fitz.open(spread_path) as spread:
         assert len(spread) == 1
         page = spread[0]
@@ -46,8 +46,14 @@ def main(spread_path, faces_path):
         assert len(faces) == 3
         for page, width, name in zip(faces, (210, 10, 210), ("앞표지", "책등", "뒷표지")):
             boxes(page, (width + 26, 323), (width, 297), name)
+    with fitz.open(design_path) as design:
+        # 책등 10mm는 213~223mm. AI 그림 가운데의 빨간 띠는 어디에도 보이지 않아야 합니다.
+        pix = design[0].get_pixmap(dpi=254, alpha=False)
+        for x_mm, expected, what in ((212.5, (0xDD, 0xEE, 0xDD), "책등 왼쪽 뒷표지"), (213.5, (0x23, 0x52, 0x82), "책등 왼쪽 끝"),
+                                     (222.5, (0x23, 0x52, 0x82), "책등 오른쪽 끝"), (223.5, (0xF0, 0xE0, 0xC0), "책등 오른쪽 앞표지")):
+            close(pix.pixel(int(x_mm * 10), 60), expected, what)
     print("표지 PDF 확인 완료")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

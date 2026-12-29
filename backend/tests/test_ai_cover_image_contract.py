@@ -57,7 +57,7 @@ def test_generate_cover_image_uses_stable_image_contract(monkeypatch):
     assert max(width, height) / min(width, height) <= 3
     assert result["model"] == "gpt-image-2"
     assert result["image_base64"] == "ZmFrZS1wbmc="
-    assert result["prompt_version"] == "cover-background-v11-additive-user-direction"
+    assert result["prompt_version"] == "cover-background-v12-exact-spine"
 
 
 def test_timeout_env_is_clamped(monkeypatch):
@@ -127,6 +127,22 @@ def test_front_back_mode_uses_two_panel_geometry_without_spine():
     assert "PAIRED FRONT AND BACK COVERS" in prompt
     assert "BACK COVER on the LEFT" in prompt
     assert "NO spine panel" in prompt
+
+
+def test_front_back_mode_trims_the_strip_next_to_the_center_line():
+    payload = {"cover_mode": "front_back", "trim_width_mm": 210, "trim_height_mm": 297, "bleed_mm": 3,
+               "style_request": "minimal", "inner_bleed_mm": 5}
+    req = ai_cover_image.normalize_cover_request(payload)
+    assert req.work_width_mm == 436
+    prompt = ai_cover_image.build_cover_prompt(req)
+    assert "exact horizontal center (50%)" in prompt
+    assert "5.00 mm next to the center line" in prompt
+    assert "paints the spine itself" in prompt
+    width, height = map(int, ai_cover_image.choose_image_size(req).split("x"))
+    assert abs(width / height - 436 / 303) < 0.02
+    # 한 면이나 책등까지 이어 그리는 방식에는 적용하지 않습니다.
+    for mode in ("front", "back", "spread"):
+        assert ai_cover_image.normalize_cover_request({**payload, "cover_mode": mode}).inner_bleed_mm == 0
 
 
 def test_default_ai_cover_quality_is_medium(monkeypatch):

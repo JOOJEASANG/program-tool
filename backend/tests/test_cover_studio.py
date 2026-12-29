@@ -4,7 +4,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "app")
+MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "designs", "app")
 
 
 def read(path):
@@ -23,7 +23,8 @@ def test_geometry_checks_ai_request_and_old_gallery_behavior():
 
 
 def test_every_control_used_by_the_app_exists_once():
-    page, app = read("ai-design-maker/index.html"), read("js/cover-studio/app.js") + read("js/cover-studio/prompts.js")
+    page, app = read("ai-design-maker/index.html"), "".join(
+        read(f"js/cover-studio/{name}.js") for name in ("app", "prompts", "designs"))
     ids = re.findall(r'\bid="([^"]+)"', page)
     assert len(ids) == len(set(ids))
     used = set(re.findall(r"\$\('([A-Za-z]+)'\)", app))
@@ -91,6 +92,15 @@ def test_ai_goes_to_the_long_running_address_and_warns_about_cost():
     assert '"/ai-design-maker/cover-background"' in router
 
 
+def test_paper_thickness_matches_the_spine_calculator():
+    papers = dict(re.findall(r"(\w+): \['[^']+', (\.\d+)\]", read("js/cover-studio/model.js")))
+    calculator = dict(re.findall(r"(\w+):\s+\{ label: '[^']+', family: '[^']+', gsm: \d+,\s+caliper: ([\d.]+)",
+                                 read("js/print-checker/spine-calculator-v2.js")))
+    assert len(papers) == 9
+    for key, thickness in papers.items():
+        assert float(thickness) == float(calculator[key]), key
+
+
 def test_bleed_tool_is_protected_like_the_cover_program():
     for path in ("js/app-boot-guard.js", "js/firebase-config.js", "js/sw-register.js"):
         assert "/ai-design-maker/bleed.html" in read(path), path
@@ -101,5 +111,5 @@ def test_bleed_tool_is_protected_like_the_cover_program():
 def test_manual_describes_the_new_program():
     manual = read("js/program-manuals/ai-design-maker.js")
     for marker in ("name:'표지 디자인 제작'", "앞표지와 뒷표지를 따로 작업하기", "책등", "색이 전송됩니다",
-                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다", "label:'내 프롬프트'", "30개까지 보관"):
+                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다", "label:'내 프롬프트'", "title:'심플한 디자인 고르기'", "단색으로 정확히", "30개까지 보관"):
         assert marker in manual

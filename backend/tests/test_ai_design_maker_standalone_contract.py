@@ -53,5 +53,5 @@ def test_ai_design_maker_guardrails_preserve_professional_style_diversity():
     ai_js = (ROOT / "js" / "cover-studio" / "ai.js").read_text(encoding="utf-8")
     backend = (ROOT / "backend/services/ai_cover_image.py").read_text(encoding="utf-8")
     assert "Do not force pale colors, blue waves, photography or a geometric template" in backend
-    assert "additional_prompt: ai.request" in ai_js
+    assert "additional_prompt: requestFor(doc)" in ai_js
     assert "visual_direction: direction.join" in ai_js
