@@ -41,11 +41,12 @@
   }
   function facesFor(target) { return target === 'spread' ? M.FACES : [target]; }
   async function buildRequest(doc) {
+    if (doc.ai.target === 'spine') throw new Error('책등은 표지 디자인 고르기에서 정확한 규격으로 적용해 주세요.');
     const {ai, spec} = doc, geo = M.geometry(spec), target = ai.target, pair = paired(doc), preset = PRESETS[ai.preset] || PRESETS.other;
     const words = doc.items.filter(i => i.type === 'text' && !i.hidden && facesFor(target).includes(i.face))
       .map(i => i.text.trim().replace(/\s+/g, ' ')).filter(Boolean).join(' / ').slice(0, 600);
     const direction = [TITLE[ai.title], 'Follow explicit front/back composition, specified proportions, position and exact palette before generic style defaults. If a requested area must be blank, keep it uniformly clean. Do not invent decorative elements. Keep fine edges and smooth gradients free of artifacts.'];
-    const other = target === 'front' ? 'back' : 'front', twin = target !== 'spread' && ai.match && doc.faces[other].art;
+    const other = target === 'front' ? 'back' : 'front', twin = ['front', 'back'].includes(target) && ai.match && doc.faces[other].art;
     if (twin) {
       const asset = CS.assets.get(twin.asset), before = doc.made.find(m => m.asset === twin.asset);
       if (asset) direction.push(`This cover must look like a pair with the existing ${other.toUpperCase()} cover. Match its palette: ${(await CS.assets.palette(asset)).join(', ')}.`);
@@ -62,6 +63,7 @@
     };
   }
   function supported(doc) {
+    if (doc.ai.target === 'spine') return false;
     const geo = M.geometry(doc.spec), half = paired(doc) && M.pairBox(geo, 'front');
     const r = half ? {w: half.w * 2, h: half.h} : doc.ai.target === 'spread' ? geo.work : M.viewRegion(geo, doc.ai.target);
     return r.w / r.h >= 1 / 3 && r.w / r.h <= 3;

@@ -36,7 +36,8 @@
       if (!cache.has(id)) cache.set(id, await sourceFor(lib, out, asset));
       return cache.get(id);
     };
-    const views = layout === 'faces' ? ['front', ...(geo.faces.spine ? ['spine'] : []), 'back'] : ['spread'];
+    const views = layout === 'faces' ? ['front', ...(geo.faces.spine ? ['spine'] : []), 'back'] : [layout];
+    if (views.some(view => view !== 'spread' && !geo.faces[view])) throw new Error('저장할 면이 없습니다. 규격을 확인해 주세요.');
     for (const view of views) {
       progress(view === 'spread' ? '펼침 표지를 만들고 있습니다.' : M.FACE_NAMES[view] + '를 만들고 있습니다.');
       await drawPage(out, lib, doc, geo, view, marks ? SLUG : 0, embed);
@@ -143,12 +144,11 @@
 
   /* 완성된 PDF를 그대로 그려 저장하므로 PNG도 인쇄본과 같은 모습입니다. */
   async function png(doc, {view = 'spread', dpi = 300, progress = () => {}} = {}) {
-    const blob = await pdf(doc, {layout: view === 'spread' ? 'spread' : 'faces', progress});
+    const blob = await pdf(doc, {layout: view, progress});
     progress('PNG로 바꾸고 있습니다.');
     const file = await A.openPdf(blob);
     try {
-      const geo = M.geometry(doc.spec), order = ['front', ...(geo.faces.spine ? ['spine'] : []), 'back'];
-      const page = await file.getPage(view === 'spread' ? 1 : order.indexOf(view) + 1), size = page.getViewport({scale: 1});
+      const page = await file.getPage(1), size = page.getViewport({scale: 1});
       const scale = Math.min(dpi / 72, Math.sqrt(60_000_000 / (size.width * size.height)));
       const outputDpi = Math.floor(scale * 72 + .00001);
       const raw = await A.toBlob(await A.renderPage(page, outputDpi / 72), 'image/png');

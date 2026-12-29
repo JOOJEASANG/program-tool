@@ -130,6 +130,7 @@
     const {doc} = app, geo = M.geometry(doc.spec), item = app.selected()[0];
     tabs($('viewTabs'), [['spread', '전체 펼침'], ...geo.order.map(f => [f, M.FACE_NAMES[f]])], app.view, view => {
       app.view = view; app.zoom = 1;
+      if (app.tool === 'ai' && app.doc.ai.target !== view) { app.doc.ai.target = view; touched(); }
       if (view !== 'spread') { app.face = view; app.sel = new Set(app.selected().filter(i => i.face === view).map(i => i.id)); }
       render();
     });
@@ -160,21 +161,27 @@
     $('spineResult').textContent = `책등 ${geo.spine}mm = 내지 ${Math.ceil(spec.pages / 2)}장 × ${spec.sheet}mm${spec.allow ? ` + ${spec.allow}mm` : ''}`;
   }
   function syncAi() {
-    const {ai, faces, design} = app.doc, {spine} = M.geometry(app.doc.spec), name = {front: '앞표지', back: '뒷표지', spread: '전체 표지'}[ai.target];
+    const {ai, faces, design} = app.doc, {spine} = M.geometry(app.doc.spec), name = {front: '앞표지', back: '뒷표지', spine: '책등', spread: '전체 표지'}[ai.target];
+    const spineOnly = ai.target === 'spine';
+    document.querySelector('[data-ai="target"] button[value="spine"]').disabled = !spine;
+    if (spineOnly && !spine) { ai.target = 'front'; return syncAi(); }
+    ['preset','request','title','quality'].forEach(key => { document.querySelector(`[data-ai="${key}"]`).closest('.cs-field').hidden = spineOnly; });
+    $('recommendOpen').hidden = spineOnly; $('promptKeep').parentElement.hidden = spineOnly;
     ['target', 'title', 'quality', 'preset'].forEach(key => press(document.querySelector(`[data-ai="${key}"]`), ai[key]));
     setValue($('aiRequest'), ai.request);
     press(document.querySelector('[data-ai="spine"]'), ai.spine);
     $('aiSpineRow').hidden = ai.target !== 'spread' || !spine;
     const chosen = design && CS.designs.find(design.key);
-    $('designNow').hidden = !chosen; $('designNow').textContent = chosen ? `고른 디자인: ${chosen.name}` : '';
+    $('designNow').hidden = !chosen; $('designNow').textContent = chosen ? `최근 고른 디자인: ${chosen.name}` : '';
     const other = ai.target === 'front' ? 'back' : 'front';
-    $('aiMatchRow').hidden = ai.target === 'spread' || !faces[other].art;
+    $('aiMatchRow').hidden = ai.target === 'spread' || spineOnly || !faces[other].art;
     $('aiMatchText').textContent = (other === 'front' ? '앞표지와' : '뒷표지와') + ' 어울리게';
     document.querySelector('input[data-ai="match"]').checked = ai.match;
     if (!busyAi) {
-      $('aiGenerate').disabled = false; $('aiGenerate').textContent = name + ' 디자인 만들기';
+      $('aiGenerate').disabled = false; $('aiGenerate').textContent = spineOnly ? '책등 디자인 고르기' : name + ' 디자인 만들기';
       $('aiNote').textContent = `누를 때마다 AI 사용 1회가 차감됩니다. ${CS.ai.paired(app.doc) ? `앞뒤 배경이 바뀌고, 책등은 ${spine}mm 폭 그대로 단색으로 칠합니다.` : ai.target === 'spread' ? '앞표지·책등·뒷표지 배경이 모두 바뀝니다.' : `${name} 배경만 바뀝니다.`} 요청 내용과 표지 문구는 외부 AI 이미지 서비스로 전송됩니다.`;
     }
+    if (spineOnly && !busyAi) $('aiNote').textContent = '책등은 정확한 폭으로 벡터 색과 문구를 적용합니다. AI 사용 횟수가 차감되지 않으며 앞·뒷표지는 유지됩니다.';
     const made = app.doc.made.filter(m => A.get(m.asset));
     $('madeBox').hidden = !made.length;
     const key = made.map(m => m.asset).join() + ai.target + JSON.stringify(faces);
@@ -189,7 +196,13 @@
       const cell = make('div'), more = make('button', 'cs-made-more', '프롬프트');
       more.type = 'button'; more.setAttribute('aria-label', '이 디자인의 프롬프트 보기');
       more.addEventListener('click', () => prompts.showMade(m));
-      cell.append(b, more);
+      const actions = make('div', 'cs-made-actions'), del = make('button', 'cs-made-more cs-made-delete', '삭제');
+      del.type = 'button'; del.setAttribute('aria-label', '만든 디자인 삭제');
+      del.addEventListener('click', () => {
+        if (!confirm('만든 디자인 목록에서 삭제할까요? 현재 표지에 적용된 배경과 저장한 프롬프트는 유지됩니다.')) return;
+        app.doc.made = app.doc.made.filter(row => row.asset !== m.asset); touched(); render(); toast('만든 디자인을 목록에서 삭제했습니다.');
+      });
+      actions.append(more, del); cell.append(b, actions);
       return cell;
     }));
   }
@@ -354,7 +367,7 @@
     const asset = A.get(m.asset);
     if (!asset) return;
     const spine = app.doc.faces.spine;
-    const follow = spine.auto && (m.pair || (m.target !== 'spread' && !spine.art && (m.target === 'front' || !app.doc.faces.front.art)));
+    const follow = spine.auto && m.pair;
     const tone = follow ? await (m.tone ? A.nearColor(asset, m.tone) : A.deepColor(asset)).catch(() => m.tone || '') : '';
     change(doc => {
       facesOf(m).forEach(f => { doc.faces[f].art = {asset: m.asset, scope: m.pair ? 'pair' : m.target === 'spread' ? 'spread' : 'face', zoom: 1, dx: 0, dy: 0}; });
@@ -367,6 +380,7 @@
   }
   async function generate() {
     if (busyAi) return;
+    if (app.doc.ai.target === 'spine') { designs.open('spine'); return; }
     if (!CS.ai.supported(app.doc)) return toast('이 비율로는 AI 디자인을 만들 수 없습니다. 규격을 확인해 주세요.', true);
     const {target, tone} = app.doc.ai, sent = M.normalizePrompt(app.doc.ai), started = Date.now();
     // 요청에 아직 남아 있는 색일 때만 책등 색으로 씁니다.
@@ -425,6 +439,9 @@
     stage.finishEdit();
     const found = M.check(app.doc, id => A.get(id), T.layout);
     $('exportState').textContent = '';
+    const hasSpine = Boolean(M.geometry(app.doc.spec).spine);
+    $('exportSpineRow').hidden = !hasSpine;
+    if (!hasSpine && document.querySelector('input[name="layout"][value="spine"]').checked) document.querySelector('input[name="layout"][value="spread"]').checked = true;
     $('checkList').replaceChildren(...(found.length ? found.map(row => {
       const li = make('li', row.level);
       if (!row.item && !row.face) { li.textContent = row.message; return li; }
@@ -443,8 +460,8 @@
     const button = $(kind === 'pdf' ? 'exportPdf' : 'exportPng'), layout = document.querySelector('input[name="layout"]:checked').value;
     const name = app.doc.name.trim() || '표지', progress = text => { $('exportState').textContent = text; };
     const ok = await working(button, '만드는 중…', async () => {
-      if (kind === 'pdf') CS.exporter.download(await CS.exporter.pdf(app.doc, {layout, marks: $('markOn').checked, progress}), `${name}${layout === 'faces' ? '_면별' : '_펼침'}.pdf`);
-      else for (const view of layout === 'faces' ? M.geometry(app.doc.spec).order : ['spread']) {
+      if (kind === 'pdf') CS.exporter.download(await CS.exporter.pdf(app.doc, {layout, marks: $('markOn').checked, progress}), `${name}${layout === 'faces' ? '_면별' : layout === 'spread' ? '_펼침' : '_' + M.FACE_NAMES[layout]}.pdf`);
+      else for (const view of layout === 'faces' ? M.geometry(app.doc.spec).order : [layout]) {
         const {blob, dpi} = await CS.exporter.png(app.doc, {view, progress});
         CS.exporter.download(blob, `${name}_${view === 'spread' ? '펼침' : M.FACE_NAMES[view]}_${dpi}dpi.png`);
       }
@@ -478,7 +495,7 @@
         const value = event.target.closest('button')?.value;
         if (!value) return;
         app.doc.ai[key] = value;
-        if (key === 'target' && app.view !== 'spread' && value !== app.view) app.view = value;
+        if (key === 'target') { app.view = value; app.zoom = 1; app.sel.clear(); }
         if (key === 'target' && value !== 'spread') app.face = value;
         touched(); render();
       });

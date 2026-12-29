@@ -9,7 +9,7 @@
   <title>표지 디자인 제작 · Program Studio</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="/css/program-manual-home-modal.css?v=20260918-1">
-  <link rel="stylesheet" href="/css/cover-studio.css?v=20261229-2">
+  <link rel="stylesheet" href="/css/cover-studio.css?v=20261229-3">
 </head>
 <body>
   <svg class="cs-sprite" aria-hidden="true" width="0" height="0">
@@ -89,7 +89,7 @@
         <p class="cs-note cs-design-now" id="designNow" hidden></p>
         <div class="cs-field"><span id="aiTargetLabel">어디를 채울까요?</span>
           <div class="cs-seg" data-ai="target" role="group" aria-labelledby="aiTargetLabel">
-            <button type="button" value="front">앞표지</button><button type="button" value="back">뒷표지</button><button type="button" value="spread">전체</button>
+            <button type="button" value="front">앞표지</button><button type="button" value="back">뒷표지</button><button type="button" value="spine">책등</button><button type="button" value="spread">전체</button>
           </div>
         </div>
         <div class="cs-field" id="aiSpineRow"><span id="aiSpineLabel">책등</span>
@@ -253,6 +253,7 @@
       <label><input type="radio" name="layout" value="spread" checked><span><strong>펼침 한 장</strong><small>뒷표지·책등·앞표지를 이어서. 무선 제본 표지용</small></span></label>
       <label><input type="radio" name="layout" value="faces"><span><strong>면마다 따로</strong><small>앞표지·책등·뒷표지를 한 쪽씩, 각각 도련 포함</small></span></label>
     </div>
+    <div class="cs-choice" role="radiogroup" aria-label="한 면만 저장"><label><input type="radio" name="layout" value="front"><span><strong>앞표지만</strong></span></label><label><input type="radio" name="layout" value="back"><span><strong>뒷표지만</strong></span></label><label id="exportSpineRow"><input type="radio" name="layout" value="spine"><span><strong>책등만</strong></span></label></div>
     <label class="cs-check"><input type="checkbox" id="markOn"><span>재단선·책등 접는 선 표시 넣기 (도련 바깥)</span></label>
     <h3>출력 전 확인</h3>
     <ul class="cs-checks" id="checkList"></ul>
@@ -264,6 +265,7 @@
   <dialog class="cs-dialog cs-dialog-design" id="designDialog" aria-labelledby="designTitle">
     <section id="designPick">
       <header class="cs-dialog-head"><h2 id="designTitle">디자인 고르기</h2><button type="button" class="cs-btn" id="designClose">닫기</button></header>
+      <div class="cs-field cs-gallery-target"><span>적용할 면</span><div class="cs-seg" id="designTarget" role="group" aria-label="디자인 적용할 면"></div></div>
       <div class="cs-chips" id="designGroups" role="group" aria-label="디자인 종류"></div>
       <label class="cs-field"><span>디자인 검색</span><input type="search" id="designSearch" placeholder="예: 교회, 파스텔, 도형, 간호"></label>
       <div class="cs-designs" id="designList"></div>
@@ -272,6 +274,7 @@
     </section>
     <section id="designEdit" hidden>
       <header class="cs-dialog-head"><h2 id="designEditTitle"></h2><button type="button" class="cs-btn" id="designBack">다른 디자인 보기</button></header>
+      <div class="cs-field cs-gallery-target"><span>적용할 면</span><div class="cs-seg" id="designEditTarget" role="group" aria-label="디자인 적용할 면"></div></div>
       <div class="cs-design-edit">
         <div class="cs-design-look"><div id="designPreview"></div><p class="cs-note" id="designSpine"></p></div>
         <div>
@@ -280,7 +283,7 @@
             <label class="cs-field"><span>부제목 <small>없으면 비워 두세요</small></span><input type="text" id="designSub" maxlength="120" autocomplete="off"></label>
             <label class="cs-field"><span>기관·회사 이름 <small>없으면 비워 두세요</small></span><input type="text" id="designOrg" maxlength="60" autocomplete="off"></label>
           </div>
-          <label class="cs-check"><input type="checkbox" id="designWords"><span>제목과 이름을 표지에 놓기</span></label>
+          <label class="cs-check" id="designWordsRow"><input type="checkbox" id="designWords"><span>제목과 이름을 표지에 놓기</span></label>
           <label class="cs-field" id="designSubjectRow"><span>그림 소재</span><input type="text" id="designSubject" maxlength="60" autocomplete="off"></label>
           <div class="cs-field"><span id="designColorLabel">색</span>
             <div class="cs-palettes" id="designPalettes" role="group" aria-label="색 묶음"></div>
@@ -290,7 +293,7 @@
               <label id="designPointRow"><input type="color" id="designPoint"><span>포인트색</span></label>
             </div>
           </div>
-          <details class="cs-design-prompt"><summary>프롬프트 보기·고치기</summary>
+          <details class="cs-design-prompt" id="designPromptRow"><summary>프롬프트 보기·고치기</summary>
             <label class="cs-field"><span>AI에게 보낼 요청</span><textarea id="designRequest" rows="8" maxlength="2000"></textarea></label>
             <button type="button" class="cs-btn" id="designReset">처음 문장으로</button>
           </details>
@@ -303,7 +306,8 @@
 
   <dialog class="cs-dialog cs-dialog-design" id="recommendDialog" aria-labelledby="recommendTitle">
     <header class="cs-dialog-head"><h2 id="recommendTitle">추천 프롬프트</h2><button type="button" class="cs-btn" id="recommendClose">닫기</button></header>
-    <p class="cs-note">용도별로 골라 요청 문장을 확인하고 적용하세요. 선택만으로는 AI 사용 횟수가 차감되지 않습니다.</p>
+    <p class="cs-note">용도별로 골라 요청 문장을 확인하고 적용하세요. 선택만으로는 AI 사용 횟수가 차감되지 않습니다. 책등만 디자인하려면 표지 디자인 고르기를 이용하세요.</p>
+    <div class="cs-field cs-gallery-target"><span>적용할 면</span><div class="cs-seg" id="recommendTarget" role="group" aria-label="프롬프트 적용할 면"></div></div>
     <div class="cs-chips" id="recommendGroups" role="group" aria-label="프롬프트 종류"></div>
     <label class="cs-field"><span>프롬프트 검색</span><input type="search" id="recommendSearch" placeholder="예: 교회, 수채화, 여백, 네이비"></label>
     <p class="cs-note" id="recommendCount" role="status"></p>
@@ -344,17 +348,17 @@
   <script defer src="/js/pdf-read-options.js?v=20261224-5"></script>
   <script defer src="/js/firebase-config.js"></script>
   <script defer src="/js/program-manuals/home-modal.js?v=20261223-2"></script>
-  <script defer src="/js/cover-studio/model.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/text.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/assets.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/stage.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/ai.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/export.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/store.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/prompt-catalog.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/prompts.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/design-list.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/designs.js?v=20261229-2"></script>
-  <script defer src="/js/cover-studio/app.js?v=20261229-2"></script>
+  <script defer src="/js/cover-studio/model.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/text.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/assets.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/stage.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/ai.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/export.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/store.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/prompt-catalog.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/prompts.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/design-list.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/designs.js?v=20261229-3"></script>
+  <script defer src="/js/cover-studio/app.js?v=20261229-3"></script>
 </body>
 </html>

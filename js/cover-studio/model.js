@@ -184,7 +184,7 @@
       ...(safeId(m.preset) ? normalizePrompt(m) : {request: normalizePrompt(m).request})
     }));
     const ai = raw.ai || {};
-    doc.ai = {...normalizePrompt(ai), target: oneOf(ai.target, ['front', 'back', 'spread'], 'front'), match: ai.match !== false,
+    doc.ai = {...normalizePrompt(ai), target: oneOf(ai.target, ['front', 'back', 'spine', 'spread'], 'front'), match: ai.match !== false,
       spine: ai.spine === 'flow' ? 'flow' : 'solid', tone: color(ai.tone, '')};
     doc.design = normalizeDesign(raw.design);
     return doc;
