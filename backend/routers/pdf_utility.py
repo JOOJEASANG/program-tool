@@ -14,6 +14,7 @@ from PIL import Image
 from flask import Blueprint, Response, jsonify, request
 
 from utils.auth import require_auth
+from utils.pdf_open import open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -138,7 +139,7 @@ def _download_storage_pdf(uid: str, path: str) -> bytes:
 
 def _open_pdf(data: bytes) -> fitz.Document:
     try:
-        document = fitz.open(stream=data, filetype="pdf")
+        document = open_pdf(data)
     except Exception as exc:
         raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
     return _validate_open_document(document)
@@ -146,7 +147,7 @@ def _open_pdf(data: bytes) -> fitz.Document:
 
 def _open_pdf_path(path: str | Path) -> fitz.Document:
     try:
-        document = fitz.open(str(path))
+        document = open_pdf(path)
     except Exception as exc:
         raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
     return _validate_open_document(document)

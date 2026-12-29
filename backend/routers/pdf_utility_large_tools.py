@@ -11,6 +11,7 @@ from flask import Blueprint, jsonify, request
 
 from services.pdf_blank_pages import is_blank_page
 from utils.auth import require_auth
+from utils.pdf_open import open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -81,7 +82,7 @@ def remove_blank_storage(uid):
                 return _error("PDF 한 파일은 최대 500MB까지 처리할 수 있습니다.", 413, "PDF_UTILITY_FILE_TOO_LARGE")
 
             try:
-                source = fitz.open(str(source_path))
+                source = open_pdf(source_path)
             except Exception:
                 return _error("유효한 PDF 파일이 아닙니다.", 400, "PDF_UTILITY_INVALID_PDF")
             output = fitz.open()

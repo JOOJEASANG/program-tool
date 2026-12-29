@@ -22,6 +22,7 @@ from services.pdf_advanced_sheet_layout import (
     request_uses_sheet_layout,
 )
 from utils.auth import require_auth
+from utils.pdf_open import ensure_unlocked, open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -70,6 +71,8 @@ def _validate_shape(req: PdfAdvancedProcessRequest, file_count: int) -> None:
 
 def _validate_documents(req: PdfAdvancedProcessRequest, docs: list[fitz.Document]) -> None:
     _validate_shape(req, len(docs))
+    for doc in docs:
+        ensure_unlocked(doc)
     for page in req.pages:
         if page.excluded:
             continue
@@ -90,7 +93,7 @@ def _validate_bytes(req: PdfAdvancedProcessRequest, files: list[bytes]) -> None:
             if total > MAX_TOTAL_PDF_BYTES:
                 raise ValueError("전체 파일 용량은 최대 800 MB까지 처리할 수 있습니다")
             try:
-                docs.append(fitz.open(stream=data, filetype="pdf"))
+                docs.append(open_pdf(data))
             except Exception as exc:
                 raise ValueError("유효한 PDF 파일이 아닙니다") from exc
         _validate_documents(req, docs)
@@ -111,7 +114,7 @@ def _validate_paths(req: PdfAdvancedProcessRequest, paths: list[Path]) -> None:
             if total > MAX_TOTAL_PDF_BYTES:
                 raise ValueError("전체 파일 용량은 최대 800 MB까지 처리할 수 있습니다")
             try:
-                docs.append(fitz.open(str(path)))
+                docs.append(open_pdf(path))
             except Exception as exc:
                 raise ValueError("유효한 PDF 파일이 아닙니다") from exc
         _validate_documents(req, docs)

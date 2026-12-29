@@ -17,6 +17,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from services.ai_bleed_outpainting import AI_MAX_PAGES
 from services.preflight_svc import page_color_model
+from utils.pdf_open import open_pdf
 
 PT_PER_MM = 72.0 / 25.4
 MAX_PAGES = 80
@@ -27,6 +28,7 @@ EDGE_PX = 2
 OVERLAP_PX = 3
 IMAGE_MODES = {1: "L", 3: "RGB", 4: "CMYK"}
 MAX_IMAGE_PIXELS = 64_000_000
+IMAGE_TOO_LARGE_MESSAGE = "이미지 픽셀이 너무 많습니다. 파일을 분할해 주세요."
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 MODES = {"mirror", "edge", "ai"}
 AI_SIDES = {"all", "top", "bottom", "left", "right"}
@@ -53,7 +55,7 @@ def _input_pdf(source: bytes, filename: str):
         raise ValueError("비어 있는 파일입니다.")
     if ext == ".pdf":
         try:
-            doc = fitz.open(stream=content, filetype="pdf")
+            doc = open_pdf(content)
         except Exception as exc:
             raise ValueError("PDF를 열 수 없습니다. 정상 파일인지 확인해 주세요.") from exc
         if doc.needs_pass or doc.is_encrypted:
@@ -63,11 +65,12 @@ def _input_pdf(source: bytes, filename: str):
 
     try:
         with Image.open(io.BytesIO(content)) as input_img:
+            # The header is enough to refuse an oversized image before decoding it.
+            if input_img.width * input_img.height > MAX_IMAGE_PIXELS:
+                raise ValueError(IMAGE_TOO_LARGE_MESSAGE)
             input_img.verify()
         with Image.open(io.BytesIO(content)) as input_img:
             input_img = ImageOps.exif_transpose(input_img)
-            if input_img.width * input_img.height > MAX_IMAGE_PIXELS:
-                raise ValueError("이미지 픽셀이 너무 많습니다. 파일을 분할해 주세요.")
             if input_img.mode in {"RGBA", "LA"} or "transparency" in input_img.info:
                 rgba = input_img.convert("RGBA")
                 bg = Image.new("RGB", rgba.size, (255, 255, 255))
@@ -78,7 +81,10 @@ def _input_pdf(source: bytes, filename: str):
             original_pixels = image.size
             buf = io.BytesIO()
             image.save(buf, format="PNG", optimize=True)
-    except (UnidentifiedImageError, OSError) as exc:
+    except Image.DecompressionBombError as exc:
+        raise ValueError(IMAGE_TOO_LARGE_MESSAGE) from exc
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        # Pillow reports a damaged PNG chunk as SyntaxError.
         raise ValueError("이미지 파일을 읽을 수 없습니다.") from exc
     image_doc = fitz.open(stream=buf.getvalue(), filetype="png")
     try:
@@ -243,7 +249,7 @@ def extend_print_bleed(
         raise ValueError("AI 도련 적용 위치를 다시 선택해 주세요.")
     if fit_mode not in FIT_MODES:
         raise ValueError("크기 맞춤 방식을 다시 선택해 주세요.")
-    if not math.isfinite(float(bleed_mm)) or not 1 <= float(bleed_mm) <= 10:
+    if bleed_mm is None or not math.isfinite(float(bleed_mm)) or not 1 <= float(bleed_mm) <= 10:
         raise ValueError("도련은 1~10mm 사이로 입력해 주세요.")
     bleed_mm = float(bleed_mm)
     for dimension in (trim_width_mm, trim_height_mm):

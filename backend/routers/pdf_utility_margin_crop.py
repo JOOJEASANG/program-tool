@@ -10,6 +10,7 @@ import fitz
 from flask import Blueprint, request
 
 from utils.auth import require_auth
+from utils.pdf_open import open_pdf
 from routers.pdf_utility import (
     _clean_background_document,
     _delete_storage_paths,
@@ -154,7 +155,10 @@ def background_cleanup_crop_storage(uid):
         source = None
         output = None
         try:
-            source = fitz.open(str(source_path))
+            try:
+                source = open_pdf(source_path)
+            except Exception as exc:
+                raise ValueError("유효한 PDF 파일이 아닙니다.") from exc
             if source.is_encrypted:
                 raise ValueError("암호화된 PDF는 처리할 수 없습니다.")
             if source.page_count == 0:

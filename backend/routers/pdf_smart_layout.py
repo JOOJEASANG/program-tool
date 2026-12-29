@@ -17,6 +17,7 @@ from services.smart_print_layout_auto import build_auto_fill_layout_plan
 from services.smart_print_numbering import apply_layout_numbering, expand_layout_for_numbering
 from services.smart_print_trim import apply_trim_crop_marks, parse_trim_size
 from utils.auth import require_auth
+from utils.pdf_open import ensure_unlocked, open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -152,10 +153,11 @@ def _render_smart_result(uid, raw_settings, settings, trim_width_mm, trim_height
     try:
         for index, data in enumerate(file_bytes):
             try:
-                doc = fitz.open(str(data)) if isinstance(data, Path) else fitz.open(stream=data, filetype='pdf')
+                doc = open_pdf(data)
             except Exception as exc:
                 raise ValueError(f'유효한 PDF가 아닙니다: {filenames[index]}') from exc
             docs.append(doc)
+            ensure_unlocked(doc)
 
         render_docs, combined_docs = _prepare_separate_back_files(docs, settings.jobs, filenames)
         source_items, duplex = inspect_sources(render_docs, settings.jobs, filenames, settings.side_mode)

@@ -9,6 +9,7 @@ from pathlib import Path
 import fitz
 
 from services import pdf_fonts
+from utils.pdf_open import open_pdf
 
 MM_TO_PT = 72 / 25.4
 PT_TO_MM = 25.4 / 72
@@ -159,7 +160,7 @@ def tile_pdf_bytes(
         raise ValueError("재단선 인쇄 공간 확보를 위해 프린터 여백을 17mm 이하로 설정하세요.")
 
     try:
-        source = fitz.open(str(data)) if isinstance(data, Path) else fitz.open(stream=data, filetype="pdf")
+        source = open_pdf(data)
     except Exception as exc:
         raise ValueError("PDF 파일을 열 수 없습니다.") from exc
 

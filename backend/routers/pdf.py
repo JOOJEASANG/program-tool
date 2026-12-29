@@ -19,6 +19,7 @@ from flask import (
 from models.schemas import PdfProcessRequest
 from services.pdf_engine import process_pdf_bytes, process_pdf_paths
 from utils.auth import require_auth
+from utils.pdf_open import ensure_unlocked, open_pdf
 from utils.storage import get_bucket, get_request_id
 from utils.storage_delivery import upload_pdf_result
 
@@ -111,6 +112,8 @@ def _validate_request_shape(req: PdfProcessRequest, file_count: int) -> None:
 
 
 def _validate_page_references(req: PdfProcessRequest, docs: list[fitz.Document]) -> None:
+    for doc in docs:
+        ensure_unlocked(doc)
     for page in req.pages:
         if page.excluded or page.page_type in ("divider", "blank"):
             continue
@@ -236,7 +239,7 @@ def _validate_pdf_request(req: PdfProcessRequest, file_bytes_list: list[bytes]) 
                     f"전체 파일 용량은 최대 {_max_total_mb()} MB까지 처리할 수 있습니다"
                 )
             try:
-                docs.append(fitz.open(stream=data, filetype="pdf"))
+                docs.append(open_pdf(data))
             except Exception as exc:
                 raise ValueError("유효한 PDF 파일이 아닙니다") from exc
         _validate_page_references(req, docs)
@@ -251,7 +254,7 @@ def _invalid_pdf_names(file_bytes_list: list[bytes], filenames: list[str]) -> li
     for index, data in enumerate(file_bytes_list):
         document = None
         try:
-            document = fitz.open(stream=data, filetype="pdf")
+            document = open_pdf(data)
             if document.page_count < 1:
                 invalid.append(filenames[index])
         except Exception:
@@ -294,7 +297,7 @@ def _validate_pdf_paths(req: PdfProcessRequest, file_paths: list[str | Path]) ->
                     f"전체 파일 용량은 최대 {_max_total_mb()} MB까지 처리할 수 있습니다"
                 )
             try:
-                docs.append(fitz.open(str(path)))
+                docs.append(open_pdf(path))
             except Exception as exc:
                 raise ValueError("유효한 PDF 파일이 아닙니다") from exc
         _validate_page_references(req, docs)
