@@ -4,7 +4,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "designs", "app")
+MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompts", "design-list", "designs", "app")
 
 
 def read(path):
@@ -111,5 +111,5 @@ def test_bleed_tool_is_protected_like_the_cover_program():
 def test_manual_describes_the_new_program():
     manual = read("js/program-manuals/ai-design-maker.js")
     for marker in ("name:'표지 디자인 제작'", "앞표지와 뒷표지를 따로 작업하기", "책등", "색이 전송됩니다",
-                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다", "label:'내 프롬프트'", "title:'심플한 디자인 고르기'", "단색으로 정확히", "30개까지 보관"):
+                   "이미 완성된 파일에 도련만 추가하기", "RGB로 저장합니다", "label:'내 프롬프트'", "title:'표지 디자인 고르기'", "단색으로 정확히", "30개까지 보관"):
         assert marker in manual

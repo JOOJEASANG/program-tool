@@ -109,7 +109,7 @@ html[data-program="cover-studio"] .cs-rail button.on{background:var(--teal);colo
 .cs-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.cs-dialog-head h2{margin:0}
 .cs-design-now{margin:8px 0 18px}
 .cs-designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:12px;margin-bottom:14px}
-.cs-design{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 8px 9px;display:grid;gap:8px;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.3;color:var(--ink);cursor:pointer}
+.cs-design{word-break:keep-all;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 8px 9px;display:grid;gap:8px;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.3;color:var(--ink);cursor:pointer}
 .cs-design svg{display:block;width:100%;height:auto;box-shadow:0 1px 5px rgba(12,27,44,.2)}
 .cs-design:hover{border-color:var(--teal);color:#0b5c55}.cs-design.on{border-color:var(--teal);box-shadow:0 0 0 1.5px var(--teal)}
 .cs-design-edit{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:12px}

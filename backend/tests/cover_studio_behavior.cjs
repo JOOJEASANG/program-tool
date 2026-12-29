@@ -8,7 +8,7 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store', 'designs']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'design-list', 'designs']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
 const {model: M, ai: AI, store: S, designs: D, text: T, assets: A} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -106,7 +106,8 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   cover.ai.target = 'spread';
 
   // 디자인 고르기: 요청은 2,000자 안, 색과 소재가 모두 들어가고, 문구는 어떤 판형에서도 재단선과 책등 폭을 벗어나지 않습니다.
-  assert.ok(D.DESIGNS.length >= 20 && D.DESIGNS.length <= 30);
+  assert.ok(D.DESIGNS.length >= 90, `디자인 ${D.DESIGNS.length}개`);
+  for (const group of Object.keys(D.GROUPS)) assert.ok(D.DESIGNS.filter(d => d.group === group || d.also?.includes(group)).length >= 3, group);
   assert.equal(new Set(D.DESIGNS.map(d => d.key)).size, D.DESIGNS.length);
   const longWords = {title: '2027 지역문화예술교육 활성화 지원사업 연차보고서', sub: '함께 만든 열두 달의 기록과 앞으로의 과제', org: '푸른지역문화재단'};
   for (const design of D.DESIGNS) {

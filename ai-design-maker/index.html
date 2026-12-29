@@ -85,7 +85,7 @@
       <section data-panel="ai" hidden>
         <h1>AI 디자인</h1>
         <p class="cs-lead">디자인을 고르거나, 원하는 그림을 직접 적으세요.</p>
-        <button type="button" class="cs-btn go wide" id="designOpen">심플한 디자인 고르기</button>
+        <button type="button" class="cs-btn go wide" id="designOpen">표지 디자인 고르기</button>
         <p class="cs-note cs-design-now" id="designNow" hidden></p>
         <div class="cs-field"><span id="aiTargetLabel">어디를 채울까요?</span>
           <div class="cs-seg" data-ai="target" role="group" aria-labelledby="aiTargetLabel">
@@ -273,7 +273,7 @@
         <div class="cs-design-look"><div id="designPreview"></div><p class="cs-note" id="designSpine"></p></div>
         <div>
           <div id="designWordFields">
-            <label class="cs-field"><span>제목</span><input type="text" id="designName" maxlength="80" autocomplete="off" placeholder="예: 2027 지역문화 연차보고서"></label>
+            <label class="cs-field"><span>제목</span><input type="text" id="designName" maxlength="80" autocomplete="off"></label>
             <label class="cs-field"><span>부제목 <small>없으면 비워 두세요</small></span><input type="text" id="designSub" maxlength="120" autocomplete="off"></label>
             <label class="cs-field"><span>기관·회사 이름 <small>없으면 비워 두세요</small></span><input type="text" id="designOrg" maxlength="60" autocomplete="off"></label>
           </div>
@@ -334,6 +334,7 @@
   <script defer src="/js/cover-studio/export.js?v=20261229-1"></script>
   <script defer src="/js/cover-studio/store.js?v=20261229-1"></script>
   <script defer src="/js/cover-studio/prompts.js?v=20261229-1"></script>
+  <script defer src="/js/cover-studio/design-list.js?v=20261229-1"></script>
   <script defer src="/js/cover-studio/designs.js?v=20261229-1"></script>
   <script defer src="/js/cover-studio/app.js?v=20261229-1"></script>
 </body>
