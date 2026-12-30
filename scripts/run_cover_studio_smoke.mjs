@@ -267,7 +267,7 @@ try {
   const beforeFront = await doc();
   await page.click('#designOpen');
   await page.click('#designTarget button[value="front"]');
-  assert.equal(await page.locator('.cs-design').count(), 64);
+  assert.equal(await page.locator('.cs-design').count(), 96);
   assert.ok(await page.$$eval('#designList .cs-design', cards => cards.every(card => card.querySelectorAll('svg path, svg rect, svg circle').length > 4)));
   await page.click('#designGroups button[value="editorial"]');
   await page.click('.cs-design[value="ed-paper"]');

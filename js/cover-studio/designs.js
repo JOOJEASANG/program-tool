@@ -45,6 +45,8 @@
   function textItems(design, words, spec, raw, exact = false) {
     const c = colorsOf(design, raw), geo = M.geometry(spec), f = geo.faces.front, L = design.text, width = measurer(exact), out = [];
     const safe = Math.min(geo.safe, f.w / 5, f.h / 5), font = L.font || 'pretendard', bold = L.weight || 800;
+    // 가로로 긴 표지에서는 그림 크기에 맞춰 글자도 줄입니다. 기관 이름은 그림을 피해 왼쪽에 둡니다.
+    const flat = f.w / f.h >= .82, base = flat ? Math.min(f.w, f.h * .82) : Math.min(f.w, f.h);
     const x = Math.max(L.x * f.w, safe), w = Math.min((L.x + L.w) * f.w, f.w - safe) - x;
     const add = (role, text, size, y, look) => {
       const h = M.round(look.rows * size * look.line, 3);
@@ -65,7 +67,7 @@
       };
       const room = L.end ? Math.max(5, {top:end-Math.max(start,at),middle:2*Math.min(at-start,end-at),bottom:at-start}[L.v])
         : {top:f.h-safe-at-(org?f.w*.06:0),middle:f.h*.5,bottom:at-safe}[L.v];
-      let size = Math.min(f.w, f.h) * (L.size || .078), least = L.end ? 4*M.PT : Math.min(f.w,f.h)*.03;
+      let size = base * (L.size || .078), least = L.end ? 4*M.PT : base*.03;
       const maxRows = Math.max(3,title.split('\n').length);
       while (size > least && (count(size)>maxRows || plan(size).high>room)) size*=.94;
       size = Math.max(4, Math.floor(size/M.PT))*M.PT;
@@ -80,10 +82,10 @@
     }
     if (org) {
       const look={font:'pretendard',weight:L.orgWeight||700,gap:L.orgGap||0};
-      let size=Math.max(Math.min(f.w,f.h)*(L.orgSize||.027),L.end?2.6:3.2);
+      let size=Math.max(base*(L.orgSize||.027),L.end?2.6:3.2);
       while(size>2.4&&width(org,size,look)>w)size*=.94;
       const rows=T.wrap(org,w,t=>width(t,size,look)).length,h=size*1.3*rows,y=M.clamp(Math.max((L.orgY||.92)*f.h-h,below),safe,f.h-safe-h);
-      add('org',org,size,y,{...look,line:1.3,...(L.orgAlign?{align:L.orgAlign}:{}),color:inkOn(c[L.orgOn||L.on]),rows});
+      add('org',org,size,y,{...look,line:1.3,...(L.orgAlign&&!flat?{align:L.orgAlign}:{}),color:inkOn(c[L.orgOn||L.on]),rows});
     }
     return [...out, ...spineItems(title, org, geo, c, width)];
   }
@@ -112,8 +114,37 @@
   };
   let clipCount = 0;
   // 한 가지 도형 계산에서 미리보기와 인쇄용 PDF를 모두 만듭니다.
+  /* 도형이 차지하는 가로 범위. 양 끝에 닿는 땅·물결·바탕 면을 알아보는 데 씁니다. */
+  function reach([kind, ...a]) {
+    if (kind === 'r') return [a[0], a[0] + a[2]];
+    if (kind === 'c') return [a[0] - a[2], a[0] + a[2]];
+    const xs = kind === 'b' || kind === 's' ? a[0].flatMap(([, ...v]) => v.filter((_, i) => i % 2 === 0)) : a[0].map(p => p[0]);
+    return [Math.min(...xs), Math.max(...xs)];
+  }
+  /* 그림은 세로 표지(1 : 1.414)에 맞춰 그려져 있습니다. 가로로 긴 표지에서는 모양이 옆으로 퍼지지 않게 비율을 지킨 채 높이에 맞추고 오른쪽 아래에 붙입니다.
+     양 끝에 닿는 면(땅·물결·바탕)만 폭 전체로 늘립니다. 다르게 놓을 디자인은 design-list.js의 WIDE에 적습니다. */
+  function placements(design, face, box) {
+    const list = design[face] || [], tall = 297 / 210, right = box.x + box.w;
+    const grow = x => box.x + x * box.w;
+    if (box.w / box.h < .82) return list.map(shape => ({shape, X: grow, Y: y => box.y + y * box.h, u: box.w}));
+    const u = box.h / tall, Y = y => box.y + y * box.h, once = x => right - (1 - x) * u, count = Math.ceil(box.w / u - .001);
+    const ways = {
+      once: [once], grow: [grow],
+      left: [x => box.x + x * u],                                        // 왼쪽 끝에 붙임
+      center: [x => box.x + box.w / 2 + (x - .5) * u],                   // 가운데
+      split: [x => x < .5 ? box.x + x * u : once(x)],                    // 왼쪽 절반은 왼쪽에, 오른쪽 절반은 오른쪽에(테두리)
+      pull: [x => x <= .005 ? box.x + x * u : once(x)],                  // 왼쪽 끝에 닿은 점만 끝까지 당김
+      repeat: Array.from({length: count}, (_, k) => x => once(x) - k * u), // 왼쪽으로 이어 붙임
+      mirror: Array.from({length: count}, (_, k) => x => k % 2 ? right - (k + x) * u : once(x) - k * u) // 뒤집어 이어 붙임
+    };
+    const auto = ([a, b]) => a <= .005 && b >= .995 ? 'grow' : 'once';
+    return list.flatMap(shape => {
+      const span = reach(shape), way = typeof design.wide === 'function' ? design.wide(shape, span, auto(span)) : auto(span) === 'grow' ? 'grow' : design.wide || 'once';
+      return ways[way].filter(X => { const [a, b] = span.map(X); return Math.max(a, b) > box.x - u * .05 && Math.min(a, b) < right + u * .05; }).map(X => ({shape, X, Y, u}));
+    });
+  }
   function faceShapes(design, c, face, box) {
-    const n = v => M.round(v, 4), X = x => n(box.x + x * box.w), Y = y => n(box.y + y * box.h);
+    const n = v => M.round(v, 4);
     // 색은 이름(paper·main·point), 고정색(#…), 또는 [색, 색, 비율]로 섞은 색입니다.
     const hue = key => {
       if (!Array.isArray(key)) return c[key] || key;
@@ -121,13 +152,14 @@
       return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
     };
     const shapes = [{kind: 'r', x: box.x, y: box.y, w: box.w, h: box.h, color: c[design.bg[face === 'front' ? 0 : 1]], alpha: 1}];
-    for (const [kind, ...a] of design[face] || []) {
-      if (kind === 'r') shapes.push({kind, x: X(a[0]), y: Y(a[1]), w: n(a[2] * box.w), h: n(a[3] * box.h), color: hue(a[4]), alpha: a[5] ?? 1});
-      else if (kind === 'c') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: hue(a[3]), alpha: a[4] ?? 1});
+    for (const {shape: [kind, ...a], X: px, Y: py, u} of placements(design, face, box)) {
+      const X = x => n(px(x)), Y = y => n(py(y));
+      if (kind === 'r') shapes.push({kind, x: Math.min(X(a[0]), X(a[0] + a[2])), y: Y(a[1]), w: n(Math.abs(px(a[0] + a[2]) - px(a[0]))), h: n(py(a[1] + a[3]) - py(a[1])), color: hue(a[4]), alpha: a[5] ?? 1});
+      else if (kind === 'c') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * u), color: hue(a[3]), alpha: a[4] ?? 1});
       else if (kind === 'b' || kind === 's') {
         const d = a[0].map(([cmd, ...coords]) => cmd + coords.map((v, i) => i % 2 ? Y(v) : X(v)).join(' ')).join(' ');
-        shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: hue(a[1]), alpha: kind === 'b' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 's' ? n(a[2] * box.w) : 0});
-      } else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: hue(a[1]), alpha: kind === 'p' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 'l' ? n(a[2] * box.w) : 0});
+        shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: hue(a[1]), alpha: kind === 'b' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 's' ? n(a[2] * u) : 0});
+      } else shapes.push({kind, d: 'M' + a[0].map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + (kind === 'p' ? 'Z' : ''), color: hue(a[1]), alpha: kind === 'p' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 'l' ? n(a[2] * u) : 0});
     }
     return shapes;
   }

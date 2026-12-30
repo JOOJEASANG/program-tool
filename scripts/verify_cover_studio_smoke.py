@@ -59,7 +59,7 @@ def main(spread_path, faces_path, design_path, vector_path=None, png_path=None):
             assert not page.get_images(), "벡터 배경이 래스터 이미지로 바뀌었습니다"
             assert len(page.get_drawings()) > 5, "벡터 도형이 누락되었습니다"
             close(color_at(page, 432, 80), (0xFF, 0xFF, 0xFF), "벡터 앞표지 위쪽 여백")
-            close(color_at(page, 432, 205), (0x12, 0x95, 0xA0), "벡터 앞표지 아래쪽 주색 면")
+            close(color_at(page, 432, 205), (0x3F, 0x7F, 0x88), "벡터 앞표지 아래쪽 주색 면")
     if png_path:
         from PIL import Image
         with Image.open(png_path) as image:

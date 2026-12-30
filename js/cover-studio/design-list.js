@@ -15,6 +15,20 @@
     ['클린 메디컬', '#ffffff', '#4b9ea5', '#174d60'], ['아이보리 올리브', '#fbfaf5', '#738267', '#c2a879']
   ];
   const order = Object.keys(GROUPS);
+  /* 가로로 긴 표지에서 그림을 놓는 방법. 적지 않으면 오른쪽 아래에 하나만 놓고, 양 끝에 닿는 면은 폭 전체로 늘립니다.
+     이름 하나는 양 끝에 닿지 않는 도형 모두에 쓰고, 함수는 (도형, [왼쪽, 오른쪽] 범위, 기본 방법)을 받아 도형마다 정합니다. */
+  const rects = ([kind], span, auto) => kind === 'r' ? auto : 'once', still = () => 'once';
+  const middle = (shape, [a, b], auto) => a < .1 && b > .9 ? 'split' : auto === 'grow' ? auto : 'center', WEFT = '#081a33';
+  const WIDE = {
+    'rp-rhythm': 'mirror', 'rp-weave': 'repeat', 'sm-moons': 'repeat', 'ar-arches': 'repeat', 'ar-scales': () => 'repeat', 'ac-heatmap': 'mirror', 'tx-tiles': 'repeat', 'ed-paper': 'repeat',
+    'ch-cross': 'pull', 'ar-folders': (shape, span, auto) => auto === 'grow' ? 'pull' : 'once', 'ar-photos': () => 'pull', 'md-pulse': (shape, [a, b], auto) => auto === 'grow' ? auto : a <= .005 && b < .8 ? 'pull' : 'once',
+    'ch-glass': still, 'ac-planet': still, 'ch-dawn': rects, 'bz-bridge': ([kind, , color], span, auto) => kind === 's' && color === 'main' ? 'once' : auto,
+    'tx-notebook': ([kind], [a, b], auto) => auto === 'grow' ? auto : b <= .2 ? 'left' : a < .2 && b > .85 ? 'split' : 'once',
+    'rp-frame': middle, 'sm-invite': 'center', 'ac-classic': middle, 'bz-seal': 'center', 'ch-niche': 'center', 'ed-frame': 'center', 'rp-column': 'left', 'bz-facade': 'repeat', 'sm-seats': ([, , color]) => color === 'point' ? 'once' : 'repeat', 'sm-curtain': 'repeat', 'ar-drawers': 'repeat',
+    'ar-cloth': (shape, [a, b], auto) => auto === 'grow' ? auto : shape[4] === WEFT ? 'repeat' : b <= .2 ? 'left' : 'grow', 'bz-thread': ([kind], span, auto) => kind === 's' ? 'pull' : auto, 'ac-lunar': rects, 'md-cross': (shape, [a, b], auto) => b < .3 ? 'left' : auto, 'md-breath': 'mirror',
+    'sj-korean': ([kind], span, auto) => kind === 'r' && auto === 'once' ? 'repeat' : auto, 'sj-math': ([kind, , , w], span, auto) => kind === 'r' && w < .01 ? 'repeat' : auto
+  };
+  CS.designSets.forEach(d => { d.wide = WIDE[d.key]; });
   const DESIGNS = [...CS.designSets].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 
   CS.designList = {GROUPS, PALETTES, DESIGNS};

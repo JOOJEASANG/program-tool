@@ -121,10 +121,12 @@
     report: '기업·기관 보고서', business: '회사 소개서·제안서', seminar: '세미나·행사 자료집', textbook: '학원 교재', subject: '과목별 교재', archive: '자료집·문집',
     academic: '대학·연구 자료', medical: '보건·간호 교재', church: '교회 인쇄물', editorial: '작품집·전시 도록'
   };
+  const BOLD = new Set(['textbook', 'subject']);
   /* 디자인 하나를 정의합니다. 요청 문장은 세 색과 그림 설명을 넣어 저절로 만들어집니다. */
   const design = (group, key, name, colors, say, bg, front, back, layout, ask, reverse, also = []) => ({
     key, name, colors, say, bg, front, back, group, also,
-    text: {x: .1, w: .78, y: .11, v: 'top', on: bg[0], end: .385, orgY: .44, size: .092, weight: 800, titleLine: 1.16, titleGap: -2, subFirst: true, subInk: 'main', subScale: .46, subWeight: 700, titleSubGap: .16, subGap: -1, subLine: 1.25, orgSize: .03, orgWeight: 700, ...layout},
+    // 교재는 제목을 크고 굵게, 나머지 용도는 한 단계 작고 차분하게 놓습니다.
+    text: {x: .1, w: .78, y: .11, v: 'top', on: bg[0], end: .385, orgY: .44, ...(BOLD.has(group) ? {size: .092, weight: 800} : {size: .084, weight: 700}), titleLine: 1.2, titleGap: -2, subFirst: true, subInk: 'main', subScale: .46, subWeight: 700, titleSubGap: .16, subGap: -1, subLine: 1.25, orgSize: .03, orgWeight: 700, ...layout},
     ask: c => `앞표지: 바탕색 ${c.paper}, 주색 ${c.main}, 포인트색 ${c.point}만 쓰는 현대적인 ${KIND[group]} 표지. ${ask} 색은 주색의 짙고 옅은 단계와 포인트색으로 제한하고, 경계는 또렷한 평면 벡터 도형으로 표현합니다. 제목을 놓을 넓은 여백은 완전히 비우고 글자는 넣지 않습니다.\n뒷표지: 같은 색과 도형으로 ${reverse} 나머지는 비웁니다.`
   });
 

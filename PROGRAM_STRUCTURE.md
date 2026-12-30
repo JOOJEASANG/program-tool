@@ -108,7 +108,8 @@ PDF 기능 자체는 `/apps/**`에 복제하지 않고 `pdf-editor` canonical ru
 - `js/cover-studio/design-kit.js`: 표지 디자인을 그리는 공통 도형, 선 아이콘, 디자인 틀
 - `js/cover-studio/design-work.js`: 보고서·제안·행사·자료집·작품집 표지 디자인
 - `js/cover-studio/design-study.js`: 학원교재·과목별·대학·보건·교회 표지 디자인
-- `js/cover-studio/design-list.js`: 용도 분류, 추천 배색, 디자인 목록
+- `js/cover-studio/design-calm.js`: 여백이 넓은 차분한 표지 디자인(보고서·제안·행사·자료집·대학·보건·교회·작품집)
+- `js/cover-studio/design-list.js`: 용도 분류, 추천 배색, 가로 표지 그림 배치, 디자인 목록
 - `js/cover-studio/designs.js`: 표지 디자인의 미리보기·문구 배치와 고르기 창
 - `js/cover-studio/app.js`: 도구 패널과 작업 상태
 - `backend/routers/preflight_ai_design.py`, `backend/services/ai_cover_image.py`
