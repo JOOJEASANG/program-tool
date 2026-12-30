@@ -175,14 +175,13 @@ try {
   assert.ok((await page.locator('#designDialog').boundingBox()).width >= 1300);
   await page.screenshot({path: path.join(out, 'cover-wide-gallery.png')});
   await page.click('#designTarget button[value="spread"]');
-  await page.click('#designGroups button[value="picture"]');
-  await page.click('.cs-design[value="ridges"]');
+  await page.click('#designGroups button[value="report"]');
+  await page.click('.cs-design[value="rp-window"]');
   await page.fill('#designName', '2027 연차보고서');
   await page.fill('#designOrg', '푸른문화재단');
-  await page.fill('#designSubject', '바다'); await page.locator('#designSubject').blur();
   await page.locator('#designMain').fill('#205080');
   const request = await page.inputValue('#designRequest');
-  assert.ok(request.includes('바다를') && request.includes('#205080') && !request.includes('#35648c'), request);
+  assert.ok(request.includes('둥근 큰 세로 창') && request.includes('#205080') && !request.includes('#3b6ea5'), request);
   await page.waitForFunction(() => document.querySelector('#designPreview path[fill="#111827"]'));
   await page.screenshot({path: path.join(out, 'cover-studio-design.png')});
   art = await page.evaluate(() => {
@@ -237,8 +236,8 @@ try {
   // 벡터 디자인: 프롬프트를 직접 바꾸면 벡터 대신 AI를 안내하고, 초기 문장으로 돌아오면 다시 적용할 수 있습니다.
   await page.click('#designOpen');
   await page.click('#designTarget button[value="spread"]');
-  await page.fill('#designSearch', '간호 실습');
-  await page.click('.cs-design[value="md-clean-side"]');
+  await page.fill('#designSearch', '기본간호학');
+  await page.click('.cs-design[value="md-pulse"]');
   await page.waitForSelector('#designVector:not([hidden])');
   await page.locator('.cs-design-prompt summary').click();
   await page.fill('#designRequest', '새로운 사진');
@@ -263,19 +262,16 @@ try {
   await page.waitForFunction(() => !document.getElementById('exportPng').disabled);
   execFileSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/verify_cover_studio_smoke.py'), ...files, vectorPath, pngPath], {stdio:'inherit'});
   await page.click('#exportClose');
-  // 새 프리미엄 곡선 디자인을 앞/뒤에 독립 적용합니다.
+  // 서로 다른 디자인을 앞/뒤에 독립 적용합니다.
   await tool('ai');
   const beforeFront = await doc();
   await page.click('#designOpen');
   await page.click('#designTarget button[value="front"]');
-  // 모던 보고서 묶음은 목록 맨 앞에 있고, 전부 벡터 디자인으로 미리보기가 그려집니다.
-  await page.click('#designGroups button[value="modern"]');
-  assert.deepEqual(await page.$$eval('#designList .cs-design', cards => [cards.length, cards.every(card => card.querySelector('svg path, svg rect, svg circle') && card.textContent.includes('벡터'))]), [18, true]);
-  await page.screenshot({path: path.join(out, 'cover-modern-gallery.png')});
-  await page.click('#designGroups button[value="premium"]');
-  assert.equal(await page.locator('.cs-design').count(),16);
-  await page.click('.cs-design[value="pr-silk"]');
-  await page.screenshot({path:path.join(out,'cover-premium-preview.png')});
+  assert.equal(await page.locator('.cs-design').count(), 64);
+  assert.ok(await page.$$eval('#designList .cs-design', cards => cards.every(card => card.querySelectorAll('svg path, svg rect, svg circle').length > 4)));
+  await page.click('#designGroups button[value="editorial"]');
+  await page.click('.cs-design[value="ed-paper"]');
+  await page.screenshot({path:path.join(out,'cover-editorial-preview.png')});
   await page.click('#designVector');
   await page.waitForFunction(() => !document.getElementById('designDialog').open);
   let split = await doc();
@@ -285,7 +281,7 @@ try {
   assert.deepEqual(split.items.filter(i=>i.face==='spine'), beforeFront.items.filter(i=>i.face==='spine'));
   await page.click('#designOpen');
   await page.click('#designTarget button[value="back"]');
-  await page.click('.cs-design[value="pr-quiet-arch"]');
+  await page.click('.cs-design[value="ar-arches"]');
   await page.click('#designVector');
   await page.waitForFunction(() => !document.getElementById('designDialog').open);
   const back = await doc();
@@ -295,7 +291,7 @@ try {
   // 책등은 AI 호출 없이, 정확한 폭으로 적용하고 두 표지를 그대로 유지합니다.
   await page.click('[data-ai="target"] button[value="spine"]');
   await page.click('#aiGenerate');
-  await page.click('.cs-design[value="pr-brass"]');
+  await page.click('.cs-design[value="bz-city"]');
   assert.equal(await page.locator('#designMake').isVisible(),false);
   await page.fill('#designMain','#364557');
   await page.click('#designVector');

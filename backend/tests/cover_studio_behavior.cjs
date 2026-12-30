@@ -8,7 +8,7 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-modern', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-kit', 'design-work', 'design-study', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
 const {model: M, ai: AI, store: S, designs: D, text: T, assets: A, promptCatalog: P, exporter: E} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -120,38 +120,25 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.match(sent.additional_prompt, /공통:/);
     assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
   }
-  assert.equal(D.DESIGNS.length, 144);
-  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 66);
-  const signature = D.DESIGNS.filter(d => d.collection === 'signature');
-  assert.equal(signature.length, 16);
-  assert.ok(signature.every(D.vectorSupported));
-  const layouts = signature.map(d => D.faceShapes(d, D.colorsOf(d, {}), 'front', {x: 0, y: 0, w: 216, h: 303}));
-  assert.equal(new Set(layouts.map(s => JSON.stringify(s))).size, 16);
-  assert.ok(layouts.every(s => s.length >= 5 && s.every(i => /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1)));
-  assert.ok(layouts.filter(s => s.some(i => i.d?.includes('C'))).length >= 12);
-  assert.ok(layouts.some(s => s.some(i => i.kind === 'l' && i.alpha < 1)));
-
-  // 모던 보고서: 목록 맨 앞에 오고, 모두 벡터이며, 세 색만으로 앞뒤가 서로 다르게 그려집니다.
-  const modern = D.DESIGNS.filter(d => d.group === 'modern');
-  assert.equal(modern.length, 18);
-  assert.deepEqual(plain(D.DESIGNS.slice(0, 18).map(d => d.key)), plain(modern.map(d => d.key)));
-  assert.ok(modern.every(d => D.vectorSupported(d) && D.presetFor(d) === 'report'));
-  for (const d of modern) {
+  // 표지 디자인: 용도마다 여섯 종 이상이고, 모두 세 색의 벡터 도형으로 앞뒤가 서로 다르게 그려집니다.
+  assert.equal(D.DESIGNS.length, 64);
+  for (const group of Object.keys(D.GROUPS)) assert.ok(D.DESIGNS.filter(d => d.group === group).length >= 6, group);
+  const fronts = new Set();
+  for (const d of D.DESIGNS) {
+    assert.ok(AI.PRESETS[D.presetFor(d)] && d.colors.length === 3 && d.also.every(group => D.GROUPS[group] && group !== d.group), d.key);
     const [front, back] = ['front', 'back'].map(face => D.faceShapes(d, D.colorsOf(d, {}), face, {x: 0, y: 0, w: 216, h: 303}));
     assert.ok(front.length >= 5 && front.length < 1500 && back.length >= 3, `${d.key} ${front.length}/${back.length}`);
-    assert.notEqual(JSON.stringify(front), JSON.stringify(back));
-    assert.ok([...front, ...back].every(i => /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1 && !/NaN|undefined/.test(i.d || '')), d.key);
+    assert.notEqual(JSON.stringify(front), JSON.stringify(back)); fronts.add(JSON.stringify(front));
+    assert.ok([...front, ...back].every(i => ['r', 'c', 'p', 'l'].includes(i.kind) && /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1 && !/NaN|undefined/.test(JSON.stringify(i) + (i.d || '')) && Object.values(i).every(v => v !== null && !Number.isNaN(v))), d.key);
     const [sub, title] = ['sub', 'title'].map(role => D.textItems(d, {title: '제목', sub: '2027', org: '기관'}, spec({pages: 90}), {}).find(i => i.role === role));
     assert.ok(sub.y + sub.h <= title.y, d.key + ' 연도는 제목 위');
     // 바탕과 비슷한 강조색을 골라도 연도가 사라지지 않습니다.
     assert.notEqual(D.textItems(d, {title: '제목', sub: '2027', org: ''}, spec({pages: 90}), {paper: '#ffffff', main: '#fefefe', point: '#fdfdfd'}).find(i => i.role === 'sub').color, '#fefefe');
   }
+  assert.equal(fronts.size, D.DESIGNS.length);
+  assert.deepEqual(['ch-cross', 'md-pulse', 'rp-field', 'tx-pencil'].map(key => D.presetFor(D.find(key))), ['church', 'medical', 'report', 'workbook']);
+  assert.equal(D.find('ridges'), undefined, '삭제한 디자인은 목록에 없음');
 
-  assert.equal(D.presetFor(D.find('ch-sage-edge')), 'church');
-  assert.equal(D.presetFor(D.find('md-clean-side')), 'medical');
-  assert.equal(D.presetFor(D.find('bz-photo')), 'photo');
-  assert.equal(D.vectorSupported(D.find('side-band')), true);
-  assert.equal(D.vectorSupported(D.find('ridges')), false);
   // 재압축 없이 PNG의 pHYs를 올바른 위치에 단 한 번 기록하고 해상도를 갱신합니다.
   const png = new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l6AAAAAASUVORK5CYII=', 'base64')]);
   const adjusted = await E.withPngDpi(await E.withPngDpi(png, 96), 300);
@@ -163,18 +150,15 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   qualityDoc.faces.front.art = {asset:'low',scope:'face',zoom:1,dx:0,dy:0};
   assert.match(M.check(qualityDoc, () => ({kind:'image',w:1600,h:2240})).map(r=>r.message).join(' '), /권장 300dpi/);
 
-  // 디자인 고르기: 요청은 2,000자 안, 색과 소재가 모두 들어가고, 문구는 어떤 판형에서도 재단선과 책등 폭을 벗어나지 않습니다.
-  assert.ok(D.DESIGNS.length >= 90, `디자인 ${D.DESIGNS.length}개`);
-  for (const group of Object.keys(D.GROUPS)) assert.ok(D.DESIGNS.filter(d => d.group === group || d.also?.includes(group)).length >= 3, group);
+  // 디자인 고르기: 요청은 2,000자 안, 세 색이 모두 들어가고, 문구는 어떤 판형에서도 재단선과 책등 폭을 벗어나지 않습니다.
   assert.equal(new Set(D.DESIGNS.map(d => d.key)).size, D.DESIGNS.length);
   const longWords = {title: '2027 지역문화예술교육 활성화 지원사업 연차보고서', sub: '함께 만든 열두 달의 기록과 앞으로의 과제', org: '푸른지역문화재단'};
   for (const design of D.DESIGNS) {
     assert.ok(D.GROUPS[design.group], design.key);
-    const raw = {paper: '#abcdef', main: '#123456', point: '#fedcba', subject: '등대'}, text = D.requestOf(design, raw);
+    const raw = {paper: '#abcdef', main: '#123456', point: '#fedcba'}, text = D.requestOf(design, raw);
     assert.ok(text.length < 2000 && /^앞표지: /.test(text) && /\n뒷표지: /.test(text), design.key);
-    [...(D.uses(design, 'paper') ? ['#abcdef'] : []), '#123456', ...(design.colors.length > 2 ? ['#fedcba'] : []), ...(design.subject ? ['등대'] : [])].forEach(word => assert.ok(text.includes(word), design.key + ' ' + word));
+    ['#abcdef', '#123456', '#fedcba'].forEach(word => assert.ok(text.includes(word), design.key + ' ' + word));
     assert.doesNotMatch(text, /책등|undefined/);
-    if (design.colors.length < 3) assert.doesNotMatch(text, /포인트/);
     for (const size of [{w: 210, h: 297}, {w: 128, h: 182}, {w: 297, h: 210}]) for (const pages of [90, 200, 600]) {
       const at = spec({...size, pages}), placed = M.newDoc();
       placed.spec = at; placed.items = D.textItems(design, longWords, at, raw);
@@ -186,17 +170,15 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     }
     assert.ok(D.textItems(design, longWords, spec({pages: 40}), raw).every(i => i.face === 'front'), '좁은 책등에는 글자를 놓지 않음');
   }
-  assert.match(D.requestOf(D.find('ridges'), {subject: '바다'}), /바다를/); assert.match(D.requestOf(D.find('ridges'), {subject: '섬'}), /섬을/);
+  // 삭제한 옛 디자인을 쓴 저장본도 그대로 열립니다. 배경과 문구는 저장본에 들어 있습니다.
   const kept = M.normalizeDoc({design: {key: 'ridges', main: '#112233', subject: '섬', x: 1}, ai: {spine: 'flow', tone: '#ABCDEF'}, items: [{type: 'text', text: 'a', role: 'title'}, {type: 'text', text: 'b', role: 'x'}], made: [{asset: 'a1', target: 'spread', pair: true, tone: 'red'}], faces: {front: {art: {asset: 'a1', scope: 'pair'}}}});
-  assert.deepEqual(plain(kept.design), {key: 'ridges', paper: '', main: '#112233', point: '', subject: '섬'});
+  assert.deepEqual(plain(kept.design), {key: 'ridges', paper: '', main: '#112233', point: ''});
   assert.deepEqual([kept.ai.spine, kept.ai.tone, kept.items[0].role, kept.items[1].role, kept.made[0].pair, kept.made[0].tone, kept.faces.front.art.scope], ['flow', '#abcdef', 'title', undefined, true, undefined, 'pair']);
   assert.deepEqual(plain(AI.facesFor('spread')), ['back', 'spine', 'front']);
   assert.deepEqual(plain(AI.facesFor('back')), ['back']);
   const spineDoc = M.normalizeDoc({ai:{target:'spine'}});
   assert.equal(spineDoc.ai.target,'spine'); assert.equal(AI.supported(spineDoc),false);
   await assert.rejects(AI.buildRequest(spineDoc), /책등/);
-  const curve = D.faceShapes(D.find('pr-silk'),D.colorsOf(D.find('pr-silk')), 'front',{x:0,y:0,w:210,h:297});
-  assert.ok(curve.some(shape => shape.kind === 'p' && shape.d.includes('C')));
 
   // 예전 AI 표지 보관함
   const old = S.convertOld({title: '예전 보고서', coverMode: 'spread', trimWidth: 182, trimHeight: 257, stateJson: JSON.stringify({title: '연차보고서', backText: '소개', spineMiddle: '책등', spine: 12, bleed: 3, safeZone: 8})});
