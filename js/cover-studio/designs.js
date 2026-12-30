@@ -1,4 +1,4 @@
-/* 표지 디자인 제작 — 디자인 고르기. 디자인 목록(design-list.js)에서 하나를 골라 제목·색·그림 소재만 바꿔 쓰게 합니다. */
+/* 표지 디자인 제작 — 디자인 고르기. 디자인 목록(design-list.js)에서 하나를 골라 제목과 색만 바꿔 쓰게 합니다. */
 (() => {
   'use strict';
   const CS = window.CoverStudio = window.CoverStudio || {};
@@ -11,19 +11,12 @@
   /* ---- 요청과 색 ---- */
   function colorsOf(design, raw = {}) {
     const [paper, main, point = '#111827'] = design.colors;
-    return {paper: M.color(raw.paper, paper), main: M.color(raw.main, main), point: M.color(raw.point, point), subject: String(raw.subject || '').trim() || design.subject || ''};
+    return {paper: M.color(raw.paper, paper), main: M.color(raw.main, main), point: M.color(raw.point, point)};
   }
   const requestOf = (design, raw) => design.ask(colorsOf(design, raw)) +
     '\n공통: 미리 정한 색상·요소 개수·배치·비율을 그대로 유지하고, 여백은 깨끗하게 비웁니다. 앞뒤의 표현 방식과 색감을 통일합니다. 요청하지 않은 그림·무늬·장식·광택·그림자·입체 효과·글자·로고를 추가하지 말고 평면 인쇄 배경으로만 완성합니다.';
-  // 사진·일러스트나 질감의 미리보기는 소재를 설명하는 약식 그림입니다. 실제 색면·도형·선만 정확한 벡터로 적용합니다.
-  const exactGroups = ['color', 'shape', 'line', 'church', 'academic', 'medical', 'editorial', 'premium'];
-  const vectorSupported = d => exactGroups.includes(d.group) && !d.subject && [...(d.front || []), ...(d.back || [])].every(([kind]) => ['r','c','p','l','b','s'].includes(kind));
-  const presetFor = d => ['photo-window', 'bz-photo'].includes(d.key) ? 'photo' : ({
-    textbook: 'workbook', subject: 'education', report: 'report', seminar: 'event', business: 'proposal', archive: 'editorial',
-    church: 'church', academic: 'academic', medical: 'medical', editorial: 'editorial', premium: 'editorial', picture: 'art', texture: d.key === 'photo-window' ? 'photo' : 'art'
-  }[d.group] || 'minimal');
-  /* 요청 문장에 나오지 않는 색은 고르는 칸도 보여 주지 않습니다. */
-  const uses = (design, key) => design.ask({paper: '', main: '', point: '', subject: '가', [key]: '\u0001'}).includes('\u0001');
+  const PRESET = {report: 'report', business: 'proposal', seminar: 'event', textbook: 'workbook', subject: 'education', archive: 'education', academic: 'academic', medical: 'medical', church: 'church', editorial: 'editorial'};
+  const presetFor = design => PRESET[design.group] || 'minimal';
   // 인쇄 시 중간 채도 색면에서도 제목과 기관명이 충분히 대비되도록 실제 휘도로 판단합니다.
   const luminance = hex => [1, 3, 5].reduce((sum, i, n) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -33,6 +26,8 @@
     const l = luminance(hex), dark = luminance('#111827');
     return 1.05 / (l + .05) > (Math.max(l, dark) + .05) / (Math.min(l, dark) + .05) ? '#ffffff' : '#111827';
   };
+  /* 부제목에 쓰는 강조색. 바탕과 구분이 안 되는 색이면 먹색이나 흰색으로 바꿉니다. */
+  const accentOn = (hex, back) => (Math.max(luminance(hex), luminance(back)) + .05) / (Math.min(luminance(hex), luminance(back)) + .05) >= 3 ? hex : inkOn(back);
   /* AI에게 비워 달라고 할 자리: 제목 묶음의 가운데 높이로 정합니다. */
   function titleSpot({text}) {
     const middle = text.y + {top: .1, middle: 0, bottom: -.1}[text.v];
@@ -77,16 +72,18 @@
       const {small,gap,subRows,high}=plan(size);
       const availableEnd=L.end?end:f.h-safe;
       const top=M.clamp({top:at,middle:at-high/2,bottom:at-high}[L.v],start,Math.max(start,availableEnd-high));
-      const used = title ? add('title',title,size,top,{...look,line:titleLine,color:inkOn(c[L.on]),rows:count(size)}) : 0;
+      // 부제목(연도)을 제목 위에 색으로 놓는 디자인도 있습니다.
+      const subHigh = subRows * small * subLine, subTop = top + (L.subFirst ? 0 : high - subHigh), titleTop = top + (L.subFirst && sub ? subHigh + gap : 0);
+      if(title) add('title',title,size,titleTop,{...look,line:titleLine,color:inkOn(c[L.on]),rows:count(size)});
       below=top+high+size*.5;
-      if(sub) add('sub',sub,small,top+used+gap,{...soft,line:subLine,color:inkOn(c[L.on]),rows:subRows});
+      if(sub) add('sub',sub,small,subTop,{...soft,line:subLine,color:L.subInk?accentOn(c[L.subInk],c[L.on]):inkOn(c[L.on]),rows:subRows});
     }
     if (org) {
       const look={font:'pretendard',weight:L.orgWeight||700,gap:L.orgGap||0};
       let size=Math.max(Math.min(f.w,f.h)*(L.orgSize||.027),L.end?2.6:3.2);
       while(size>2.4&&width(org,size,look)>w)size*=.94;
       const rows=T.wrap(org,w,t=>width(t,size,look)).length,h=size*1.3*rows,y=M.clamp(Math.max((L.orgY||.92)*f.h-h,below),safe,f.h-safe-h);
-      add('org',org,size,y,{...look,line:1.3,color:inkOn(c[L.orgOn||L.on]),rows});
+      add('org',org,size,y,{...look,line:1.3,...(L.orgAlign?{align:L.orgAlign}:{}),color:inkOn(c[L.orgOn||L.on]),rows});
     }
     return [...out, ...spineItems(title, org, geo, c, width)];
   }
@@ -117,15 +114,16 @@
   // 한 가지 도형 계산에서 미리보기와 인쇄용 PDF를 모두 만듭니다.
   function faceShapes(design, c, face, box) {
     const n = v => M.round(v, 4), X = x => n(box.x + x * box.w), Y = y => n(box.y + y * box.h);
+    // 색은 이름(paper·main·point), 고정색(#…), 또는 [색, 색, 비율]로 섞은 색입니다.
     const hue = key => {
-      if (!Array.isArray(key)) return c[key];
-      const [a,b,t]=key;
-      return '#'+[1,3,5].map(i=>Math.round(parseInt(c[a].slice(i,i+2),16)*(1-t)+parseInt(c[b].slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+      if (!Array.isArray(key)) return c[key] || key;
+      const [a, b] = [hue(key[0]), hue(key[1])], t = key[2];
+      return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
     };
     const shapes = [{kind: 'r', x: box.x, y: box.y, w: box.w, h: box.h, color: c[design.bg[face === 'front' ? 0 : 1]], alpha: 1}];
     for (const [kind, ...a] of design[face] || []) {
       if (kind === 'r') shapes.push({kind, x: X(a[0]), y: Y(a[1]), w: n(a[2] * box.w), h: n(a[3] * box.h), color: hue(a[4]), alpha: a[5] ?? 1});
-      else if (kind === 'c' || kind === 'g') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: hue(a[3]), alpha: a[4] ?? 1});
+      else if (kind === 'c') shapes.push({kind, x: X(a[0]), y: Y(a[1]), r: n(a[2] * box.w), color: hue(a[3]), alpha: a[4] ?? 1});
       else if (kind === 'b' || kind === 's') {
         const d = a[0].map(([cmd, ...coords]) => cmd + coords.map((v, i) => i % 2 ? Y(v) : X(v)).join(' ')).join(' ');
         shapes.push({kind: kind === 'b' ? 'p' : 'l', d, color: hue(a[1]), alpha: kind === 'b' ? a[2] ?? 1 : a[3] ?? 1, line: kind === 's' ? n(a[2] * box.w) : 0});
@@ -136,14 +134,9 @@
   function drawFace(parent, design, c, face, box, artBox = box) {
     const id = 'csPick-' + ++clipCount, clip = el('clipPath', {id}, parent), g = el('g', {'clip-path': `url(#${id})`}, parent);
     el('rect', {x: box.x, y: box.y, width: box.w, height: box.h}, clip);
-    for (const [index, item] of faceShapes(design, c, face, artBox).entries()) {
-      const {kind, x, y, w, h, r, color, alpha, d, line} = item;
+    for (const {kind, x, y, w, h, r, color, alpha, d, line} of faceShapes(design, c, face, artBox)) {
       if (kind === 'r') el('rect', {x, y, width: w, height: h, fill: color, opacity: alpha}, g);
-      else if (kind === 'g') {
-        const gradient = id + '-' + index, fade = el('radialGradient', {id: gradient}, g);
-        [0, 1].forEach(at => el('stop', {offset: at, 'stop-color': color, 'stop-opacity': at ? 0 : alpha}, fade));
-        el('circle', {cx: x, cy: y, r, fill: `url(#${gradient})`}, g);
-      } else if (kind === 'c') el('circle', {cx: x, cy: y, r, fill: color, opacity: alpha}, g);
+      else if (kind === 'c') el('circle', {cx: x, cy: y, r, fill: color, opacity: alpha}, g);
       else if (kind === 'p') el('path', {d, fill: color, opacity: alpha}, g);
       else el('path', {d, fill: 'none', stroke: color, 'stroke-width': line, 'stroke-opacity': alpha, 'stroke-linejoin': 'round', 'stroke-linecap':'round'}, g);
     }
@@ -151,7 +144,6 @@
 
   /* 도련을 포함한 단면 PDF 배경. 화면과 동일한 도형을 PDF 벡터로 넣어 픽셀 해상도 제한이 없습니다. */
   async function vectorBackground(design, raw, spec, face) {
-    if (!vectorSupported(design)) throw new Error('이 디자인은 AI로 만들어 주세요.');
     const lib = await T.script('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
     const doc = await lib.PDFDocument.create(), k = 1 / M.PT, w = spec.w + spec.bleed * 2, h = spec.h + spec.bleed * 2;
     const page = doc.addPage([w*k, h*k]), c = colorsOf(design, raw);
@@ -186,7 +178,7 @@
     ['back', 'front', 'spine'].filter(face => geo.faces[face] && (target === 'spread' || face === target)).forEach(face => {
       const box = geo.faces[face];
       if (face !== 'spine') {
-        const b = vectorSupported(design) ? spec.bleed : 0;
+        const b = spec.bleed;
         drawFace(svg, design, c, face, box, {x:box.x-b,y:box.y-b,w:box.w+2*b,h:box.h+2*b});
       }
       else el('rect', {x: box.x - .3, y: box.y, width: box.w + .6, height: box.h, fill: c.main}, svg); // 면 사이에 실선이 비치지 않게 겹칩니다.
@@ -211,8 +203,8 @@
       [...$('designGroups').children].forEach(b => { const on = b.value === group; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       const spec = M.normalizeSpec(app.doc.spec);
       const query = $('designSearch').value.toLowerCase().trim();
-      const filtered = DESIGNS.filter(d => (group === 'all' || d.group === group || d.also?.includes(group)) &&
-        (!query || [d.name, GROUPS[d.group], ...d.say, d.subject || '', requestOf(d, {})].join(' ').toLowerCase().includes(query)));
+      const filtered = DESIGNS.filter(d => (group === 'all' || d.group === group || d.also.includes(group)) &&
+        (!query || [d.name, GROUPS[d.group], ...d.say, requestOf(d, {})].join(' ').toLowerCase().includes(query)));
       $('designEmpty').hidden = filtered.length > 0;
       $('designList').dataset.target = target;
       $('designList').replaceChildren(...filtered.map(d => {
@@ -223,8 +215,8 @@
           const swatch = make('div', 'cs-spine-sample', sample(d).title);
           swatch.style.backgroundColor = colorsOf(d).main; swatch.style.color = inkOn(colorsOf(d).main);
           b.append(swatch);
-        } else b.append(preview(d, sample(d), spec, {}, {target,exact:galleryFonts && d.collection==='signature'}));
-        b.append(make('span', '', d.name), make('small', '', target === 'spine' ? '책등 색상 견본' : vectorSupported(d) ? '벡터 · AI' : 'AI 디자인'));
+        } else b.append(preview(d, sample(d), spec, {}, {target,exact:galleryFonts}));
+        b.append(make('span', '', d.name), make('small', '', target === 'spine' ? '책등 색상 견본' : GROUPS[d.group]));
         b.addEventListener('click', () => choose(d, now ? app.doc.design : {}));
         return b;
       }));
@@ -248,9 +240,6 @@
       $('designEditTitle').textContent = design.name;
       const example = sample(design);
       $('designName').placeholder = '예: ' + example.title; $('designSub').placeholder = '예: ' + example.sub; $('designOrg').placeholder = '예: ' + example.org;
-      $('designSubjectRow').hidden = !design.subject;
-      $('designSubject').value = pick.subject; $('designSubject').placeholder = '예: ' + design.subject;
-      $('designPointRow').hidden = !uses(design, 'point'); $('designPaperRow').hidden = !uses(design, 'paper');
       $('designRequest').value = edited ? app.doc.ai.request : requestOf(design, pick);
       step(true); syncColors(); draw();
       if (hasWords() && window.matchMedia('(min-width: 861px)').matches) $('designName').focus(); // 휴대전화에서는 자판이 미리보기를 가립니다.
@@ -263,9 +252,8 @@
       $('designWordsRow').hidden = target === 'back';
       $('designWordFields').hidden = !hasWords();
       $('designSub').closest('label').hidden = target === 'spine';
-      $('designSubjectRow').hidden = target === 'spine' || !design.subject;
-      $('designPaperRow').hidden = target === 'spine' || !uses(design, 'paper');
-      $('designPointRow').hidden = target === 'spine' || !uses(design, 'point');
+      $('designPaperRow').hidden = target === 'spine';
+      $('designPointRow').hidden = target === 'spine';
       $('designPromptRow').hidden = target === 'spine';
       $('designPreview').replaceChildren(preview(design, shown, spec, pick, {exact, target}));
       const thin = shown.title && spine > 0 && !textItems(design, shown, spec, pick).some(i => i.face === 'spine');
@@ -273,18 +261,9 @@
       $('designMake').hidden = target === 'spine';
       $('designFill').hidden = target === 'spine';
       $('designMake').disabled = isBusy() || vectorBusy;
-      $('designVector').hidden = target !== 'spine' && (!vectorSupported(design) || edited);
+      $('designVector').hidden = target !== 'spine' && edited;
       $('designVector').textContent = target === 'spine' ? '책등 적용' : label() + ' 벡터로 적용';
       $('designVector').disabled = vectorBusy || isBusy();
-    }
-    /* 요청 문장을 직접 고친 뒤에는 바뀐 색이나 소재만 그 문장 안에서 바꿉니다. */
-    function set(key, value) {
-      const before = pick[key];
-      if (!value || value === before) return;
-      pick[key] = value;
-      if (!edited) $('designRequest').value = requestOf(design, pick);
-      else $('designRequest').value = $('designRequest').value.split(before).join(value);
-      draw();
     }
     function apply(vector = null) {
       const doc = app.doc, w = words(), faces = targetFaces(), items = textItems(design, hasWords() && !w.title.trim() ? {...w, title: '제목을 입력하세요'} : w, doc.spec, pick, exact).filter(i => faces.includes(i.face));
@@ -303,7 +282,7 @@
       });
       if (target !== 'spine') Object.assign(doc.ai, {...M.normalizePrompt({preset: presetFor(design), request: $('designRequest').value.trim(), title: titleSpot(design), quality: doc.ai.quality}), target, spine: 'solid', tone: pick.main});
       else doc.ai.target = 'spine';
-      doc.design = {key: design.key, paper: pick.paper, main: pick.main, point: pick.point, subject: pick.subject};
+      doc.design = {key: design.key, paper: pick.paper, main: pick.main, point: pick.point};
       app.view = target; app.face = target === 'spread' ? 'front' : target; app.zoom = 1; app.sel.clear();
       dialog.close(); touched(); render();
       return true;
@@ -317,7 +296,7 @@
       group = 'all'; $('designSearch').value = ''; drawList(); step(false);
       dialog.showModal();
       if (!galleryFonts) {
-        const featured=DESIGNS.filter(d=>d.collection==='signature').flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
+        const featured=DESIGNS.flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
         T.loadFor(featured).then(()=>{galleryFonts=true;if(dialog.open&&$('designEdit').hidden)drawList();}).catch(()=>{});
       }
     }
@@ -342,7 +321,6 @@
       draw();
     }
     [['designPaper', 'paper'], ['designMain', 'main'], ['designPoint', 'point']].forEach(([id, key]) => $(id).addEventListener('input', event => recolor({[key]: event.target.value})));
-    $('designSubject').addEventListener('change', event => { set('subject', event.target.value.trim() || design.subject); event.target.value = pick.subject; });
     ['designName', 'designSub', 'designOrg'].forEach(id => $(id).addEventListener('input', draw));
     $('designWords').addEventListener('change', draw);
     $('designRequest').addEventListener('input', () => { edited = true; draw(); });
@@ -353,7 +331,7 @@
     $('designFill').addEventListener('click', () => { if (apply()) toast(label() + ' 문구와 요청을 넣었습니다. 디자인 만들기를 누르면 해당 면을 채웁니다.'); });
     $('designMake').addEventListener('click', () => { if (!vectorBusy && apply()) generate(); });
     $('designVector').addEventListener('click', async () => {
-      if (vectorBusy || isBusy() || (target !== 'spine' && (edited || !vectorSupported(design)))) return;
+      if (vectorBusy || isBusy() || (target !== 'spine' && edited)) return;
       if (target === 'spine') { if (apply()) toast('책등을 정확한 폭으로 적용했습니다. 앞·뒷표지는 유지됩니다.'); return; }
       // 배경을 바꾸는 동안 현재 창과 편집 상태를 그대로 유지합니다.
       vectorBusy = true;
@@ -378,5 +356,5 @@
     return {open};
   }
 
-  CS.designs = {DESIGNS, GROUPS, PALETTES, find, uses, colorsOf, requestOf, presetFor, vectorSupported, vectorBackground, faceShapes, textItems, preview, create};
+  CS.designs = {DESIGNS, GROUPS, PALETTES, find, colorsOf, requestOf, presetFor, vectorBackground, faceShapes, textItems, preview, create};
 })();

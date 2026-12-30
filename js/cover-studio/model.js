@@ -150,12 +150,11 @@
       title: oneOf(raw?.title, ['auto', 'top', 'middle', 'bottom'], 'auto'), quality: raw?.quality === 'high' ? 'high' : 'standard'
     };
   }
-  /* 디자인 고르기에서 고른 디자인과 바꾼 색·그림 소재. 다시 열면 그대로 이어서 고칩니다. */
+  /* 디자인 고르기에서 고른 디자인과 바꾼 색. 다시 열면 그대로 이어서 고칩니다. */
   function normalizeDesign(raw) {
     if (!raw || !safeId(raw.key)) return null;
     return {
-      key: String(raw.key), paper: color(raw.paper, ''), main: color(raw.main, ''), point: color(raw.point, ''),
-      subject: String(raw.subject || '').slice(0, 60)
+      key: String(raw.key), paper: color(raw.paper, ''), main: color(raw.main, ''), point: color(raw.point, '')
     };
   }
   /* 저장본·불러온 파일은 믿을 수 없는 값으로 보고 허용한 항목만 다시 만듭니다. */
