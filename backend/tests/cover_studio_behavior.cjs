@@ -8,7 +8,7 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-kit', 'design-work', 'design-study', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-kit', 'design-work', 'design-study', 'design-calm', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
 const {model: M, ai: AI, store: S, designs: D, text: T, assets: A, promptCatalog: P, exporter: E} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -121,7 +121,7 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
   }
   // 표지 디자인: 용도마다 여섯 종 이상이고, 모두 세 색의 벡터 도형으로 앞뒤가 서로 다르게 그려집니다.
-  assert.equal(D.DESIGNS.length, 64);
+  assert.equal(D.DESIGNS.length, 96);
   for (const group of Object.keys(D.GROUPS)) assert.ok(D.DESIGNS.filter(d => d.group === group).length >= 6, group);
   const fronts = new Set();
   for (const d of D.DESIGNS) {
@@ -136,6 +136,20 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.notEqual(D.textItems(d, {title: '제목', sub: '2027', org: ''}, spec({pages: 90}), {paper: '#ffffff', main: '#fefefe', point: '#fdfdfd'}).find(i => i.role === 'sub').color, '#fefefe');
   }
   assert.equal(fronts.size, D.DESIGNS.length);
+  // 가로로 긴 표지에서도 원과 곡선의 비율이 그대로이고, 땅이나 바탕 면은 폭 전체를 채웁니다.
+  const wideBox = {x: 0, y: 0, w: 303, h: 216}, spread = d => { const v = d.match(/-?[\d.]+/g).map(Number), x = v.filter((_, i) => i % 2 === 0), y = v.filter((_, i) => i % 2); return [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)]; };
+  for (const key of ['rp-field', 'bz-rings', 'md-heart', 'ed-ink']) {
+    const design = D.find(key), tallShapes = D.faceShapes(design, D.colorsOf(design, {}), 'front', {x: 0, y: 0, w: 210, h: 297}).filter(i => i.kind === 'p' || i.kind === 'l');
+    const wideShapes = D.faceShapes(design, D.colorsOf(design, {}), 'front', wideBox).filter(i => i.kind === 'p' || i.kind === 'l');
+    assert.equal(wideShapes.length, tallShapes.length, key);
+    tallShapes.forEach((shape, i) => { const [w, h] = spread(shape.d), [ww, wh] = spread(wideShapes[i].d); if (w > 5 && h > 5 && w < 205) assert.ok(Math.abs(ww / wh - w / h) < .02 * w / h + .01, key + ' 비율 ' + i); });
+  }
+  const ground = D.faceShapes(D.find('ar-shelf'), D.colorsOf(D.find('ar-shelf'), {}), 'front', wideBox).filter(i => i.kind === 'r' && i.y > 0);
+  assert.ok(ground.some(i => i.x <= 0 && i.x + i.w >= 303), '선반은 폭 전체로 이어짐');
+  for (const d of D.DESIGNS) for (const face of ['front', 'back']) {
+    const shapes = D.faceShapes(d, D.colorsOf(d, {}), face, wideBox);
+    assert.ok(shapes.length >= 3 && shapes.length < 3000 && shapes.every(i => !/NaN|undefined|Infinity/.test(JSON.stringify(i)) && (i.kind !== 'r' || i.w > 0 && i.h > 0)), d.key + ' 가로 ' + face);
+  }
   assert.deepEqual(['ch-cross', 'md-pulse', 'rp-field', 'tx-pencil'].map(key => D.presetFor(D.find(key))), ['church', 'medical', 'report', 'workbook']);
   assert.equal(D.find('ridges'), undefined, '삭제한 디자인은 목록에 없음');
 

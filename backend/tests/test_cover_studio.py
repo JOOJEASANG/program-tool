@@ -4,7 +4,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompt-catalog", "prompts", "design-kit", "design-work", "design-study", "design-list", "designs", "app")
+MODULES = ("model", "text", "assets", "stage", "ai", "export", "store", "prompt-catalog", "prompts", "design-kit", "design-work", "design-study", "design-calm", "design-list", "designs", "app")
 
 
 def read(path):

@@ -121,35 +121,35 @@
   /* ==== 대학·연구 ==== */
   {
     const nodes = seq(90, i => [.02 + pick(i, 1) * 1.0, .67 + pick(i, 2) * .76]).filter(([x, y], i, all) => all.slice(0, i).every(([a, b]) => Math.hypot(a - x, b - y) > .105)), links = nodes.flatMap(([x, y], i) => nodes.slice(i + 1).filter(([a, b]) => Math.hypot(a - x, b - y) < .27).map(([a, b]) => line([[x, y], [a, b]], tint(.38), .0036)));
-    add('academic', 'ac-network', '이어진 연결망', ['#ffffff', '#30518f', '#f28f3b'], ['학술대회\n논문집', '2027', '융합학회'], ['paper', 'paper'], [...links, ...nodes.flatMap(([x, y], i) => i % 5 === 0 ? [dot(x, y, .046, i % 10 ? 'main' : 'point'), dot(x, y, .017, 'paper')] : [dot(x, y, [.014, .024, .018, .030][i % 4], ['main', dark(.45), tint(.6), 'point'][i % 4])])],
+    add('academic', 'ac-network', '이어진 연결망', ['#ffffff', '#3c5076', '#c08a5a'], ['학술대회\n논문집', '2027', '융합학회'], ['paper', 'paper'], [...links, ...nodes.flatMap(([x, y], i) => i % 5 === 0 ? [dot(x, y, .046, i % 10 ? 'main' : 'point'), dot(x, y, .017, 'paper')] : [dot(x, y, [.014, .024, .018, .030][i % 4], ['main', dark(.45), tint(.6), 'point'][i % 4])])],
     [line([[.66, 1.30], [.84, 1.16]], tint(.4), .004), line([[.84, 1.16], [.94, 1.32]], tint(.4), .004), line([[.66, 1.30], [.94, 1.32]], tint(.4), .004), dot(.66, 1.30, .02, 'main'), dot(.84, 1.16, .034, 'point'), dot(.94, 1.32, .024, dark(.45))], {},
     '아래쪽 55%에 크기가 다른 점 서른 개쯤을 흩어 놓고 가까운 점끼리 가는 선으로 이어 그물망을 만듭니다. 몇 개는 가운데가 빈 큰 점이며 주색, 짙은 색, 옅은 주색에 포인트색을 조금 섞습니다. 바깥쪽 점은 재단선 가까이 놓입니다. 위쪽은 비웁니다.', '오른쪽 아래에 점 세 개를 이은 작은 삼각 연결만 놓고', ['report', 'seminar']);
   }
   {
     const helix = (cx, y0, y1, a, turns, n) => { const at = (t, s) => [cx + Math.sin(t * turns * Math.PI * 2) * a * s, y0 + (y1 - y0) * t], strand = s => smooth(seq(turns * 10 + 1, (i, t) => at(t, s)));
       return [...seq(n, i => { const t = (i + .5) / n, [p, q] = [at(t, 1), at(t, -1)]; return Math.abs(p[0] - q[0]) < a * .3 ? [] : [line([p, [(p[0] + q[0]) / 2, p[1]]], i % 2 ? tint(.5) : 'point', a * .085), line([[(p[0] + q[0]) / 2, p[1]], q], i % 2 ? 'point' : tint(.5), a * .085)]; }).flat(), stroke(strand(1), 'main', a * .16), stroke(strand(-1), dark(.5), a * .16)]; };
-    add('academic', 'ac-helix', '세로로 흐르는 이중 나선', ['#ffffff', '#1f8a70', '#f4a83a'], ['생명과학\n연구 노트', '2027', '생명과학부'], ['paper', 'paper'], helix(.80, -.06, 1.48, .135, 2.5, 30), helix(.86, 1.02, 1.48, .06, 1.5, 12), {w: .50, y: .14, end: .50, size: .080, orgY: .93},
+    add('academic', 'ac-helix', '세로로 흐르는 이중 나선', ['#ffffff', '#3f7266', '#c79f62'], ['생명과학\n연구 노트', '2027', '생명과학부'], ['paper', 'paper'], helix(.80, -.06, 1.48, .135, 2.5, 30), helix(.86, 1.02, 1.48, .06, 1.5, 12), {w: .50, y: .14, end: .50, size: .080, orgY: .93},
     '오른쪽 가장자리 가까이에 위에서 아래까지 이어지는 큰 이중 나선을 세웁니다. 두 가닥은 주색과 짙은 색 굵은 곡선이고, 사이의 가로대 서른 개는 반씩 나누어 옅은 주색과 포인트색으로 칠합니다. 위아래 끝은 재단선 밖으로 이어집니다. 왼쪽은 비웁니다.', '오른쪽 아래에 짧은 나선 한 토막만 놓고', ['medical', 'subject']);
   }
   {
     const hall = (x, base, w, colors) => { const u = w / 100; return [poly([[x, base - 58 * u], [x + 50 * u, base - 80 * u], [x + 100 * u, base - 58 * u]], colors[0]), poly([[x + 16 * u, base - 60.5 * u], [x + 50 * u, base - 75 * u], [x + 84 * u, base - 60.5 * u]], colors[1]), rect(x + 3 * u, base - 57 * u, 94 * u, 5 * u, colors[2]), ...seq(6, i => { const c = x + (6.5 + i * 15.4) * u; return [rect(c, base - 52 * u, 10 * u, 2.5 * u, colors[2]), rect(c + 1.4 * u, base - 49.5 * u, 7.2 * u, 36 * u, i % 2 ? colors[3] : colors[0]), rect(c + 1.4 * u, base - 49.5 * u, 2.4 * u, 36 * u, 'paper', .35), rect(c, base - 13.5 * u, 10 * u, 2.5 * u, colors[2])]; }).flat(), rect(x + 1 * u, base - 11 * u, 98 * u, 4 * u, colors[0]), rect(x - 3 * u, base - 7 * u, 106 * u, 4 * u, colors[3]), rect(x - 7 * u, base - 3 * u, 114 * u, 5 * u, colors[2])]; };
-    add('academic', 'ac-hall', '학문의 기둥', ['#fcfaf5', '#2c4a7c', '#c98f2e'], ['대학원\n논문 작성법', '2027', '중앙도서관'], ['paper', 'paper'], [fill(round(.5, .92, .40), tint(.12)), ...hall(.09, 1.36, .82, ['main', 'point', dark(.5), tint(.65)]), rect(0, 1.36, 1, .08, tint(.35))], [...hall(.64, 1.36, .28, ['main', 'point', dark(.5), tint(.65)]), rect(0, 1.36, 1, .08, tint(.35))], {},
+    add('academic', 'ac-hall', '학문의 기둥', ['#fbf9f4', '#35486a', '#b3925a'], ['대학원\n논문 작성법', '2027', '중앙도서관'], ['paper', 'paper'], [fill(round(.5, .92, .40), tint(.12)), ...hall(.09, 1.36, .82, ['main', 'point', dark(.5), tint(.65)]), rect(0, 1.36, 1, .08, tint(.35))], [...hall(.64, 1.36, .28, ['main', 'point', dark(.5), tint(.65)]), rect(0, 1.36, 1, .08, tint(.35))], {},
     '아래쪽 가운데에 삼각 지붕과 기둥 여섯 개, 계단 세 단으로 된 고전 건물을 정면에서 본 모습으로 놓습니다. 기둥은 주색과 옅은 주색을 번갈아 쓰고 지붕 안쪽 삼각면만 포인트색입니다. 건물 뒤에는 아주 옅은 큰 원이 있습니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 건물 하나만 놓고', ['archive', 'subject']);
   }
   {
     const wave = (y, i, n) => smooth(seq(15, (k, t) => { const x = -.04 + t * 1.08; return [x, y + Math.exp(-(((x - .64) / .20) ** 2)) * -.20 * Math.sin(Math.PI * i / n) ** 1.5 * 1.25 + Math.sin(x * 9 + i * .22) * .012]; }));
-    add('academic', 'ac-signal', '솟아오른 신호선', ['#ffffff', '#223a66', '#46c2b3'], ['공학 연구\n성과집', '2027', '공과대학'], ['main', 'main'], [rect(0, 0, 1, H, dark(.5)), ...seq(24, i => { const path = wave(.74 + i * .027, i, 24); return [fill([...path, ['L', 1.04, .80 + i * .027], ['L', -.04, .80 + i * .027], ['Z']], dark(.5)), stroke(path, i % 6 === 3 ? 'point' : tint(.35), .0042)]; }).flat()],
+    add('academic', 'ac-signal', '솟아오른 신호선', ['#ffffff', '#26364d', '#8fb8ae'], ['공학 연구\n성과집', '2027', '공과대학'], ['main', 'main'], [rect(0, 0, 1, H, dark(.5)), ...seq(24, i => { const path = wave(.74 + i * .027, i, 24); return [fill([...path, ['L', 1.04, .80 + i * .027], ['L', -.04, .80 + i * .027], ['Z']], dark(.5)), stroke(path, i % 6 === 3 ? 'point' : tint(.35), .0042)]; }).flat()],
     [rect(0, 0, 1, H, dark(.5)), ...seq(6, i => stroke(smooth(seq(9, (k, t) => [.55 + t * .5, 1.18 + i * .027 + Math.sin(t * 7 + i * .3) * .012])), i % 6 === 3 ? 'point' : tint(.35), .0042))], {on: 'main', subInk: 'point', orgY: .435},
     '전체를 아주 짙은 남색으로 칠하고 아래쪽 절반에 가는 가로선 스물네 줄을 촘촘히 놓습니다. 선은 오른쪽 가운데에서만 산처럼 솟아올라 앞줄이 뒷줄을 가리며 입체적인 봉우리를 만듭니다. 선은 옅은 색이고 여섯 줄마다 하나는 포인트색입니다. 위쪽은 비웁니다.', '전체를 같은 남색으로 칠하고 오른쪽 아래에 짧은 물결선 여섯 줄만 놓고', ['subject', 'report']);
   }
   {
     const s = 1 / 14, cell = (i, j, y0, rows) => { const keep = (j + 1.4) / rows - pick(i, j) * .62; if (keep < .12) return null; const k = pick(i + 9, j + 4); return panel(i * s + .004, y0 + j * s + .004, s - .008, s - .008, .008, k > .90 ? 'point' : k > .66 ? dark(.45) : k > .36 ? 'main' : k > .16 ? tint(.55) : tint(.28)); };
-    add('academic', 'ac-heatmap', '떠오르는 자료 칸', ['#ffffff', '#5a4fb0', '#ff9e64'], ['데이터 분석\n연구 보고', '2027', '통계학과'], ['paper', 'paper'], seq(14, i => seq(12, j => cell(i, j, H - 12 * s, 12))).flat().filter(Boolean), seq(5, i => seq(4, j => cell(i + 9, j + 2, H - 6 * s, 6))).flat().filter(Boolean), {},
+    add('academic', 'ac-heatmap', '떠오르는 자료 칸', ['#ffffff', '#555683', '#c6967a'], ['데이터 분석\n연구 보고', '2027', '통계학과'], ['paper', 'paper'], seq(14, i => seq(12, j => cell(i, j, H - 12 * s, 12))).flat().filter(Boolean), seq(5, i => seq(4, j => cell(i + 9, j + 2, H - 6 * s, 6))).flat().filter(Boolean), {},
     '아래쪽 가장자리부터 모서리가 살짝 둥근 작은 정사각 칸을 가로 열네 줄로 촘촘히 쌓습니다. 아래는 빈틈없이 차 있고 위로 갈수록 듬성듬성해져 칸이 떠오르는 듯 보입니다. 칸은 짙은 색, 주색, 옅은 주색이고 열에 하나쯤은 포인트색입니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 칸을 듬성듬성 놓고', ['report', 'business']);
   }
   {
     const orbit = (rx, ry, a, k, color, w = .005) => [stroke(place(oval(rx, ry), [.60, 1.02], -18), tint(.5), w), dot(...turn([[rx * Math.cos(a), ry * Math.sin(a)]], [.60, 1.02], -18)[0], k, color)];
-    add('academic', 'ac-planet', '행성과 궤도', ['#ffffff', '#8a3b6e', '#f3a712'], ['우주과학\n입문', '2027', '천문학과'], ['paper', 'paper'], [
+    add('academic', 'ac-planet', '행성과 궤도', ['#fbfaf8', '#6b4a62', '#c8a055'], ['우주과학\n입문', '2027', '천문학과'], ['paper', 'paper'], [
       ...seq(16, i => dot(pick(i, 21), .66 + pick(i, 22) * .74, .004 + pick(i, 23) * .005, tint(.6))),
       ...orbit(.30, .115, 2.3, .030, 'main'), ...orbit(.44, .175, -.5, .050, dark(.5)), ...orbit(.60, .245, 2.75, .040, 'point'), ...orbit(.80, .33, 1.35, .062, 'main'), fill(round(.60, 1.02, .15), 'point'), fill([...arcPath(.60, 1.02, .15, 300, 480), ...arcPath(.555, 1.0, .155, 112, -52).map((c, i) => i ? c : ['L', c[1], c[2]]), ['Z']], warm(.65))
     ], [stroke(place(oval(.30, .12), [.88, 1.24], -18), tint(.5), .005), dot(.88, 1.24, .07, 'point'), dot(.64, 1.27, .022, 'main')], {},
@@ -159,43 +159,43 @@
   /* ==== 보건·간호 ==== */
   {
     const beat = (x, y, k) => [[x, y], [x + .16 * k, y], [x + .20 * k, y - .05 * k], [x + .24 * k, y], [x + .29 * k, y], [x + .34 * k, y + .07 * k], [x + .41 * k, y - .24 * k], [x + .48 * k, y + .15 * k], [x + .53 * k, y], [x + .60 * k, y], [x + .65 * k, y - .06 * k], [x + .70 * k, y]];
-    add('medical', 'md-pulse', '이어지는 맥박', ['#ffffff', '#1295a0', '#ff6f6f'], ['기본간호학\n실습 지침서', '2027', '간호대학'], ['paper', 'paper'], [
+    add('medical', 'md-pulse', '이어지는 맥박', ['#ffffff', '#3f7f88', '#c98a86'], ['기본간호학\n실습 지침서', '2027', '간호대학'], ['paper', 'paper'], [
       fill([['M', -.02, .86], ['C', .25, .72, .60, .74, 1.02, .90], ['L', 1.02, 1.5], ['L', -.02, 1.5], ['Z']], 'main'), fill([['M', -.02, 1.26], ['C', .30, 1.14, .66, 1.36, 1.02, 1.22], ['L', 1.02, 1.5], ['L', -.02, 1.5], ['Z']], dark(.35)), stroke(bend([...beat(-.05, 1.06, 1), [.74, 1.06]], .008), WHITE, .013), fill(round(.84, 1.06, .105), 'point'), ...icon('heart', .84, 1.065, .115, WHITE, .010)
     ], [fill([['M', -.02, 1.30], ['C', .25, 1.20, .60, 1.22, 1.02, 1.32], ['L', 1.02, 1.5], ['L', -.02, 1.5], ['Z']], 'main'), ...icon('heart', .86, 1.355, .06, WHITE, .006)], {end: .42, orgY: .49},
     '아래쪽 45%를 위쪽 가장자리가 완만하게 휜 주색 면으로 채우고, 맨 아래에는 더 짙은 물결 면을 깝니다. 그 위로 흰 맥박선 하나가 왼쪽에서 들어와 한 번 크게 뛰고, 오른쪽의 하트 선 그림이 든 포인트색 원으로 이어집니다. 위쪽은 비웁니다.', '아래쪽에 낮은 주색 곡면을 놓고 그 오른쪽 안에 작은 흰 하트 선 그림 하나만 넣고', ['academic']);
   }
   {
     const plus = (x, y, r, color, w = .34) => fill(bend([[x - r * w, y - r], [x + r * w, y - r], [x + r * w, y - r * w], [x + r, y - r * w], [x + r, y + r * w], [x + r * w, y + r * w], [x + r * w, y + r], [x - r * w, y + r], [x - r * w, y + r * w], [x - r, y + r * w], [x - r, y - r * w], [x - r * w, y - r * w]], r * .12, true), color);
-    add('medical', 'md-plus', '모여드는 더하기', ['#ffffff', '#2f7dc1', '#36c5a8'], ['지역 보건\n사업 안내', '2027', '보건소'], ['paper', 'paper'], [
-      plus(.74, 1.10, .27, 'main'), plus(.30, 1.28, .17, tint(.4)), plus(.36, .92, .115, 'point'), plus(.98, .72, .13, tint(.4)), plus(.10, 1.02, .085, dark(.45)), plus(.50, .72, .05, dark(.45)), plus(.12, .76, .04, tint(.55)), plus(.76, .70, .045, 'point'), plus(.98, 1.36, .10, dark(.45)), plus(.50, 1.36, .05, 'point'), plus(.06, 1.36, .05, 'main')
+    add('medical', 'md-plus', '모여드는 더하기', ['#ffffff', '#47708f', '#86aea2'], ['지역 보건\n사업 안내', '2027', '보건소'], ['paper', 'paper'], [
+      plus(.74, 1.10, .27, 'main'), plus(.30, 1.28, .17, tint(.4)), plus(.36, .92, .115, 'point'), plus(.98, .72, .13, tint(.4)), plus(.10, 1.02, .085, dark(.45)), plus(.50, .72, .05, dark(.45)), plus(.98, 1.36, .10, dark(.45))
     ], [plus(.84, 1.24, .12, 'main'), plus(.66, 1.32, .055, 'point'), plus(.70, 1.16, .03, tint(.5))], {},
-    '아래쪽 55%에 모서리가 살짝 둥근 더하기 모양 열한 개를 크기를 달리해 흩어 놓습니다. 오른쪽 가운데 주색 모양이 가장 크고, 나머지는 옅은 주색, 짙은 색, 포인트색이며 바깥쪽은 재단선에서 잘립니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 더하기 모양 세 개만 놓고', ['report']);
+    '아래쪽 55%에 모서리가 살짝 둥근 더하기 모양 일곱 개를 크기를 달리해 흩어 놓습니다. 오른쪽 가운데 주색 모양이 가장 크고, 나머지는 옅은 주색, 짙은 색, 포인트색이며 바깥쪽은 재단선에서 잘립니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 더하기 모양 세 개만 놓고', ['report']);
   }
   {
     const capsule = (x, y, length, w, deg, a, b) => { const r = w / 2, h = length / 2; return [fill(place(bend([[-h, -r], [0, -r], [0, r], [-h, r]], [r, 0, 0, r], true), [x, y], deg), a), fill(place(bend([[0, -r], [h, -r], [h, r], [0, r]], [0, r, r, 0], true), [x, y], deg), b), line(turn([[-h + r, -r * .48], [-h * .15, -r * .48]], [x, y], deg), WHITE, w * .09, .55)]; };
     const tablet = (x, y, r, color, deg) => [dot(x, y, r, color), line(turn([[-r * .6, 0], [r * .6, 0]], [x, y], deg), WHITE, r * .14, .85)];
-    add('medical', 'md-capsule', '알약과 캡슐', ['#ffffff', '#e4572e', '#2a9d8f'], ['약물 요법\n핵심 노트', '2027', '약학대학'], ['paper', 'paper'], [
+    add('medical', 'md-capsule', '알약과 캡슐', ['#ffffff', '#b0684f', '#5d8a82'], ['약물 요법\n핵심 노트', '2027', '약학대학'], ['paper', 'paper'], [
       ...capsule(.30, .90, .50, .19, 28, 'main', tint(.28)), ...capsule(.78, 1.10, .56, .21, -52, 'point', warm(.25)), ...capsule(.30, 1.26, .42, .16, -14, dark(.5), tint(.5)), ...tablet(.74, .74, .085, tint(.55), 30), ...tablet(.52, 1.12, .065, 'point', -40), ...tablet(.06, 1.08, .06, warm(.5), 80), ...tablet(.55, 1.38, .075, 'main', 10), ...tablet(.97, .84, .06, dark(.5), 60)
     ], [...capsule(.80, 1.24, .26, .10, -35, 'main', tint(.28)), ...tablet(.60, 1.32, .035, 'point', 20)], {},
     '아래쪽 55%에 두 가지 색으로 나뉜 큰 캡슐 세 개를 서로 다른 각도로 놓고, 사이사이에 가운데 홈이 있는 동그란 알약 다섯 개를 둡니다. 캡슐에는 짧은 흰 선으로 빛나는 느낌만 줍니다. 주색, 포인트색, 짙은 색과 옅은 색을 섞습니다. 위쪽은 비웁니다.', '오른쪽 아래에 캡슐 하나와 알약 하나만 놓고', ['academic']);
   }
   {
     const heart = (x, y, s, colors) => { const at = p => turn(p, [x, y], 45), h = s / 2; return [poly(at([[-h, -h], [h, -h], [h, h], [-h, h]]), colors[0]), poly(at([[-h, -h], [0, -h], [0, 0], [-h, 0]]), colors[3]), poly(at([[0, 0], [h, 0], [h, h], [0, h]]), colors[4]), fill([...arcPath(...at([[0, -h]])[0], h, 225, 405), ['Z']], colors[1]), fill([...arcPath(...at([[-h, 0]])[0], h, 135, 315), ['Z']], colors[2])]; };
-    add('medical', 'md-heart', '조각으로 이은 하트', ['#ffffff', '#c93f6b', '#f7a072'], ['돌봄 종사자\n교육 교재', '2027', '돌봄지원센터'], ['paper', 'paper'], [
+    add('medical', 'md-heart', '조각으로 이은 하트', ['#ffffff', '#9c5468', '#d3a48c'], ['돌봄 종사자\n교육 교재', '2027', '돌봄지원센터'], ['paper', 'paper'], [
       ...heart(.60, 1.04, .46, ['main', dark(.35), 'point', tint(.45), dark(.55)]), ...heart(.10, 1.26, .15, [tint(.5), tint(.3), warm(.6), 'main', 'point']), ...heart(.13, .82, .075, ['point', 'main', tint(.4), warm(.5), dark(.35)])
     ], [...heart(.82, 1.22, .19, ['main', dark(.35), 'point', tint(.45), dark(.55)])], {},
     '아래쪽에 큰 하트 하나를 놓습니다. 하트는 비스듬한 정사각형 네 조각과 반원 두 개로 나뉘고 조각마다 주색, 짙은 색, 옅은 주색, 포인트색이 다릅니다. 왼쪽 위아래에는 같은 방식의 작은 하트 두 개가 있습니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 조각 하트 하나만 놓고', ['church', 'archive']);
   }
   {
     const cell = (x, y, r, seed, body, core) => { const blob = k => smooth(seq(8, i => { const a = i * Math.PI / 4, q = r * k * (.88 + pick(i, seed) * .24); return [x + q * Math.cos(a), y + q * Math.sin(a)]; }), true); return [fill(blob(1), body), fill(blob(.84), 'paper', .35), dot(x + r * .12, y - r * .08, r * .36, core), dot(x + r * .02, y - r * .18, r * .10, 'paper', .8), ...seq(4, i => dot(x + r * .64 * Math.cos(i * 1.5 + seed), y + r * .64 * Math.sin(i * 1.5 + seed), r * .055, core))]; };
-    add('medical', 'md-cells', '모여 있는 세포', ['#ffffff', '#7b5ea7', '#f28482'], ['미생물학\n실험 교재', '2027', '임상병리과'], ['paper', 'paper'], [
-      ...cell(.22, .90, .21, 1, tint(.4), 'main'), ...cell(.70, .84, .17, 2, warm(.55), 'point'), ...cell(.62, 1.20, .25, 3, tint(.6), dark(.45)), ...cell(.16, 1.32, .18, 4, warm(.6), 'point'), ...cell(.98, 1.06, .15, 5, tint(.4), 'main'), ...cell(1.0, 1.38, .16, 6, 'main', dark(.5)), ...cell(.44, .70, .065, 7, tint(.55), 'main'), ...cell(.40, 1.05, .055, 8, warm(.6), 'point')
+    add('medical', 'md-cells', '모여 있는 세포', ['#ffffff', '#76678f', '#c99a98'], ['미생물학\n실험 교재', '2027', '임상병리과'], ['paper', 'paper'], [
+      ...cell(.22, .90, .21, 1, tint(.4), 'main'), ...cell(.70, .84, .17, 2, warm(.55), 'point'), ...cell(.62, 1.20, .25, 3, tint(.6), dark(.45)), ...cell(.16, 1.32, .18, 4, warm(.6), 'point'), ...cell(.98, 1.06, .15, 5, tint(.4), 'main'), ...cell(1.0, 1.38, .16, 6, 'main', dark(.5))
     ], [...cell(.84, 1.24, .13, 3, tint(.5), 'main'), ...cell(.64, 1.33, .06, 2, warm(.55), 'point')], {},
-    '아래쪽 55%에 가장자리가 부드럽게 울퉁불퉁한 세포 여덟 개를 크기를 달리해 가깝게 모아 놓습니다. 세포마다 안쪽이 조금 밝고 둥근 핵과 작은 알갱이 네 개가 있습니다. 옅은 주색, 주색, 옅은 포인트색을 쓰고 바깥쪽은 재단선에서 잘립니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 세포 두 개만 놓고', ['subject', 'academic']);
+    '아래쪽 55%에 가장자리가 부드럽게 울퉁불퉁한 세포 여섯 개를 크기를 달리해 가깝게 모아 놓습니다. 세포마다 안쪽이 조금 밝고 둥근 핵과 작은 알갱이 네 개가 있습니다. 옅은 주색, 주색, 옅은 포인트색을 쓰고 바깥쪽은 재단선에서 잘립니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 세포 두 개만 놓고', ['subject', 'academic']);
   }
   {
     const names = ['heart', 'pulse', 'shield', 'people'], at = (i, r) => { const a = (194 + i * 21.5) * Math.PI / 180; return [1.02 + r * Math.cos(a), 1.40 + r * Math.sin(a)]; };
-    add('medical', 'md-fan', '돌봄 아이콘 부채', ['#ffffff', '#2a8c82', '#f6ae2d'], ['건강관리\n길잡이', '2027', '건강증진센터'], ['paper', 'paper'], [
+    add('medical', 'md-fan', '돌봄 아이콘 부채', ['#ffffff', '#487d77', '#cda660'], ['건강관리\n길잡이', '2027', '건강증진센터'], ['paper', 'paper'], [
       ...seq(4, i => wedge(1.02, 1.40, .86, 184 + i * 21.5, 204 + i * 21.5, [tint(.24), 'main', tint(.42), dark(.35)][i])), fill(round(1.02, 1.40, .36), 'paper'), fill(round(1.02, 1.40, .31), 'point'), fill(round(1.02, 1.40, .15), 'paper'), ...names.flatMap((n, i) => icon(n, ...at(i, .62), .125, i % 2 ? WHITE : dark(.5), .0072))
     ], [...seq(3, i => wedge(1.02, 1.42, .34, 190 + i * 28, 216 + i * 28, [tint(.3), 'main', dark(.35)][i])), fill(round(1.02, 1.42, .14), 'point')], {end: .34, orgY: .385},
     '오른쪽 아래 모서리를 중심으로 넓은 부채꼴 네 조각이 펼쳐집니다. 조각마다 하트, 맥박, 방패, 사람 선 아이콘이 하나씩 있고 색은 옅은 주색에서 짙은 색까지 다릅니다. 중심에는 포인트색 두꺼운 반원 고리가 있습니다. 왼쪽 위는 비웁니다.', '오른쪽 아래 모서리에 작은 부채꼴 세 조각만 놓고', ['seminar']);
@@ -204,7 +204,7 @@
   /* ==== 교회·신앙 ==== */
   {
     const cx = .60, cy = .90, w = .038, y0 = .56;
-    add('church', 'ch-cross', '네 면 사이의 십자가', ['#ffffff', '#3d5a80', '#ee9b5f'], ['주일 예배\n말씀 노트', '2027', '새빛교회'], ['paper', 'paper'], [
+    add('church', 'ch-cross', '네 면 사이의 십자가', ['#ffffff', '#46597a', '#c9976d'], ['주일 예배\n말씀 노트', '2027', '새빛교회'], ['paper', 'paper'], [
       rect(0, y0, cx - w, cy - w - y0, tint(.30)), rect(cx + w, y0, 1 - cx, cy - w - y0, 'point'), rect(0, cy + w, cx - w, 1.5 - cy, 'main'), rect(cx + w, cy + w, 1 - cx, 1.5 - cy, dark(.5)), poly([[0, y0], [cx - w, cy - w], [0, cy - w]], tint(.48)), poly([[cx + w, cy - w], [1.02, y0], [1.02, cy - w]], warm(.6)), poly([[cx - w, cy + w], [cx - w, 1.45], [.05, 1.45]], dark(.28)), poly([[cx + w, cy + w], [1.02, cy + w], [1.02, 1.30]], dark(.25))
     ], [rect(.66, 1.12, .14, .10, tint(.35)), rect(.83, 1.12, .20, .10, 'point'), rect(.66, 1.25, .14, .2, 'main'), rect(.83, 1.25, .20, .2, dark(.5))], {end: .34, orgY: .375},
     '아래쪽 60%를 네 개의 색면으로 나누고 그 사이를 바탕색으로 비워, 여백이 저절로 십자가 모양이 되게 합니다. 색면은 옅은 주색, 포인트색, 주색, 짙은 색이며 면마다 대각선으로 빛이 스치듯 농도가 한 번 나뉩니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 색면 네 개와 십자 여백만 놓고');
@@ -214,29 +214,29 @@
     const glass = (x, y, w, h, cols, rows, seed) => seq(cols, i => seq(rows, j => { const a = w / cols, b = h / rows, p = [x + i * a, y + j * b], tone = k => ['main', tint(.5), 'point', dark(.4), warm(.5), tint(.28), tint(.75)][Math.floor(pick(i + seed, j * 3 + k) * 7)]; return (i + j) % 2 ? [poly([p, [p[0] + a, p[1]], [p[0], p[1] + b]], tone(1)), poly([[p[0] + a, p[1]], [p[0] + a, p[1] + b], [p[0], p[1] + b]], tone(2))] : [poly([p, [p[0] + a, p[1]], [p[0] + a, p[1] + b]], tone(1)), poly([p, [p[0] + a, p[1] + b], [p[0], p[1] + b]], tone(2))]; })).flat(2);
     const bars = (x, y, w, h, cols, rows) => [...seq(cols - 1, i => rect(x + (i + 1) * w / cols - .003, y, .006, h, 'paper')), ...seq(rows - 1, j => rect(x, y + (j + 1) * h / rows - .003, w, .006, 'paper'))];
     const wins = [[.07, .25, .56], [.375, .25, .72], [.68, .25, .56]], mask = fill([['M', -.05, .5], ['L', -.05, 1.5], ['L', 1.05, 1.5], ['L', 1.05, .5], ['Z'], ...wins.flatMap(([x, w, h]) => lancet(x, 1.34, w, h).slice(0, 1).concat([['L', x, 1.34 - h + w * .9], ['C', x, 1.34 - h + w * .42, x + w * .28, 1.34 - h + w * .14, x + w / 2, 1.34 - h], ['C', x + w * .72, 1.34 - h + w * .14, x + w, 1.34 - h + w * .42, x + w, 1.34 - h + w * .9], ['L', x + w, 1.34], ['Z']]))], 'paper');
-    add('church', 'ch-glass', '세 폭의 색유리', ['#fffdf8', '#5b4b9a', '#f2b544'], ['절기 예배\n순서집', '2027', '은혜교회'], ['paper', 'paper'], [
+    add('church', 'ch-glass', '세 폭의 색유리', ['#fdfbf5', '#5a5380', '#cfac66'], ['절기 예배\n순서집', '2027', '은혜교회'], ['paper', 'paper'], [
       ...wins.flatMap(([x, w, h], i) => [...glass(x, 1.34 - h, w, h, 3, Math.round(h / .083), i * 7 + 2), ...bars(x, 1.34 - h, w, h, 3, Math.round(h / .083))]), mask, ...wins.map(([x, w, h]) => stroke(lancet(x, 1.34, w, h), dark(.5), .010)), rect(.04, 1.34, .92, .020, dark(.5))
     ], [poly(turn([[-.05, -.05], [.05, -.05], [.05, .05], [-.05, .05]], [.86, 1.26], 45), 'main'), poly(turn([[-.05, -.05], [.05, -.05], [-.05, .05]], [.86, 1.26], 45), 'point'), poly(turn([[-.03, -.03], [.03, -.03], [.03, .03], [-.03, .03]], [.74, 1.26], 45), tint(.5))], {end: .36, orgY: .40},
     '아래쪽에 위가 뾰족한 세로 창 세 폭을 나란히 놓고 가운데 창을 가장 높게 합니다. 창 안은 삼각 유리 조각을 맞춘 색유리처럼 주색, 짙은 색, 옅은 주색, 포인트색으로 채우고 조각 사이에 가는 바탕색 틈을 둡니다. 창틀은 짙은 선입니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 색유리 조각 두 개만 놓고', ['editorial']);
   }
   {
     const stalk = (x, base, top, lean, k, color, grain) => { const mid = [x + lean * .35, (base + top) / 2], tip = [x + lean, top]; return [stroke(smooth([[x, base], mid, tip]), color, .007 * k), ...seq(6, (i, t) => { const px = tip[0] - lean * .30 * t, py = top + t * .24 * k, a = -90 + lean * 90; return [leaf(px, py, .085 * k, .036 * k, a - 32, grain), leaf(px, py, .085 * k, .036 * k, a + 32, grain)]; }).flat(), leaf(...tip, .085 * k, .034 * k, -90 + lean * 90, grain)]; };
-    add('church', 'ch-wheat', '고개 든 밀 이삭', ['#fffcf4', '#a8742a', '#5c7d5a'], ['추수감사절\n예배 자료', '2027', '들꽃교회'], ['paper', 'paper'], [
+    add('church', 'ch-wheat', '고개 든 밀 이삭', ['#fdfaf2', '#93703f', '#66795f'], ['추수감사절\n예배 자료', '2027', '들꽃교회'], ['paper', 'paper'], [
       fill(round(.56, .98, .30), tint(.18)), ...stalk(.22, 1.46, .86, -.12, 1.0, 'point', tint(.6)), ...stalk(.40, 1.46, .74, -.05, 1.15, 'point', 'main'), ...stalk(.58, 1.46, .66, .05, 1.25, dark(.3), 'main'), ...stalk(.74, 1.46, .80, .10, 1.1, 'point', dark(.3)), ...stalk(.90, 1.46, .94, .12, .95, 'point', tint(.6)), leaf(.50, 1.46, .34, .06, -118, 'point'), leaf(.66, 1.46, .30, .06, -58, 'point')
     ], [...stalk(.80, 1.46, 1.08, .06, .7, 'point', 'main'), ...stalk(.70, 1.46, 1.18, -.04, .6, 'point', tint(.6))], {end: .37, orgY: .415},
     '아래쪽 가장자리에서 밀 이삭 다섯 줄기가 부채처럼 조금씩 벌어지며 자랍니다. 낟알은 끝이 뾰족한 잎 모양을 좌우로 짝지어 표현하고 주색, 짙은 주색, 옅은 주색을 씁니다. 줄기와 긴 잎은 포인트색이고 뒤에는 아주 옅은 큰 원이 있습니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 이삭 두 줄기만 놓고', ['archive']);
   }
-  add('church', 'ch-dawn', '떠오르는 새벽빛', ['#fff9ef', '#e07a3c', '#33507a'], ['새벽기도\n묵상집', '2027', '아침교회'], ['paper', 'paper'], [
+  add('church', 'ch-dawn', '떠오르는 새벽빛', ['#fbf6ec', '#c07d55', '#3c506b'], ['새벽기도\n묵상집', '2027', '아침교회'], ['paper', 'paper'], [
     ...seq(13, i => { const a = Math.PI * (1.04 + i * .0767); return line([[.5 + .57 * Math.cos(a), 1.22 + .57 * Math.sin(a)], [.5 + (i % 2 ? .62 : .66) * Math.cos(a), 1.22 + (i % 2 ? .62 : .66) * Math.sin(a)]], 'main', .010); }), ...[[.52, .18], [.41, .34], [.30, .60], [.20, 1]].map(([r, t]) => wedge(.5, 1.22, r, 180, 360, tint(t))), rect(0, 1.22, 1, .3, 'point'), ...seq(5, i => line([[.5 - .28 + i * .05, 1.258 + i * .033], [.5 + .28 - i * .05, 1.258 + i * .033]], tint(.6), .009))
   ], [wedge(.80, 1.30, .14, 180, 360, tint(.4)), wedge(.80, 1.30, .08, 180, 360, 'main'), rect(0, 1.30, 1, .2, 'point')], {end: .33, orgY: .37},
   '아래쪽에 포인트색 바다를 가로로 깔고, 수평선 위로 네 겹의 동심 반원이 가운데로 갈수록 진해지며 해처럼 떠오릅니다. 반원 둘레에 짧은 빛줄기 열세 개가 부채꼴로 놓이고 바다 위에는 점점 짧아지는 빛 그림자 다섯 줄이 비칩니다. 위쪽은 비웁니다.', '아래쪽에 낮은 바다와 작은 반원 해만 놓고', ['editorial']);
-  add('church', 'ch-hill', '언덕 위 길', ['#fbfaf4', '#4f7f6a', '#e8b04a'], ['전교인 수련회\n안내서', '2027', '푸른언덕교회'], ['paper', 'paper'], [
+  add('church', 'ch-hill', '언덕 위 길', ['#faf9f3', '#5a7867', '#d0aa66'], ['전교인 수련회\n안내서', '2027', '푸른언덕교회'], ['paper', 'paper'], [
     fill(round(.68, .84, .20), 'point'), hill(1.02, .98, .82, .92, tint(.35)), rect(.672, .70, .018, .24, dark(.55)), rect(.625, .762, .112, .018, dark(.55)), hill(1.16, 1.06, .98, 1.04, 'main'), fill([['M', .30, 1.45], ['C', .34, 1.28, .78, 1.26, .70, 1.12], ['C', .66, 1.06, .60, 1.05, .645, 1.018], ['C', .64, 1.05, .74, 1.06, .78, 1.12], ['C', .90, 1.28, .60, 1.30, .62, 1.45], ['Z']], 'paper'), ...[[.12, 1.12, .15], [.22, 1.12, .20], [.90, 1.08, .17], [.32, 1.12, .12]].flatMap(([x, y, h]) => [line([[x, y + .05], [x, y - h * .3]], dark(.55), .007), leaf(x, y, h, h * .60, -90, dark(.35))])
   ], [hill(1.28, 1.22, 1.16, 1.20, 'main'), rect(.80, 1.08, .009, .12, dark(.55)), rect(.776, 1.11, .057, .009, dark(.55))], {end: .36, orgY: .41},
   '아래쪽 절반에 완만한 언덕 두 겹을 놓고, 뒤쪽 언덕 위에 작은 십자가 하나를 포인트색 둥근 해 앞에 세웁니다. 앞쪽 언덕에는 바탕색 길이 굽이지며 십자가 쪽으로 이어지고 좌우에 단순한 나무 네 그루가 있습니다. 위쪽은 비웁니다.', '아래쪽에 낮은 언덕 하나와 작은 십자가만 놓고', ['seminar']);
   {
     const house = (x, base, k, c) => [poly([[x - .20 * k, base], [x - .20 * k, base - .24 * k], [x, base - .42 * k], [x + .20 * k, base - .24 * k], [x + .20 * k, base]], c[0]), poly([[x - .24 * k, base - .215 * k], [x, base - .435 * k], [x + .24 * k, base - .215 * k], [x + .20 * k, base - .20 * k], [x, base - .385 * k], [x - .20 * k, base - .20 * k]], c[1]), fill([['M', x - .045 * k, base], ['L', x - .045 * k, base - .10 * k], ...arcPath(x, base - .10 * k, .045 * k, 180, 360).slice(1), ['L', x + .045 * k, base], ['Z']], c[2]), dot(x, base - .245 * k, .036 * k, c[2]), rect(x + .24 * k, base - .56 * k, .15 * k, .56 * k, c[3]), poly([[x + .215 * k, base - .55 * k], [x + .315 * k, base - .75 * k], [x + .415 * k, base - .55 * k]], c[1]), rect(x + .3085 * k, base - .87 * k, .013 * k, .14 * k, c[1]), rect(x + .28 * k, base - .835 * k, .07 * k, .013 * k, c[1]), fill([['M', x + .285 * k, base - .33 * k], ['L', x + .285 * k, base - .42 * k], ...arcPath(x + .315 * k, base - .42 * k, .03 * k, 180, 360).slice(1), ['L', x + .345 * k, base - .33 * k], ['Z']], c[2]), rect(x + .24 * k, base - .20 * k, .15 * k, .012 * k, c[1])];
-    add('church', 'ch-chapel', '작은 예배당', ['#ffffff', '#b4544a', '#f0c05a'], ['교회 창립\n기념집', '2027', '언덕교회'], ['paper', 'paper'], [
+    add('church', 'ch-chapel', '작은 예배당', ['#ffffff', '#925850', '#d3b074'], ['교회 창립\n기념집', '2027', '언덕교회'], ['paper', 'paper'], [
       fill(round(.52, .96, .42), tint(.14)), ...[[.13, 1.32, .26], [.93, 1.32, .30], [.05, 1.32, .18]].flatMap(([x, y, h]) => [line([[x, y], [x, y - h * .4]], dark(.5), .008), leaf(x, y - h * .12, h, h * .52, -90, tint(.55))]), ...house(.44, 1.32, .92, ['main', dark(.5), 'point', tint(.6)]), rect(0, 1.32, 1, .12, dark(.5)), poly([[.40, 1.32], [.48, 1.32], [.60, 1.45], [.28, 1.45]], tint(.3))
     ], [...house(.76, 1.34, .30, ['main', dark(.5), 'point', tint(.6)]), rect(0, 1.34, 1, .10, dark(.5))], {end: .36, orgY: .40},
     '아래쪽 가운데에 뾰족한 지붕의 작은 예배당과 종탑을 정면에서 본 단순한 색면으로 세웁니다. 종탑 꼭대기에 작은 십자가가 있고 아치문과 둥근 창은 포인트색입니다. 좌우에 나무 세 그루, 뒤에는 아주 옅은 큰 원, 바닥은 짙은 띠와 짧은 길입니다. 위쪽은 비웁니다.', '오른쪽 아래에 작은 예배당과 바닥 띠만 놓고', ['archive']);
