@@ -223,7 +223,8 @@
   function create({app, $, make, toast, change, touched, render, generate, isBusy}) {
     const dialog = $('designDialog');
     const sample = d => { const [title, sub, org] = d.say; return {title, sub, org}; };
-    let group = 'all', design = null, pick = null, edited = false, exact = false, galleryFonts = false, vectorBusy = false, target = 'spread';
+    let group = 'all', design = null, pick = null, edited = false, exact = false, galleryFonts = false, vectorBusy = false, target = 'spread', listTop = 0;
+    const scroll = $('designScroll'), relist = () => { drawList(); scroll.scrollTop = 0; }; // 조건을 바꾸면 목록을 처음부터 보여 줍니다.
     const targetFaces = () => target === 'spread' ? M.geometry(app.doc.spec).order : [target];
     const label = () => target === 'spread' ? '전체 펼침' : M.FACE_NAMES[target];
     const hasWords = () => target !== 'back' && $('designWords').checked;
@@ -260,13 +261,14 @@
           const b = make('button', '', face === 'spread' ? '전체 펼침' : M.FACE_NAMES[face]); b.type = 'button'; b.value = face;
           b.classList.toggle('on', face === target); b.setAttribute('aria-pressed', String(face === target));
           b.disabled = face === 'spine' && !M.spineWidth(app.doc.spec);
-          b.addEventListener('click', () => { target = face; syncTargets(); if ($('designEdit').hidden) { $('designWords').checked = !ownText(); drawList(); } else draw(); });
+          b.addEventListener('click', () => { target = face; syncTargets(); if ($('designEdit').hidden) { $('designWords').checked = !ownText(); relist(); } else draw(); });
           return b;
         }));
       }
     }
     function step(two) { $('designPick').hidden = two; $('designEdit').hidden = !two; dialog.scrollTop = 0; }
     function choose(next, raw) {
+      listTop = scroll.scrollTop;
       design = next; pick = colorsOf(design, raw); edited = false; exact = false;
       if (target !== 'spine' && raw.key && app.doc.ai.target !== 'spine' && app.doc.ai.request.trim() && app.doc.ai.request.trim() !== requestOf(design, pick).trim()) edited = true;
       $('designEditTitle').textContent = design.name;
@@ -326,7 +328,7 @@
       ['title', 'sub', 'org'].forEach(role => { const spineRole = {title:'spineTitle',org:'spineOrg'}[role]; $({title: 'designName', sub: 'designSub', org: 'designOrg'}[role]).value = (target === 'spine' && spineRole && wordOf(spineRole)) || wordOf(role); });
       $('designWords').checked = !ownText();
       group = 'all'; $('designSearch').value = ''; drawList(); step(false);
-      dialog.showModal();
+      dialog.showModal(); scroll.scrollTop = 0;
       if (!galleryFonts) {
         const featured=DESIGNS.flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
         T.loadFor(featured).then(()=>{galleryFonts=true;if(dialog.open&&$('designEdit').hidden)drawList();}).catch(()=>{});
@@ -334,8 +336,8 @@
     }
 
     $('designGroups').append(...Object.entries({all: `전체 ${DESIGNS.length}`, ...GROUPS}).map(([key, label]) => { const b = make('button', '', label); b.type = 'button'; b.value = key; return b; }));
-    $('designSearch').addEventListener('input', drawList);
-    $('designGroups').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { group = b.value; drawList(); } });
+    $('designSearch').addEventListener('input', relist);
+    $('designGroups').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { group = b.value; relist(); } });
     $('designPalettes').append(...PALETTES.map(([name, paper, main, point]) => {
       const b = make('button', 'cs-palette', name), dots = el('svg', {viewBox: '0 0 34 12', 'aria-hidden': 'true'});
       [main, point, paper].forEach((fill, i) => el('circle', {cx: 6 + i * 11, cy: 6, r: 5, fill, stroke: '#cbd6e0', 'stroke-width': .6}, dots));
@@ -358,7 +360,7 @@
     $('designRequest').addEventListener('input', () => { edited = true; draw(); });
     $('designReset').addEventListener('click', () => { edited = false; $('designRequest').value = requestOf(design, pick); draw(); });
     $('designOpen').addEventListener('click', open);
-    $('designBack').addEventListener('click', () => { drawList(); step(false); });
+    $('designBack').addEventListener('click', () => { drawList(); step(false); scroll.scrollTop = listTop; }); // 보던 자리로 돌아갑니다.
     ['designClose', 'designCancel'].forEach(id => $(id).addEventListener('click', () => dialog.close()));
     $('designFill').addEventListener('click', () => { if (apply()) toast(label() + ' 문구와 요청을 넣었습니다. 디자인 만들기를 누르면 해당 면을 채웁니다.'); });
     $('designMake').addEventListener('click', () => { if (!vectorBusy && apply()) generate(); });
