@@ -69,6 +69,22 @@ try {
   const doc = () => page.evaluate(() => structuredClone(window.CoverStudio.app.doc));
   const tool = name => page.click(`[data-tool="${name}"]`);
 
+  // 고르는 창: 목록을 끝까지 내려도 제목부터 검색까지는 제자리에 보이고, 검색하면 목록이 처음부터 나옵니다.
+  const pinned = async (dialog, scroller, search) => {
+    const at = () => page.locator(search).boundingBox(), before = await at(), box = await page.locator(dialog).boundingBox();
+    await page.locator(scroller).hover();
+    await page.mouse.wheel(0, 1200);
+    await page.waitForFunction(id => document.querySelector(id).scrollTop > 300, scroller);
+    assert.deepEqual(await at(), before, search + ' 고정');
+    assert.ok(before.y >= box.y && before.y + before.height < box.y + box.height, search + ' 창 안');
+    assert.equal(await page.locator(dialog).evaluate(d => d.scrollTop), 0);
+    assert.ok((await page.locator(scroller).boundingBox()).height > box.height * .4, scroller + ' 목록 높이');
+    await page.fill(search, '교회');
+    assert.equal(await page.locator(scroller).evaluate(d => d.scrollTop), 0);
+    assert.deepEqual(await at(), before, search + ' 검색 뒤에도 고정');
+    await page.fill(search, '');
+  };
+
   // 문구를 놓고, 끌어 옮기고, 되돌립니다.
   await tool('text');
   await page.click('#textAdd button[value="title"]');
@@ -174,6 +190,12 @@ try {
   assert.ok(await page.locator('.cs-design').count() >= 20);
   assert.ok((await page.locator('#designDialog').boundingBox()).width >= 1300);
   await page.screenshot({path: path.join(out, 'cover-wide-gallery.png')});
+  await pinned('#designDialog', '#designScroll', '#designSearch');
+  // 하나를 골랐다가 돌아오면 보던 자리가 그대로입니다.
+  await page.locator('#designScroll').evaluate(d => { d.scrollTop = 900; });
+  await page.locator('.cs-design').nth(20).click();
+  await page.click('#designBack');
+  assert.ok(await page.locator('#designScroll').evaluate(d => d.scrollTop) >= 300);
   await page.click('#designTarget button[value="spread"]');
   await page.click('#designGroups button[value="report"]');
   await page.click('.cs-design[value="rp-window"]');
@@ -214,6 +236,7 @@ try {
   assert.equal(await page.locator('#recommendList .cs-recommend-card').count(), 72);
   assert.ok((await page.locator('#recommendDialog').boundingBox()).width >= 1300);
   await page.screenshot({path: path.join(out, 'cover-wide-prompts.png')});
+  await pinned('#recommendDialog', '#recommendScroll', '#recommendSearch');
   await page.click('#recommendGroups button[value="church"]');
   assert.equal(await page.locator('#recommendList .cs-recommend-card').count(), 6);
   await page.fill('#recommendSearch', '정기총회');
@@ -318,10 +341,14 @@ try {
   await page.click('#designOpen');
   assert.ok((await page.locator('#designDialog').boundingBox()).width <= 390);
   assert.ok(await page.locator('#designDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+2));
+  await pinned('#designDialog', '#designScroll', '#designSearch');
+  await page.screenshot({path: path.join(out, 'cover-phone-gallery.png')});
   await page.click('#designClose');
   await page.click('[data-ai="target"] button[value="spread"]');
   await page.click('#recommendOpen');
   assert.ok(await page.locator('#recommendDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+2));
+  await pinned('#recommendDialog', '#recommendScroll', '#recommendSearch');
+  await page.screenshot({path: path.join(out, 'cover-phone-prompts.png')});
   await page.click('#recommendClose');
   assert.deepEqual(problems, []);
   console.log('PASS: 표지 디자인 제작 브라우저 시험');

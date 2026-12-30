@@ -189,3 +189,18 @@ html[data-program="cover-studio"] .cs-editor:focus-visible,html[data-program="co
 .cs-designs[data-target="spine"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media(max-width:860px){.cs-designs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cs-designs[data-target="spread"]{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-designs[data-target="spread"] .cs-design svg{height:145px}.cs-design svg{height:195px}.cs-design{padding:9px}}
 @media(max-width:440px){.cs-design svg{height:165px}.cs-designs[data-target="spread"] .cs-design svg{height:112px}}
+
+/* 고르는 창: 제목부터 검색까지는 위에 고정하고 아래 목록만 스크롤합니다. 검색 결과 수가 달라져도 창 크기는 그대로입니다. */
+.cs-dialog-design:has(>.cs-browse:not([hidden])){height:calc(100dvh - 40px);padding:0;overflow:hidden}
+.cs-browse{height:100%;display:flex;flex-direction:column}
+.cs-browse-top{flex:none;padding:20px 24px 14px;border-bottom:1px solid var(--line)}
+.cs-browse-top .cs-gallery-target{margin:0 0 12px}.cs-browse-top .cs-chips{margin-bottom:12px}.cs-browse-top>.cs-field:last-child{margin:0}
+.cs-browse-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 24px 24px}
+.cs-browse-list>.cs-note:first-child{margin-top:0}
+@media(max-width:860px){
+  .cs-browse-top{padding:14px 16px 12px}.cs-browse-list{padding:14px 16px 18px}
+  .cs-browse-top .cs-chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px}.cs-browse-top .cs-chips button{flex:none}
+}
+@media(max-width:600px){.cs-dialog-design:has(>.cs-browse:not([hidden])){height:calc(100dvh - 16px)}}
+/* 가로로 눕힌 휴대전화처럼 낮은 화면에서는 목록이 너무 좁아져 창 전체를 스크롤합니다. */
+@media(max-height:560px){.cs-dialog-design:has(>.cs-browse:not([hidden])){overflow:auto}.cs-browse{height:auto}.cs-browse-list{overflow:visible}}

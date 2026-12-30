@@ -9,7 +9,7 @@
   <title>표지 디자인 제작 · Program Studio</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="/css/program-manual-home-modal.css?v=20260918-1">
-  <link rel="stylesheet" href="/css/cover-studio.css?v=20261230-1">
+  <link rel="stylesheet" href="/css/cover-studio.css?v=20261230-2">
 </head>
 <body>
   <svg class="cs-sprite" aria-hidden="true" width="0" height="0">
@@ -263,14 +263,18 @@
   </dialog>
 
   <dialog class="cs-dialog cs-dialog-design" id="designDialog" aria-labelledby="designTitle">
-    <section id="designPick">
+    <section class="cs-browse" id="designPick">
+      <div class="cs-browse-top">
       <header class="cs-dialog-head"><h2 id="designTitle">디자인 고르기</h2><button type="button" class="cs-btn" id="designClose">닫기</button></header>
       <div class="cs-field cs-gallery-target"><span>적용할 면</span><div class="cs-seg" id="designTarget" role="group" aria-label="디자인 적용할 면"></div></div>
       <div class="cs-chips" id="designGroups" role="group" aria-label="디자인 종류"></div>
       <label class="cs-field"><span>디자인 검색</span><input type="search" id="designSearch" placeholder="예: 보고서, 수학, 교회, 간호"></label>
+      </div>
+      <div class="cs-browse-list" id="designScroll">
       <div class="cs-designs" id="designList"></div>
       <p class="cs-note" id="designEmpty" hidden>검색 조건에 맞는 디자인이 없습니다.</p>
       <p class="cs-note">벡터 표지는 미리보기와 같은 도형을 직접 적용할 수 있습니다. AI로 만든 그림은 미리보기와 다를 수 있습니다.</p>
+      </div>
     </section>
     <section id="designEdit" hidden>
       <header class="cs-dialog-head"><h2 id="designEditTitle"></h2><button type="button" class="cs-btn" id="designBack">다른 디자인 보기</button></header>
@@ -304,11 +308,15 @@
   </dialog>
 
   <dialog class="cs-dialog cs-dialog-design" id="recommendDialog" aria-labelledby="recommendTitle">
+    <div class="cs-browse">
+    <div class="cs-browse-top">
     <header class="cs-dialog-head"><h2 id="recommendTitle">추천 프롬프트</h2><button type="button" class="cs-btn" id="recommendClose">닫기</button></header>
-    <p class="cs-note">용도별로 골라 요청 문장을 확인하고 적용하세요. 선택만으로는 AI 사용 횟수가 차감되지 않습니다. 책등만 디자인하려면 표지 디자인 고르기를 이용하세요.</p>
     <div class="cs-field cs-gallery-target"><span>적용할 면</span><div class="cs-seg" id="recommendTarget" role="group" aria-label="프롬프트 적용할 면"></div></div>
     <div class="cs-chips" id="recommendGroups" role="group" aria-label="프롬프트 종류"></div>
     <label class="cs-field"><span>프롬프트 검색</span><input type="search" id="recommendSearch" placeholder="예: 교회, 수채화, 여백, 네이비"></label>
+    </div>
+    <div class="cs-browse-list" id="recommendScroll">
+    <p class="cs-note">용도별로 골라 요청 문장을 확인하고 적용하세요. 선택만으로는 AI 사용 횟수가 차감되지 않습니다. 책등만 디자인하려면 표지 디자인 고르기를 이용하세요.</p>
     <p class="cs-note" id="recommendCount" role="status"></p>
     <div class="cs-recommend-grid" id="recommendList"></div>
     <section id="recommendDetail" hidden>
@@ -317,6 +325,8 @@
       <p class="cs-recommend-text" id="recommendText"></p>
       <div class="cs-dialog-acts"><button type="button" class="cs-btn" id="recommendBack">목록으로</button><button type="button" class="cs-btn go" id="recommendUse">이 프롬프트 적용</button></div>
     </section>
+    </div>
+    </div>
   </dialog>
 
   <dialog class="cs-dialog cs-dialog-wide" id="promptDialog" aria-labelledby="promptTitle">
@@ -355,13 +365,13 @@
   <script defer src="/js/cover-studio/export.js?v=20261230-1"></script>
   <script defer src="/js/cover-studio/store.js?v=20261230-1"></script>
   <script defer src="/js/cover-studio/prompt-catalog.js?v=20261230-1"></script>
-  <script defer src="/js/cover-studio/prompts.js?v=20261230-1"></script>
+  <script defer src="/js/cover-studio/prompts.js?v=20261230-4"></script>
   <script defer src="/js/cover-studio/design-kit.js?v=20261230-3"></script>
   <script defer src="/js/cover-studio/design-work.js?v=20261230-3"></script>
   <script defer src="/js/cover-studio/design-study.js?v=20261230-3"></script>
   <script defer src="/js/cover-studio/design-calm.js?v=20261230-3"></script>
   <script defer src="/js/cover-studio/design-list.js?v=20261230-3"></script>
-  <script defer src="/js/cover-studio/designs.js?v=20261230-3"></script>
+  <script defer src="/js/cover-studio/designs.js?v=20261230-4"></script>
   <script defer src="/js/cover-studio/app.js?v=20261230-1"></script>
 </body>
 </html>
