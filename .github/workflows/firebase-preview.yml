@@ -18,6 +18,9 @@ concurrency:
 
 jobs:
   preview:
+    # GitHub gives Dependabot runs no repository secrets, so they cannot sign in to
+    # Firebase. The quality gate still tests those pull requests.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:

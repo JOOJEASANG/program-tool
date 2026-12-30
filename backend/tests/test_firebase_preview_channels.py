@@ -40,3 +40,13 @@ def test_preview_workflow_retries_and_only_cleans_expired_channels():
     assert workflow.count("for ATTEMPT in 1 2 3 4 5; do") == 2
     assert workflow.count("firebase_preview_channels.py deploy-url") == 2
     assert "cancel-in-progress: true" in workflow
+
+
+def test_only_dependabot_runs_skip_the_preview():
+    workflow = (ROOT / ".github/workflows/firebase-preview.yml").read_text(encoding="utf-8")
+    job = workflow.split("\n  preview:\n", 1)[1].split("    steps:\n", 1)[0]
+    assert "    if: github.actor != 'dependabot[bot]'\n" in job
+    # Everyone else must still fail loudly when the credentials are missing.
+    assert "Workload Identity Federation is required" in (ROOT / "scripts/firebase_ci.sh").read_text(encoding="utf-8")
+    quality_gate = (ROOT / ".github/workflows/quality-gate.yml").read_text(encoding="utf-8")
+    assert "dependabot[bot]" not in quality_gate
