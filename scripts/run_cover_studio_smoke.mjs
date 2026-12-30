@@ -268,6 +268,10 @@ try {
   const beforeFront = await doc();
   await page.click('#designOpen');
   await page.click('#designTarget button[value="front"]');
+  // 모던 보고서 묶음은 목록 맨 앞에 있고, 전부 벡터 디자인으로 미리보기가 그려집니다.
+  await page.click('#designGroups button[value="modern"]');
+  assert.deepEqual(await page.$$eval('#designList .cs-design', cards => [cards.length, cards.every(card => card.querySelector('svg path, svg rect, svg circle') && card.textContent.includes('벡터'))]), [18, true]);
+  await page.screenshot({path: path.join(out, 'cover-modern-gallery.png')});
   await page.click('#designGroups button[value="premium"]');
   assert.equal(await page.locator('.cs-design').count(),16);
   await page.click('.cs-design[value="pr-silk"]');

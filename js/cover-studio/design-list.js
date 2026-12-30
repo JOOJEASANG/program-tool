@@ -4,6 +4,7 @@
   const CS = window.CoverStudio = window.CoverStudio || {};
 
   const GROUPS = {
+    modern: '모던 보고서',
     premium: '시그니처 · 프리미엄',
     textbook: '학원교재', subject: '과목별', report: '보고서', seminar: '세미나·행사', business: '제안·회사', archive: '자료집·문집',
     church: '교회·신앙', academic: '대학·연구', medical: '보건·간호', editorial: '고급 출판·도록',
@@ -701,5 +702,5 @@
   };
   DESIGNS.forEach(design => { design.also = Object.keys(ALSO).filter(group => ALSO[group].split(' ').includes(design.key)); });
 
-  CS.designList = {GROUPS, PALETTES, DESIGNS: [...PREMIUM, ...EXTRA, ...MORE, ...DESIGNS]};
+  CS.designList = {GROUPS, PALETTES, DESIGNS: [...CS.designModern, ...PREMIUM, ...EXTRA, ...MORE, ...DESIGNS]};
 })();

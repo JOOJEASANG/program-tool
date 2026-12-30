@@ -8,7 +8,7 @@ const sandbox = {
   document: {createElement: () => ({})}
 };
 vm.createContext(sandbox);
-for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
+for (const name of ['model', 'text', 'assets', 'ai', 'store', 'prompt-catalog', 'design-modern', 'design-list', 'designs', 'export']) vm.runInContext(fs.readFileSync(`js/cover-studio/${name}.js`, 'utf8'), sandbox, {filename: name});
 const {model: M, ai: AI, store: S, designs: D, text: T, assets: A, promptCatalog: P, exporter: E} = sandbox.window.CoverStudio;
 const near = (a, b, e = .01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -120,8 +120,8 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
     assert.match(sent.additional_prompt, /공통:/);
     assert.doesNotMatch(sent.additional_prompt, /뒷표지:/);
   }
-  assert.equal(D.DESIGNS.length, 126);
-  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 48);
+  assert.equal(D.DESIGNS.length, 144);
+  assert.equal(D.DESIGNS.filter(D.vectorSupported).length, 66);
   const signature = D.DESIGNS.filter(d => d.collection === 'signature');
   assert.equal(signature.length, 16);
   assert.ok(signature.every(D.vectorSupported));
@@ -130,6 +130,22 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
   assert.ok(layouts.every(s => s.length >= 5 && s.every(i => /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1)));
   assert.ok(layouts.filter(s => s.some(i => i.d?.includes('C'))).length >= 12);
   assert.ok(layouts.some(s => s.some(i => i.kind === 'l' && i.alpha < 1)));
+
+  // 모던 보고서: 목록 맨 앞에 오고, 모두 벡터이며, 세 색만으로 앞뒤가 서로 다르게 그려집니다.
+  const modern = D.DESIGNS.filter(d => d.group === 'modern');
+  assert.equal(modern.length, 18);
+  assert.deepEqual(plain(D.DESIGNS.slice(0, 18).map(d => d.key)), plain(modern.map(d => d.key)));
+  assert.ok(modern.every(d => D.vectorSupported(d) && D.presetFor(d) === 'report'));
+  for (const d of modern) {
+    const [front, back] = ['front', 'back'].map(face => D.faceShapes(d, D.colorsOf(d, {}), face, {x: 0, y: 0, w: 216, h: 303}));
+    assert.ok(front.length >= 5 && front.length < 1500 && back.length >= 3, `${d.key} ${front.length}/${back.length}`);
+    assert.notEqual(JSON.stringify(front), JSON.stringify(back));
+    assert.ok([...front, ...back].every(i => /^#[\da-f]{6}$/i.test(i.color) && i.alpha >= 0 && i.alpha <= 1 && !/NaN|undefined/.test(i.d || '')), d.key);
+    const [sub, title] = ['sub', 'title'].map(role => D.textItems(d, {title: '제목', sub: '2027', org: '기관'}, spec({pages: 90}), {}).find(i => i.role === role));
+    assert.ok(sub.y + sub.h <= title.y, d.key + ' 연도는 제목 위');
+    // 바탕과 비슷한 강조색을 골라도 연도가 사라지지 않습니다.
+    assert.notEqual(D.textItems(d, {title: '제목', sub: '2027', org: ''}, spec({pages: 90}), {paper: '#ffffff', main: '#fefefe', point: '#fdfdfd'}).find(i => i.role === 'sub').color, '#fefefe');
+  }
 
   assert.equal(D.presetFor(D.find('ch-sage-edge')), 'church');
   assert.equal(D.presetFor(D.find('md-clean-side')), 'medical');
@@ -165,7 +181,8 @@ assert.deepEqual(plain(T.wrap('가나다라마바사', 3, s => s.length)), ['가
       assert.equal(placed.items.length, 5, design.key);
       assert.deepEqual(plain(M.check(placed, () => null)).filter(r => r.item).map(r => r.message), [], `${design.key} ${size.w}x${size.h} ${pages}쪽`);
       const [title, sub, org] = placed.items;
-      assert.ok(title.y + title.h <= sub.y && sub.y + sub.h <= org.y + .01, design.key + ' 문구 겹침');
+      const [upper, lower] = design.text.subFirst ? [sub, title] : [title, sub];
+      assert.ok(upper.y + upper.h <= lower.y + .01 && lower.y + lower.h <= org.y + .01, design.key + ' 문구 겹침');
     }
     assert.ok(D.textItems(design, longWords, spec({pages: 40}), raw).every(i => i.face === 'front'), '좁은 책등에는 글자를 놓지 않음');
   }

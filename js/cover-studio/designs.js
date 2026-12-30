@@ -16,11 +16,11 @@
   const requestOf = (design, raw) => design.ask(colorsOf(design, raw)) +
     '\n공통: 미리 정한 색상·요소 개수·배치·비율을 그대로 유지하고, 여백은 깨끗하게 비웁니다. 앞뒤의 표현 방식과 색감을 통일합니다. 요청하지 않은 그림·무늬·장식·광택·그림자·입체 효과·글자·로고를 추가하지 말고 평면 인쇄 배경으로만 완성합니다.';
   // 사진·일러스트나 질감의 미리보기는 소재를 설명하는 약식 그림입니다. 실제 색면·도형·선만 정확한 벡터로 적용합니다.
-  const exactGroups = ['color', 'shape', 'line', 'church', 'academic', 'medical', 'editorial', 'premium'];
+  const exactGroups = ['color', 'shape', 'line', 'church', 'academic', 'medical', 'editorial', 'premium', 'modern'];
   const vectorSupported = d => exactGroups.includes(d.group) && !d.subject && [...(d.front || []), ...(d.back || [])].every(([kind]) => ['r','c','p','l','b','s'].includes(kind));
   const presetFor = d => ['photo-window', 'bz-photo'].includes(d.key) ? 'photo' : ({
     textbook: 'workbook', subject: 'education', report: 'report', seminar: 'event', business: 'proposal', archive: 'editorial',
-    church: 'church', academic: 'academic', medical: 'medical', editorial: 'editorial', premium: 'editorial', picture: 'art', texture: d.key === 'photo-window' ? 'photo' : 'art'
+    church: 'church', academic: 'academic', medical: 'medical', editorial: 'editorial', premium: 'editorial', modern: 'report', picture: 'art', texture: d.key === 'photo-window' ? 'photo' : 'art'
   }[d.group] || 'minimal');
   /* 요청 문장에 나오지 않는 색은 고르는 칸도 보여 주지 않습니다. */
   const uses = (design, key) => design.ask({paper: '', main: '', point: '', subject: '가', [key]: '\u0001'}).includes('\u0001');
@@ -33,6 +33,8 @@
     const l = luminance(hex), dark = luminance('#111827');
     return 1.05 / (l + .05) > (Math.max(l, dark) + .05) / (Math.min(l, dark) + .05) ? '#ffffff' : '#111827';
   };
+  /* 부제목에 쓰는 강조색. 바탕과 구분이 안 되는 색이면 먹색이나 흰색으로 바꿉니다. */
+  const accentOn = (hex, back) => (Math.max(luminance(hex), luminance(back)) + .05) / (Math.min(luminance(hex), luminance(back)) + .05) >= 3 ? hex : inkOn(back);
   /* AI에게 비워 달라고 할 자리: 제목 묶음의 가운데 높이로 정합니다. */
   function titleSpot({text}) {
     const middle = text.y + {top: .1, middle: 0, bottom: -.1}[text.v];
@@ -77,16 +79,18 @@
       const {small,gap,subRows,high}=plan(size);
       const availableEnd=L.end?end:f.h-safe;
       const top=M.clamp({top:at,middle:at-high/2,bottom:at-high}[L.v],start,Math.max(start,availableEnd-high));
-      const used = title ? add('title',title,size,top,{...look,line:titleLine,color:inkOn(c[L.on]),rows:count(size)}) : 0;
+      // 부제목(연도)을 제목 위에 색으로 놓는 디자인도 있습니다.
+      const subHigh = subRows * small * subLine, subTop = top + (L.subFirst ? 0 : high - subHigh), titleTop = top + (L.subFirst && sub ? subHigh + gap : 0);
+      if(title) add('title',title,size,titleTop,{...look,line:titleLine,color:inkOn(c[L.on]),rows:count(size)});
       below=top+high+size*.5;
-      if(sub) add('sub',sub,small,top+used+gap,{...soft,line:subLine,color:inkOn(c[L.on]),rows:subRows});
+      if(sub) add('sub',sub,small,subTop,{...soft,line:subLine,color:L.subInk?accentOn(c[L.subInk],c[L.on]):inkOn(c[L.on]),rows:subRows});
     }
     if (org) {
       const look={font:'pretendard',weight:L.orgWeight||700,gap:L.orgGap||0};
       let size=Math.max(Math.min(f.w,f.h)*(L.orgSize||.027),L.end?2.6:3.2);
       while(size>2.4&&width(org,size,look)>w)size*=.94;
       const rows=T.wrap(org,w,t=>width(t,size,look)).length,h=size*1.3*rows,y=M.clamp(Math.max((L.orgY||.92)*f.h-h,below),safe,f.h-safe-h);
-      add('org',org,size,y,{...look,line:1.3,color:inkOn(c[L.orgOn||L.on]),rows});
+      add('org',org,size,y,{...look,line:1.3,...(L.orgAlign?{align:L.orgAlign}:{}),color:inkOn(c[L.orgOn||L.on]),rows});
     }
     return [...out, ...spineItems(title, org, geo, c, width)];
   }
@@ -117,10 +121,11 @@
   // 한 가지 도형 계산에서 미리보기와 인쇄용 PDF를 모두 만듭니다.
   function faceShapes(design, c, face, box) {
     const n = v => M.round(v, 4), X = x => n(box.x + x * box.w), Y = y => n(box.y + y * box.h);
+    // 색은 이름(paper·main·point), 고정색(#…), 또는 [색, 색, 비율]로 섞은 색입니다.
     const hue = key => {
-      if (!Array.isArray(key)) return c[key];
-      const [a,b,t]=key;
-      return '#'+[1,3,5].map(i=>Math.round(parseInt(c[a].slice(i,i+2),16)*(1-t)+parseInt(c[b].slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+      if (!Array.isArray(key)) return c[key] || key;
+      const [a, b] = [hue(key[0]), hue(key[1])], t = key[2];
+      return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
     };
     const shapes = [{kind: 'r', x: box.x, y: box.y, w: box.w, h: box.h, color: c[design.bg[face === 'front' ? 0 : 1]], alpha: 1}];
     for (const [kind, ...a] of design[face] || []) {
@@ -223,7 +228,7 @@
           const swatch = make('div', 'cs-spine-sample', sample(d).title);
           swatch.style.backgroundColor = colorsOf(d).main; swatch.style.color = inkOn(colorsOf(d).main);
           b.append(swatch);
-        } else b.append(preview(d, sample(d), spec, {}, {target,exact:galleryFonts && d.collection==='signature'}));
+        } else b.append(preview(d, sample(d), spec, {}, {target,exact:galleryFonts && !!d.collection}));
         b.append(make('span', '', d.name), make('small', '', target === 'spine' ? '책등 색상 견본' : vectorSupported(d) ? '벡터 · AI' : 'AI 디자인'));
         b.addEventListener('click', () => choose(d, now ? app.doc.design : {}));
         return b;
@@ -317,7 +322,7 @@
       group = 'all'; $('designSearch').value = ''; drawList(); step(false);
       dialog.showModal();
       if (!galleryFonts) {
-        const featured=DESIGNS.filter(d=>d.collection==='signature').flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
+        const featured=DESIGNS.filter(d=>d.collection).flatMap(d=>textItems(d,sample(d),app.doc.spec,{}));
         T.loadFor(featured).then(()=>{galleryFonts=true;if(dialog.open&&$('designEdit').hidden)drawList();}).catch(()=>{});
       }
     }
